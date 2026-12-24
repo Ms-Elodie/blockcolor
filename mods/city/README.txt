@@ -25,9 +25,14 @@ Controls:
 4. Use the wand in the air or type /city to open the village menu.
 5. In singleplayer or as a server operator, use /city build yes to request
    another village. Confirm its location in the dialog. If it is close to an
-   existing village, that village grows a connected neighborhood with its own
-   homes, connecting road, and traffic. A new village is made only when the
-   requested area is far enough away.
+   existing village, that village can grow a connected neighborhood with its
+   own homes, connecting road, and traffic. A candidate must be within 64
+   nodes horizontally of the requested plot, at most 8 nodes above or below
+   both the requested height and the sampled ground, and not overlap another
+   plot. Its unshaped terrain must have at least six dry ground samples within
+   8 nodes of the road height; unloaded or missing ground is rejected.
+   If no candidate qualifies, a separate village is built at the requested
+   plot only if it does not overlap another plot; otherwise construction fails.
 6. Every neighborhood gets traffic automatically; /city cars adds extra cars
    to the latest neighborhood.
 
@@ -35,8 +40,12 @@ The menu can show or hide roofs, change wall height, and set the time. Roof and
 village data persist with the world.
 
 Village generation clears terrain above the construction plot and its
-12-node margin, up to 512 nodes above the base, while protecting existing
-registered village houses near an extension.
+12-node margin, up to 512 nodes above the base. Both terrain passes, decoration
+and connecting roads protect existing registered village houses.
+
+The terrain check samples rather than surveys every node, and ignores areas
+already reshaped by other village plots. Confirm the result in game, especially
+near cliffs and overhangs.
 
 The male and female base characters are adapted from the CC0 Modular RPG
 Characters pack by System G6 (Qoma):

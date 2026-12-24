@@ -255,7 +255,10 @@ return function(city)
 			and a.z + city.depth + margin > b.z
 	end
 
-	function city.find_extension_origin(site, requested)
+	local MAX_EXTENSION_DISTANCE = 64
+	local MAX_EXTENSION_HEIGHT_DELTA = 8
+
+	local function extension_candidates(site, requested, requested_y)
 		site.blocks = site.blocks or {site.origin}
 		local candidates = {}
 		for _, block in ipairs(site.blocks) do
@@ -277,8 +280,13 @@ return function(city)
 		end)
 
 		local blocks = all_blocks()
+		local available = {}
 		for _, candidate in ipairs(candidates) do
-			local clear = true
+			local dx = candidate.origin.x - requested.x
+			local dz = candidate.origin.z - requested.z
+			local clear = dx * dx + dz * dz <= MAX_EXTENSION_DISTANCE ^ 2
+				and math.abs(candidate.origin.y - requested.y) <= MAX_EXTENSION_HEIGHT_DELTA
+				and math.abs(candidate.origin.y - requested_y) <= MAX_EXTENSION_HEIGHT_DELTA
 			for _, block in ipairs(blocks) do
 				if plot_overlaps(candidate.origin, block.origin) then
 					clear = false
@@ -286,16 +294,13 @@ return function(city)
 				end
 			end
 			if clear then
-				return candidate.origin, candidate.anchor
+				available[#available + 1] = candidate
 			end
 		end
+		return available, blocks
 	end
 
-	function city.extend_site(site, requested, origin, anchor)
-		if not origin then
-			origin, anchor = city.find_extension_origin(site, requested)
-		end
-		if not origin then return false end
+	function city.extend_site(site, origin, anchor)
 		local block_number = #site.blocks + 1
 		city.build_extension_environment(origin, anchor)
 		site.blocks[#site.blocks + 1] = origin
@@ -312,7 +317,10 @@ return function(city)
 	end
 
 	local function location_available(origin)
-		return not close_site(origin)
+		for _, block in ipairs(all_blocks()) do
+			if plot_overlaps(origin, block.origin) then return false end
+		end
+		return true
 	end
 
 	function city.create(name, pos)
@@ -351,13 +359,21 @@ return function(city)
 			end
 		end
 
+		local initial_emerge_failed = false
 		local ok, err = pcall(core.emerge_area,
 			V(x - pad, start - 48, z - pad),
 			V(x + city.width + pad,
 				start + 48 + city.terrain_clearance, z + city.depth + pad),
-			function(_, _, remaining)
+			function(_, action, remaining)
+				if action == core.EMERGE_CANCELLED or action == core.EMERGE_ERRORED then
+					initial_emerge_failed = true
+				end
 				if remaining ~= 0 then return end
 				core.after(0, function()
+					if initial_emerge_failed then
+						complete(false, "Could not load requested city terrain")
+						return
+					end
 					local ok, result = xpcall(function()
 						local origin = V(x, city.get_ground_level(x, z, start), z)
 						local nearby = close_site(origin)
@@ -367,7 +383,7 @@ return function(city)
 						complete(false, result)
 						return
 					end
-					if not result.nearby then
+					local function build_independent()
 						local built, site = xpcall(function()
 							if not location_available(result.origin) then return nil end
 							return city.build_site(result.origin)
@@ -375,38 +391,64 @@ return function(city)
 						complete(built, built and site and {
 							site = site, expanded = false,
 						} or nil)
+					end
+
+					if not result.nearby then
+						build_independent()
 						return
 					end
 
-					local expansion, anchor = city.find_extension_origin(
-						result.nearby, result.origin)
-					if not expansion then
-						complete(true, nil)
-						return
-					end
-
-					local terrain_pad = city.terrain_padding
-					local emerge_ok, emerge_err = pcall(core.emerge_area,
-						V(expansion.x - terrain_pad, expansion.y - 12,
-							expansion.z - terrain_pad),
-						V(expansion.x + city.width + terrain_pad,
-							expansion.y + city.terrain_clearance,
-							expansion.z + city.depth + terrain_pad),
-						function(_, _, extension_remaining)
-							if extension_remaining ~= 0 then return end
-							core.after(0, function()
-								local built, success = xpcall(function()
-									return city.extend_site(result.nearby, result.origin,
-										expansion, anchor)
-								end, traceback)
-								complete(built, built and success and {
-									site = result.nearby, expanded = true,
-								} or nil)
+					local candidates, blocks = extension_candidates(
+						result.nearby, result.origin, start)
+					local function try_candidate(index)
+						local candidate = candidates[index]
+						if not candidate then
+							build_independent()
+							return
+						end
+						local expansion = candidate.origin
+						local terrain_pad = city.terrain_padding
+						local emerge_failed = false
+						local emerge_ok, emerge_err = pcall(core.emerge_area,
+							V(expansion.x - terrain_pad, expansion.y - 16,
+								expansion.z - terrain_pad),
+							V(expansion.x + city.width + terrain_pad,
+								expansion.y + city.terrain_clearance,
+								expansion.z + city.depth + terrain_pad),
+							function(_, action, extension_remaining)
+								if action == core.EMERGE_CANCELLED or action == core.EMERGE_ERRORED then
+									emerge_failed = true
+								end
+								if extension_remaining ~= 0 then return end
+								core.after(0, function()
+									if emerge_failed then
+										complete(false, "Could not load extension terrain")
+										return
+									end
+									local checked, valid = xpcall(function()
+										return city.extension_terrain_valid(
+											expansion, blocks, MAX_EXTENSION_HEIGHT_DELTA)
+									end, traceback)
+									if not checked then
+										complete(false, valid)
+									elseif not valid then
+										try_candidate(index + 1)
+									else
+										local built, success = xpcall(function()
+											return city.extend_site(result.nearby,
+												expansion, candidate.anchor)
+										end, traceback)
+										complete(built, built and success and {
+											site = result.nearby, expanded = true,
+										} or nil)
+									end
+								end)
 							end)
-						end)
-					if not emerge_ok then
-						complete(false, emerge_err)
+						if not emerge_ok then
+							complete(false, emerge_err)
+						end
 					end
+					try_candidate(1)
 				end)
 			end)
 		if not ok then
