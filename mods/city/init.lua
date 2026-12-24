@@ -7,7 +7,6 @@ local city = {
 	bonds = {},
 	selected = {},
 	target = {},
-	view = {},
 	building = false,
 	width = 56,
 	depth = 48,

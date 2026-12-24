@@ -21,12 +21,13 @@ Controls:
 6. Every neighborhood gets traffic automatically; /city cars adds extra cars
    to the latest neighborhood.
 
-The menu can show or hide roofs, change wall height, set the time, and switch
-to a raised camera view. Roof and village data persist with the world.
+The menu can show or hide roofs, change wall height, and set the time. Roof and
+village data persist with the world.
 
 Residents use the character model's existing stand, walk, lay, use and work
 animations. The bundled model has no dedicated sitting, hand-washing or cooking
 clips yet, so those actions still use generic animations.
 
-Village generation reshapes terrain and replaces blocks inside the selected
-neighborhood footprint. Choose an open location before confirming.
+Village generation reshapes terrain, forms hills around the neighborhood, and
+replaces blocks within the construction area. Extensions also reshape the
+surrounding terrain into hills. Choose an open location before confirming.

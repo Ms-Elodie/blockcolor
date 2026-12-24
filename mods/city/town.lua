@@ -290,10 +290,12 @@ return function(city)
 						return
 					end
 
+					local terrain_pad = city.terrain_padding
 					local emerge_ok, emerge_err = pcall(core.emerge_area,
-						V(expansion.x - 2, expansion.y - 16, expansion.z - 2),
-						V(expansion.x + city.width + 2, expansion.y + 32,
-							expansion.z + city.depth + 2),
+						V(expansion.x - terrain_pad, expansion.y - 12,
+							expansion.z - terrain_pad),
+						V(expansion.x + city.width + terrain_pad, expansion.y + 30,
+							expansion.z + city.depth + terrain_pad),
 						function(_, _, extension_remaining)
 							if extension_remaining ~= 0 then return end
 							core.after(0, function()

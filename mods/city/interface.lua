@@ -1,5 +1,5 @@
 return function(city)
-	local core, V = core, city.V
+	local core = core
 	local pending_builds = {}
 
 	local function give_wand(player)
@@ -21,12 +21,11 @@ return function(city)
 		end
 		core.show_formspec(name, "city:menu",
 			form
-			.. button(1.2, "view", "Top view")
-			.. button(2.2, "roofs", "Show / hide roofs")
-			.. button(3.2, "low", "Low walls")
-			.. button(4.2, "high", "High walls")
-			.. button(5.2, "day", "Set morning")
-			.. button(6.2, "night", "Set night"))
+			.. button(1.2, "roofs", "Show / hide roofs")
+			.. button(2.2, "low", "Low walls")
+			.. button(3.2, "high", "High walls")
+			.. button(4.2, "day", "Set morning")
+			.. button(5.2, "night", "Set night"))
 	end
 
 	function city.request_build_confirmation(name)
@@ -39,7 +38,7 @@ return function(city)
 		core.show_formspec(name, "city:confirm_build",
 			"formspec_version[4]size[8,4]"
 			.. "label[0.5,0.5;" .. title .. "]"
-			.. "label[0.5,1.4;Creation reshapes terrain and replaces blocks in its footprint.]"
+			.. "label[0.5,1.4;Creation reshapes terrain and hills around the neighborhood.]"
 			.. "label[0.5,1.9;Near a village, this adds a connected neighborhood there.]"
 			.. "label[0.5,2.4;Choose open space; nearby player builds are replaced.]"
 			.. "button_exit[1,3;2.5,0.8;build;Create village]"
@@ -160,23 +159,13 @@ return function(city)
 				end
 				city.save()
 			end
-			if fields.view then
-				city.view[name] = not city.view[name]
-				if player.set_camera then
-					player:set_camera({mode = city.view[name] and "third" or "any"})
-				end
-				player:set_eye_offset(V(0, 0, 0),
-					city.view[name] and V(0, 15, -5) or V(0, 0, 0))
-				player:set_fov(city.view[name] and 50 or 0)
-				if city.view[name] then player:set_look_vertical(0.8) end
-			end
 			return true
 		end
 	end)
 
 	core.register_on_leaveplayer(function(player)
 		local name = player:get_player_name()
-		city.selected[name], city.target[name], city.view[name] = nil, nil, nil
+		city.selected[name], city.target[name] = nil, nil
 		pending_builds[name] = nil
 	end)
 end
