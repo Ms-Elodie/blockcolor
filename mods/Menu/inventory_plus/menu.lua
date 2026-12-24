@@ -702,18 +702,24 @@ if page == "trees" then
 
 		local cards = {
 			{ name = "character_creator", label = S("Character"),
-				icon = "bc_character_icon.png", color = "#6A1B9A" },
-			{ name = "vehicules", label = S("Vehicles"), icon = "cars.png", color = "#C62828" },
-			{ name = "trees", label = S("Trees"), icon = "normaltrees.png", color = "#2E7D32" },
-			{ name = "animals", label = S("Animals"), icon = "mobs_chicken_egg_overlay.png", color = "#0277BD" },
-			{ name = "nodes", label = S("Build"), icon = "blocks.png", color = "#8D6E00" },
-			{ name = "furnitures", label = S("Decorations"), icon = "chair.png", color = "#BF360C" },
-			{ name = "lettermenu", label = S("Letters"), icon = "signs.png", color = "#AD1457" },
-			{ name = "mathmenu", label = S("Maths"), icon = "computer.png", color = "#00838F" },
+				icon = "bc_ui_character.png", color = "#6A1B9A" },
+			{ name = "vehicules", label = S("Vehicles"),
+				icon = "bc_ui_vehicules.png", color = "#C62828" },
+			{ name = "trees", label = S("Trees"), icon = "bc_ui_trees.png", color = "#2E7D32" },
+			{ name = "animals", label = S("Animals"),
+				icon = "bc_ui_animals.png", color = "#0277BD" },
+			{ name = "nodes", label = S("Build"), icon = "bc_ui_nodes.png", color = "#8D6E00" },
+			{ name = "furnitures", label = S("Decorations"),
+				icon = "bc_ui_furnitures.png", color = "#BF360C" },
+			{ name = "lettermenu", label = S("Letters"),
+				icon = "bc_ui_lettermenu.png", color = "#AD1457" },
+			{ name = "mathmenu", label = S("Maths"),
+				icon = "bc_ui_mathmenu.png", color = "#00838F" },
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
 			cards[#cards + 1] = {
-				name = "village", label = S("Village"), icon = "village.png", color = "#558B2F",
+				name = "village", label = S("Village"),
+				icon = "bc_ui_village.png", color = "#558B2F",
 			}
 		end
 

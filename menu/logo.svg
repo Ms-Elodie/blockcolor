@@ -8,7 +8,7 @@
       <feDropShadow dx="3" dy="6" stdDeviation="3" flood-color="#17335d" flood-opacity=".28"/>
     </filter>
   </defs>
-  <g transform="translate(0 3)" filter="url(#shadow)" stroke-linejoin="round">
+  <g transform="translate(560 0) scale(.45)" filter="url(#shadow)" stroke-linejoin="round">
     <path d="M145 18 222 85 194 191 145 252 96 191 68 85Z" fill="#fff" stroke="#fff" stroke-width="15"/>
     <path d="m145 28 68 59-68 43-68-43Z" fill="#70e26d" stroke="#24435b" stroke-width="6"/>
     <path d="m145 28 68 59-68 43Z" fill="#36bd78"/>
@@ -24,15 +24,15 @@
     <path d="m145 180 49 3-49 58Z" fill="#a16ce8"/>
     <path d="m96 183 49 58-26-32Z" fill="#ff8b67"/>
   </g>
-  <text x="284" y="177" fill="url(#wordmark)" stroke="#fff" stroke-width="10" paint-order="stroke" stroke-linejoin="round" font-family="Comic Sans MS, Trebuchet MS, sans-serif" font-size="118" font-weight="700" filter="url(#shadow)">BlockColor</text>
-  <g transform="translate(294 222)">
-    <rect width="70" height="12" rx="6" fill="#ff5366"/>
-    <rect x="82" width="70" height="12" rx="6" fill="#ff9d42"/>
-    <rect x="164" width="70" height="12" rx="6" fill="#ffd347"/>
-    <rect x="246" width="70" height="12" rx="6" fill="#4ec98b"/>
-    <rect x="328" width="70" height="12" rx="6" fill="#36becf"/>
-    <rect x="410" width="70" height="12" rx="6" fill="#437eee"/>
-    <rect x="492" width="70" height="12" rx="6" fill="#8f63e7"/>
-    <rect x="574" width="70" height="12" rx="6" fill="#e65b9d"/>
+  <text x="350" y="232" fill="url(#wordmark)" stroke="#fff" stroke-width="9" paint-order="stroke" stroke-linejoin="round" font-family="Comic Sans MS, Trebuchet MS, sans-serif" font-size="104" font-weight="700" filter="url(#shadow)">BlockColor</text>
+  <g transform="translate(350 246)">
+    <rect width="62" height="10" rx="5" fill="#ff5366"/>
+    <rect x="70" width="62" height="10" rx="5" fill="#ff9d42"/>
+    <rect x="140" width="62" height="10" rx="5" fill="#ffd347"/>
+    <rect x="210" width="62" height="10" rx="5" fill="#4ec98b"/>
+    <rect x="280" width="62" height="10" rx="5" fill="#36becf"/>
+    <rect x="350" width="62" height="10" rx="5" fill="#437eee"/>
+    <rect x="420" width="62" height="10" rx="5" fill="#8f63e7"/>
+    <rect x="490" width="62" height="10" rx="5" fill="#e65b9d"/>
   </g>
 </svg>
