@@ -438,11 +438,13 @@ def.wield_scale = nil
 	def.selection_box = {type = "fixed", fixed = {-1/2,-1/2,-1/2,1/2,3/2,-6/16}}
 	def.collision_box = {type = "fixed", fixed = {-1/2,-1/2,-1/2,1/2,3/2,-6/16}}
 
-	def.mesh = "door_a.obj"
-	minetest.register_node(":" .. name .. "_a", def)
+	local def_a = table.copy(def)
+	def_a.mesh = "door_a.obj"
+	minetest.register_node(":" .. name .. "_a", def_a)
 
-	def.mesh = "door_b.obj"
-	minetest.register_node(":" .. name .. "_b", def)
+	local def_b = table.copy(def)
+	def_b.mesh = "door_b.obj"
+	minetest.register_node(":" .. name .. "_b", def_b)
 
 	_doors.registered_doors[name .. "_a"] = true
 	_doors.registered_doors[name .. "_b"] = true
