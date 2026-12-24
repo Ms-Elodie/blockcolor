@@ -414,8 +414,9 @@ if page == "furnitures" then
 				.. "style[" .. field .. ";bgcolor=#31455F;border=false]"
 				.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.12)
 				.. ";0.95,0.95;" .. vehicle.icon .. ";" .. field .. ";]"
-				.. "hypertext[" .. field .. "_label;" .. x .. "," .. (y + 1.25)
-				.. ";1.65,0.38;<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
+				.. "hypertext[" .. x .. "," .. (y + 1.25)
+				.. ";1.65,0.38;" .. field .. "_label;"
+				.. "<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
 				.. "<center>" .. label .. "</center></global>]"
 				.. "tooltip[" .. field .. ";"
 				.. minetest.formspec_escape(S(vehicle.tooltip or vehicle.label)) .. "]"
@@ -747,8 +748,9 @@ if page == "trees" then
 				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
 				.. "image_button[" .. (x + 0.8) .. "," .. (y + 0.06)
 				.. ";0.8,0.8;" .. card.icon .. ";" .. field .. ";]"
-				.. "hypertext[" .. field .. "_label;" .. x .. "," .. (y + 0.93)
-				.. ";2.4,0.4;<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
+				.. "hypertext[" .. x .. "," .. (y + 0.93)
+				.. ";2.4,0.4;" .. field .. "_label;"
+				.. "<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
 				.. "<center>" .. label .. "</center></global>]"
 				.. "tooltip[" .. field .. ";" .. label .. "]"
 		end
