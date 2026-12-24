@@ -1,0 +1,55 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Build"
+msgstr ""
+
+msgid "Build / page 2"
+msgstr ""
+
+msgid "Animals and tools"
+msgstr ""
+
+msgid "Decorations"
+msgstr ""
+
+msgid "Decorations / page 2"
+msgstr ""
+
+msgid "Vehicles"
+msgstr ""
+
+msgid "Planets"
+msgstr ""
+
+msgid "Trees"
+msgstr ""
+
+msgid "Maths"
+msgstr ""
+
+msgid "Letters"
+msgstr ""
+
+msgid "Letters / page 2"
+msgstr ""
+
+msgid "BlockColor"
+msgstr ""
+
+msgid "Choose a collection to fill your inventory"
+msgstr ""
+
+msgid "Character"
+msgstr ""
+
+msgid "Animals"
+msgstr ""
+
+msgid "Village"
+msgstr ""
+
+msgid "Back to game"
+msgstr ""

@@ -14,6 +14,7 @@ Edited by TenPlus1 (23rd March 2016)
 
 -- expose api
 inventory_plus = {}
+local S = minetest.get_translator("inventory_plus")
 
 -- define buttons
 inventory_plus.buttons = {}
@@ -22,17 +23,17 @@ inventory_plus.buttons = {}
 inventory_plus.default = "main"
 
 local page_titles = {
-	nodes = "Build",
-	nodes2 = "Build / page 2",
-	animals = "Animals and tools",
-	furnitures = "Decorations",
-	furnitures2 = "Decorations / page 2",
-	vehicules = "Vehicles",
-	planets = "Planets",
-	trees = "Trees",
-	mathmenu = "Maths",
-	lettermenu = "Letters",
-	lettermenu2 = "Letters / page 2",
+	nodes = S("Build"),
+	nodes2 = S("Build / page 2"),
+	animals = S("Animals and tools"),
+	furnitures = S("Decorations"),
+	furnitures2 = S("Decorations / page 2"),
+	vehicules = S("Vehicles"),
+	planets = S("Planets"),
+	trees = S("Trees"),
+	mathmenu = S("Maths"),
+	lettermenu = S("Letters"),
+	lettermenu2 = S("Letters / page 2"),
 }
 
 -- register_button
@@ -698,8 +699,9 @@ if page == "trees" then
 		formspec = formspec
 			.. "box[0.25,0.25;7.5,0.95;#243449]"
 			.. "box[0.25,0.25;0.12,0.95;#00BCD4]"
-			.. "label[0.58,0.34;Blockcolor]"
-			.. "label[0.58,0.72;Choose a collection to fill your inventory]"
+			.. "label[0.58,0.34;" .. minetest.formspec_escape(S("BlockColor")) .. "]"
+			.. "label[0.58,0.72;"
+			.. minetest.formspec_escape(S("Choose a collection to fill your inventory")) .. "]"
 			.. "box[5.72,0.58;0.18,0.18;#FFFFFF]"
 			.. "box[5.97,0.58;0.18,0.18;#171717]"
 			.. "box[6.22,0.58;0.18,0.18;#E53935]"
@@ -710,36 +712,43 @@ if page == "trees" then
 			.. "box[7.47,0.58;0.18,0.18;#1E88E5]"
 
 		local cards = {
-			{ name = "character_creator", label = "Skin", icon = "mobs.png", color = "#6A1B9A" },
-			{ name = "vehicules", label = "Vehicles", icon = "cars.png", color = "#C62828" },
-			{ name = "trees", label = "Trees", icon = "normaltrees.png", color = "#2E7D32" },
-			{ name = "animals", label = "Animals", icon = "mobs_chicken_egg_overlay.png", color = "#0277BD" },
-			{ name = "nodes", label = "Build", icon = "blocks.png", color = "#8D6E00" },
-			{ name = "furnitures", label = "Decorations", icon = "chair.png", color = "#BF360C" },
-			{ name = "lettermenu", label = "Letters", icon = "signs.png", color = "#AD1457" },
-			{ name = "mathmenu", label = "Maths", icon = "computer.png", color = "#00838F" },
+			{ name = "character_creator", label = S("Character"),
+				icon = "inventory_plus_character_creator.png", color = "#6A1B9A" },
+			{ name = "vehicules", label = S("Vehicles"), icon = "cars.png", color = "#C62828" },
+			{ name = "trees", label = S("Trees"), icon = "normaltrees.png", color = "#2E7D32" },
+			{ name = "animals", label = S("Animals"), icon = "mobs_chicken_egg_overlay.png", color = "#0277BD" },
+			{ name = "nodes", label = S("Build"), icon = "blocks.png", color = "#8D6E00" },
+			{ name = "furnitures", label = S("Decorations"), icon = "chair.png", color = "#BF360C" },
+			{ name = "lettermenu", label = S("Letters"), icon = "signs.png", color = "#AD1457" },
+			{ name = "mathmenu", label = S("Maths"), icon = "computer.png", color = "#00838F" },
 		}
+		if type(inventory_plus.open_city_menu) == "function" then
+			cards[#cards + 1] = {
+				name = "village", label = S("Village"), icon = "village.png", color = "#558B2F",
+			}
+		end
 
 		for index, card in ipairs(cards) do
-			local column = (index - 1) % 4
-			local row = math.floor((index - 1) / 4)
-			local x = 0.32 + column * 1.88
-			local y = 1.48 + row * 2.22
+			local column = (index - 1) % 3
+			local row = math.floor((index - 1) / 3)
+			local x = 0.25 + column * 2.58
+			local y = 1.38 + row * 1.62
 			local field = minetest.formspec_escape(card.name)
 			local label = minetest.formspec_escape(card.label)
 
 			formspec = formspec
-				.. "box[" .. x .. "," .. y .. ";1.7,1.82;" .. card.color .. "]"
+				.. "box[" .. x .. "," .. y .. ";2.4,1.45;" .. card.color .. "]"
 				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
-				.. "image_button[" .. (x + 0.27) .. "," .. (y + 0.12)
-				.. ";1.16,1.12;" .. card.icon .. ";" .. field .. ";]"
-				.. "label[" .. (x + 0.14) .. "," .. (y + 1.38) .. ";" .. label .. "]"
+				.. "image_button[" .. (x + 0.8) .. "," .. (y + 0.06)
+				.. ";0.8,0.8;" .. card.icon .. ";" .. field .. ";]"
+				.. "label[" .. (x + 0.15) .. "," .. (y + 0.95) .. ";" .. label .. "]"
 				.. "tooltip[" .. field .. ";" .. label .. "]"
 		end
 
 		formspec = formspec
 			.. "style[quit;bgcolor=#243449;textcolor=#F5F7FA;border=false]"
-			.. "button_exit[2.5,6.45;3,0.62;quit;Back to game]"
+			.. "button_exit[2.5,6.45;3,0.62;quit;"
+			.. minetest.formspec_escape(S("Back to game")) .. "]"
 	end
 
 	return formspec
@@ -765,6 +774,11 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		inventory_plus.set_inventory_formspec(player,
 			inventory_plus.get_formspec(player, "main"))
 
+		return
+	end
+
+	if fields.village and type(inventory_plus.open_city_menu) == "function" then
+		inventory_plus.open_city_menu(player)
 		return
 	end
 

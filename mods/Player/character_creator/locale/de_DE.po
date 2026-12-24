@@ -1,0 +1,83 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de_DE\n"
+
+msgid "Character preview"
+msgstr "Charaktervorschau"
+
+msgid "Choose your character"
+msgstr "Wähle deinen Charakter"
+
+msgid "Gender"
+msgstr "Geschlecht"
+
+msgid "Male"
+msgstr "Männlich"
+
+msgid "Female"
+msgstr "Weiblich"
+
+msgid "Skin tone"
+msgstr "Hautton"
+
+msgid "Skin color"
+msgstr "Hautfarbe"
+
+msgid "Outfit"
+msgstr "Kleidung"
+
+msgid "Outfit color"
+msgstr "Kleidungsfarbe"
+
+msgid "Pants"
+msgstr "Hose"
+
+msgid "Pants color"
+msgstr "Hosenfarbe"
+
+msgid "Hair color"
+msgstr "Haarfarbe"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Character"
+msgstr "Charakter"
+
+msgid "dark"
+msgstr "dunkel"
+
+msgid "light"
+msgstr "hell"
+
+msgid "medium"
+msgstr "mittel"
+
+msgid "black"
+msgstr "schwarz"
+
+msgid "blue"
+msgstr "blau"
+
+msgid "green"
+msgstr "grün"
+
+msgid "white"
+msgstr "weiß"
+
+msgid "orange"
+msgstr "orange"
+
+msgid "red"
+msgstr "rot"
+
+msgid "yellow"
+msgstr "gelb"
+
+msgid "pink"
+msgstr "rosa"

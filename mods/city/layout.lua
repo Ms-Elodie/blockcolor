@@ -1,5 +1,6 @@
 return function(city)
 	local core, V = core, city.V
+	local S = city.S
 	local FRONT_X = {[0] = true, [8] = true, [16] = true, [24] = true}
 	local BACK_X = {[0] = true, [7] = true, [13] = true, [17] = true, [20] = true, [24] = true}
 	local doors = {
@@ -341,19 +342,19 @@ return function(city)
 	end
 
 	local function label_for(name)
-		if name == "city:sink" then return "Wash hands", "wash" end
-		if name == "city:cooktop" then return "Cook a meal", "cook" end
-		if name == "city:toilet" then return "Use the bathroom", "wash" end
-		if name:find("^hdb:frigo") then return "Have a snack", "eat" end
-		if name:find("^ma_pops_furniture:table") then return "Eat", "eat" end
+		if name == "city:sink" then return S("Wash hands"), "wash" end
+		if name == "city:cooktop" then return S("Cook a meal"), "cook" end
+		if name == "city:toilet" then return S("Use the bathroom"), "wash" end
+		if name:find("^hdb:frigo") then return S("Have a snack"), "eat" end
+		if name:find("^ma_pops_furniture:table") then return S("Eat"), "eat" end
 		if name:find("^ma_pops_furniture:chair") or name:find("^stairs:stair_") then
-			return "Sit down", "sit"
+			return S("Sit down"), "sit"
 		end
-		if name:find("^hdb:computer") then return "Play on the computer", "computer" end
-		if name:find("^hdb:armoire") then return "Get changed", "work" end
-		if name:find("^hdb:bench") then return "Rest", "sit" end
-		if name:find("^beds:bed_bottom") then return "Sleep", "sleep" end
-		if name:find("^flowers:") then return "Smell the flowers", "smell" end
+		if name:find("^hdb:computer") then return S("Play on the computer"), "computer" end
+		if name:find("^hdb:armoire") then return S("Get changed"), "work" end
+		if name:find("^hdb:bench") then return S("Rest"), "sit" end
+		if name:find("^beds:bed_bottom") then return S("Sleep"), "sleep" end
+		if name:find("^flowers:") then return S("Smell the flowers"), "smell" end
 	end
 
 	function city.house_objects(h)
@@ -398,15 +399,15 @@ return function(city)
 		})
 	end
 
-	register_fixture("city:cooktop", "City cooktop", "color_black.png", {
+	register_fixture("city:cooktop", S("City cooktop"), "color_black.png", {
 		{-0.45, -0.5, -0.4, 0.45, 0.2, 0.4},
 		{-0.5, 0.2, -0.5, 0.5, 0.3, 0.5},
 	})
-	register_fixture("city:sink", "City wash basin", "color_white.png", {
+	register_fixture("city:sink", S("City wash basin"), "color_white.png", {
 		{-0.45, -0.5, -0.4, 0.45, 0.2, 0.4},
 		{-0.5, 0.2, -0.5, 0.5, 0.3, 0.5},
 	})
-	register_fixture("city:toilet", "City toilet", "color_white.png", {
+	register_fixture("city:toilet", S("City toilet"), "color_white.png", {
 		{-0.35, -0.5, -0.35, 0.35, 0.15, 0.35},
 		{-0.4, 0.15, 0.2, 0.4, 0.4, 0.5},
 	})

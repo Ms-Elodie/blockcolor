@@ -1,0 +1,83 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: tr\n"
+
+msgid "Character preview"
+msgstr "Karakter önizlemesi"
+
+msgid "Choose your character"
+msgstr "Karakterini seç"
+
+msgid "Gender"
+msgstr "Cinsiyet"
+
+msgid "Male"
+msgstr "Erkek"
+
+msgid "Female"
+msgstr "Kadın"
+
+msgid "Skin tone"
+msgstr "Ten tonu"
+
+msgid "Skin color"
+msgstr "Ten rengi"
+
+msgid "Outfit"
+msgstr "Kıyafet"
+
+msgid "Outfit color"
+msgstr "Kıyafet rengi"
+
+msgid "Pants"
+msgstr "Pantolon"
+
+msgid "Pants color"
+msgstr "Pantolon rengi"
+
+msgid "Hair color"
+msgstr "Saç rengi"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Character"
+msgstr "Karakter"
+
+msgid "dark"
+msgstr "koyu"
+
+msgid "light"
+msgstr "açık"
+
+msgid "medium"
+msgstr "orta"
+
+msgid "black"
+msgstr "siyah"
+
+msgid "blue"
+msgstr "mavi"
+
+msgid "green"
+msgstr "yeşil"
+
+msgid "white"
+msgstr "beyaz"
+
+msgid "orange"
+msgstr "turuncu"
+
+msgid "red"
+msgstr "kırmızı"
+
+msgid "yellow"
+msgstr "sarı"
+
+msgid "pink"
+msgstr "pembe"

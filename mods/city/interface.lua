@@ -1,5 +1,6 @@
 return function(city)
 	local core = core
+	local S = city.S
 	local pending_builds = {}
 
 	local function give_wand(player)
@@ -11,21 +12,21 @@ return function(city)
 	city.give_wand = give_wand
 
 	local function main_menu(name)
-		local offset = #city.sites == 0 and 1 or 0
 		local form = "formspec_version[4]size[6,8]"
-		if offset == 1 then
-			form = form .. "button_exit[0.5,0.2;5,0.8;build;Create village]"
-		end
+			.. "label[0.5,0.2;" .. core.formspec_escape(S("Village management")) .. "]"
+			.. "button_exit[0.5,0.7;5,0.8;build;"
+			.. core.formspec_escape(S("Create / extend village")) .. "]"
 		local function button(y, field, label)
-			return ("button_exit[0.5,%f;5,0.8;%s;%s]"):format(y + offset, field, label)
+			return ("button_exit[0.5,%f;5,0.8;%s;%s]"):format(
+				y, field, core.formspec_escape(S(label)))
 		end
 		core.show_formspec(name, "city:menu",
 			form
-			.. button(1.2, "roofs", "Show / hide roofs")
-			.. button(2.2, "low", "Low walls")
-			.. button(3.2, "high", "High walls")
-			.. button(4.2, "day", "Set morning")
-			.. button(5.2, "night", "Set night"))
+			.. button(1.7, "roofs", "Show / hide roofs")
+			.. button(2.7, "low", "Low walls")
+			.. button(3.7, "high", "High walls")
+			.. button(4.7, "day", "Set morning")
+			.. button(5.7, "night", "Set night"))
 	end
 
 	function city.request_build_confirmation(name)
@@ -33,16 +34,21 @@ return function(city)
 		if not player then return false end
 		pending_builds[name] = vector.round(player:get_pos())
 		local title = #city.sites == 0
-			and "Create the first BlockColor village?"
-			or "Create another BlockColor village?"
+			and S("Create the first BlockColor village?")
+			or S("Create another BlockColor village?")
 		core.show_formspec(name, "city:confirm_build",
 			"formspec_version[4]size[8,4]"
-			.. "label[0.5,0.5;" .. title .. "]"
-			.. "label[0.5,1.4;Creation reshapes terrain and hills around the neighborhood.]"
-			.. "label[0.5,1.9;Near a village, this adds a connected neighborhood there.]"
-			.. "label[0.5,2.4;Choose open space. Nearby player builds are replaced.]"
-			.. "button_exit[1,3;2.5,0.8;build;Create village]"
-			.. "button_exit[4.5,3;2.5,0.8;cancel;Not now]")
+			.. "label[0.5,0.5;" .. core.formspec_escape(title) .. "]"
+			.. "label[0.5,1.4;" .. core.formspec_escape(S(
+				"Creation reshapes terrain and hills around the neighborhood.")) .. "]"
+			.. "label[0.5,1.9;" .. core.formspec_escape(S(
+				"Near a village, this adds a connected neighborhood there.")) .. "]"
+			.. "label[0.5,2.4;" .. core.formspec_escape(S(
+				"Choose open space. Nearby player builds are replaced.")) .. "]"
+			.. "button_exit[1,3;2.5,0.8;build;"
+			.. core.formspec_escape(S("Create village")) .. "]"
+			.. "button_exit[4.5,3;2.5,0.8;cancel;"
+			.. core.formspec_escape(S("Not now")) .. "]")
 		return true
 	end
 
@@ -62,7 +68,7 @@ return function(city)
 				activity.pos = pointed.under
 				city.order(player, activity)
 			else
-				city.order(player, {pos = pointed.above, label = "Go here", floor = true})
+				city.order(player, {pos = pointed.above, label = S("Go here"), floor = true})
 			end
 		else
 			main_menu(player:get_player_name())
@@ -71,7 +77,7 @@ return function(city)
 	end
 
 	core.register_craftitem("city:wand", {
-		description = "City wand (control residents)",
+		description = S("City wand (control residents)"),
 		inventory_image = "doors.png^[colorize:#FFFF00:120",
 		stack_max = 1,
 		on_use = use_wand,
@@ -83,7 +89,7 @@ return function(city)
 
 	core.register_chatcommand("city", {
 		params = "[build yes | cars]",
-		description = "City menu, create another city here, or add cars.",
+		description = S("City menu, create another city here, or add cars."),
 		func = function(name, param)
 			local player = core.get_player_by_name(name)
 			if not player then return false end
@@ -93,21 +99,21 @@ return function(city)
 				return true
 			end
 			if not core.is_singleplayer() and not core.check_player_privs(name, {server = true}) then
-				return false, "You need the 'server' privilege in multiplayer."
+				return false, S("You need the 'server' privilege in multiplayer.")
 			end
 			if param == "build yes" then
 				city.request_build_confirmation(name)
-				return true, "Confirm the village location in the City dialog."
+				return true, S("Confirm the village location in the City dialog.")
 			end
 			if param == "cars" and core.registered_entities["city:car"] then
 				local site = city.sites[#city.sites]
-				if not site then return false, "Build a city first." end
+				if not site then return false, S("Build a city first.") end
 				site.blocks = site.blocks or {site.origin}
 				local block_index = #site.blocks
 				city.spawn_cars(site, block_index)
-				return true, "Cars added to the latest city."
+				return true, S("Cars added to the latest city.")
 			end
-			return false, "Use: /city, /city build yes, /city cars"
+			return false, S("Use: /city, /city build yes, /city cars")
 		end,
 	})
 
@@ -120,7 +126,7 @@ return function(city)
 				city.create(name, origin)
 			elseif fields.cancel then
 				core.chat_send_player(name,
-					"No village was created. Use /city build yes when you are ready.")
+					S("No village was created. Use /city build yes when you are ready."))
 			end
 			return true
 		elseif form == "city:resident" then
@@ -141,7 +147,7 @@ return function(city)
 			end
 			return true
 		elseif form == "city:menu" then
-			if fields.build and #city.sites == 0 then
+			if fields.build then
 				city.request_build_confirmation(name)
 			elseif fields.day then core.set_timeofday(0.3) end
 			if fields.night then core.set_timeofday(0.85) end
@@ -168,4 +174,10 @@ return function(city)
 		city.selected[name], city.target[name] = nil, nil
 		pending_builds[name] = nil
 	end)
+
+	if inventory_plus then
+		inventory_plus.open_city_menu = function(player)
+			main_menu(player:get_player_name())
+		end
+	end
 end

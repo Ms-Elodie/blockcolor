@@ -1,41 +1,122 @@
 return function(city)
 	local core, V = core, city.V
-	local animations = {
-		stand = {x = 26, y = 266},
-		walk = {x = 295, y = 320},
-		lay = {x = 339, y = 424},
-		use = {x = 268, y = 292},
-		work = {x = 426, y = 581},
+	local S = city.S
+	local model_names = {
+		Male = "character_male.b3d",
+		Female = "character_female.b3d",
 	}
+	local appearance_colors = {
+		black = "#252525", blue = "#1e88e5", green = "#43a047",
+		white = "#eeeeee", orange = "#fb8c00", red = "#e53935",
+		yellow = "#fdd835", pink = "#e91e63",
+	}
+	local emotions = {
+		content = {face = ":|", color = "#FFFFFF"},
+		happy = {face = ":)", color = "#A5E887"},
+		sad = {face = ":(", color = "#80BFFF"},
+		tired = {face = "-_-", color = "#B0A0D0"},
+		hungry = {face = ":o", color = "#FFD166"},
+		uncomfortable = {face = ":/", color = "#FFB36B"},
+		lonely = {face = "._.", color = "#80BFFF"},
+		angry = {face = ">:/", color = "#FF7777"},
+		focused = {face = "._.", color = "#FFFFFF"},
+	}
+	local default_needs = {energy = 100, hunger = 20, hygiene = 20, social = 20}
 	local social = {
-		{"Chat", ":)", 4}, {"Joke", "Ha ha!", 5}, {"Hug", "<3", 7},
-		{"Dance together", "Let's dance!", 8}, {"Play", "My turn!", 6},
-		{"Give a present", "Thank you!", 10}, {"Comfort", "I feel better", 6},
-		{"Argue", "Grrr!", -12},
+		{S("Chat"), ":)", 4}, {S("Joke"), S("Ha ha!"), 5}, {S("Hug"), "<3", 7},
+		{S("Dance together"), S("Let's dance!"), 8}, {S("Play"), S("My turn!"), 6},
+		{S("Give a present"), S("Thank you!"), 10},
+		{S("Comfort"), S("I feel better"), 6}, {S("Argue"), S("Grrr!"), -12},
 	}
 	local opened = {}
 	city.social_actions = social
 	local traceback = debug and debug.traceback or function(err) return tostring(err) end
+	local function model_data(gender)
+		return bc_core.registered_player_models[model_names[gender] or model_names.Male]
+	end
 
 	function city.resident_id(self)
 		return tostring(self.city_id) .. ":" .. self.name_
 	end
 
+	local function clamp_need(value, fallback)
+		if type(value) ~= "number" then return fallback end
+		return math.max(0, math.min(100, value))
+	end
+
+	local function load_needs(needs)
+		needs = type(needs) == "table" and needs or {}
+		return {
+			energy = clamp_need(needs.energy, default_needs.energy),
+			hunger = clamp_need(needs.hunger, default_needs.hunger),
+			hygiene = clamp_need(needs.hygiene, default_needs.hygiene),
+			social = clamp_need(needs.social, default_needs.social),
+		}
+	end
+
 	local function animate(self, name)
 		if self.anim == name then return end
+		local model = model_data(self.gender)
+		local animation = model and model.animations[name]
+		if not animation then return end
 		self.anim = name
-		self.object:set_animation(animations[name], name == "work" and 24 or 30, 0)
+		self.object:set_animation(animation, name == "work" and 24 or 30, 0)
 	end
 	local function set_yaw(object, yaw)
 		object:set_rotation(V(0, yaw, 0))
 	end
 
 	local function say(self, text)
-		local name = self.role == 4 and "Elodie\nMayor" or self.name_
+		local name = self.role == 4 and ("Elodie\n" .. S("Mayor")) or self.name_
+		local emotion = emotions[self.emotion] or emotions.content
+		local nametag = name .. " " .. emotion.face
+		if text then nametag = nametag .. "\n" .. text end
 		self.object:set_properties({
-			nametag = text and (name .. "\n" .. text) or name,
-			nametag_color = self.role == 4 and "#FF69B4" or "#FFFFFF",
+			nametag = nametag,
+			nametag_color = self.role == 4 and "#FF69B4" or emotion.color,
 		})
+	end
+
+	local function set_emotion(self, emotion, duration)
+		if not emotions[emotion] then return end
+		self.emotion, self.emotion_timer = emotion, duration or 8
+		say(self)
+	end
+
+	local function update_emotion(self)
+		if self.emotion_timer > 0 then return end
+		local needs = self.needs
+		local emotion = "content"
+		if needs.energy < 20 then
+			emotion = "tired"
+		elseif needs.hunger > 70 then
+			emotion = "hungry"
+		elseif needs.hygiene > 80 then
+			emotion = "uncomfortable"
+		elseif needs.social > 75 then
+			emotion = "lonely"
+		elseif self.task then
+			emotion = "focused"
+		end
+		if self.emotion ~= emotion then
+			self.emotion = emotion
+			say(self)
+		end
+	end
+
+	local function update_needs(self, dtime)
+		self.emotion_timer = math.max(0, self.emotion_timer - dtime)
+		self.needs_timer = self.needs_timer + dtime
+		if self.needs_timer < 1 then return end
+		local elapsed = self.needs_timer
+		self.needs_timer = 0
+		local needs = self.needs
+		local sleeping = self.task and self.task.action == "sleep"
+		needs.energy = clamp_need(needs.energy + elapsed * (sleeping and 1.5 or -0.035), 100)
+		needs.hunger = clamp_need(needs.hunger + elapsed * 0.05, 0)
+		needs.hygiene = clamp_need(needs.hygiene + elapsed * 0.03, 0)
+		needs.social = clamp_need(needs.social + elapsed * 0.025, 0)
+		update_emotion(self)
 	end
 
 	local function site_residents(site)
@@ -106,7 +187,7 @@ return function(city)
 	local function go(self, task)
 		local site = city.get_site(self.city_id)
 		if task.action and task.pos and activity_reserved(site, task.pos, self) then
-			say(self, "Someone is already using that")
+			say(self, S("Someone is already using that"))
 			return false
 		end
 		local from = feet(self)
@@ -136,7 +217,7 @@ return function(city)
 				end
 			end
 		end
-		say(self, "I can't get there")
+		say(self, S("I can't get there"))
 		return false
 	end
 
@@ -146,15 +227,33 @@ return function(city)
 	end
 
 	local function mood(value)
-		return value < -10 and "Angry" or value < 15 and "Acquaintances"
-			or value < 45 and "Friends" or "Best friends"
+		return value < -10 and S("Angry") or value < 15 and S("Acquaintances")
+			or value < 45 and S("Friends") or S("Best friends")
 	end
 
 	local function end_task(self)
+		local action = self.task and self.task.action
+		if action then
+			self.last_activity = action
+			if action == "sleep" then
+				self.needs.energy = 100
+			elseif action == "eat" then
+				self.needs.hunger = math.max(0, self.needs.hunger - 45)
+			elseif action == "cook" then
+				self.needs.hunger = math.max(0, self.needs.hunger - 15)
+			elseif action == "wash" then
+				self.needs.hygiene = 0
+			elseif action == "sit" then
+				self.needs.energy = math.min(100, self.needs.energy + 8)
+			elseif action == "computer" then
+				self.needs.social = math.max(0, self.needs.social - 8)
+			end
+		end
 		if self.before then self.object:set_pos(self.before) end
 		self.before, self.started, self.task, self.route = nil, false, nil, nil
 		self.object:set_rotation(V(0, self.object:get_rotation().y, 0))
 		animate(self, "stand")
+		update_emotion(self)
 		say(self)
 	end
 	city.stop_resident = function(self)
@@ -165,17 +264,44 @@ return function(city)
 	local function choose_activity(self, site)
 		local objects = city.house_objects(site.houses[self.house])
 		local hour = core.get_timeofday()
+		local night = hour < 0.18 or hour > 0.84
+		local needs = self.needs
 		local wanted
-		if hour < 0.18 or hour > 0.84 then
+		if night or needs.energy < 25 then
 			local beds = {}
 			for _, object in ipairs(objects) do
-				if object.action == "sleep" then beds[#beds + 1] = object end
+				if object.action == "sleep" and not activity_reserved(site, object.pos, self) then
+					beds[#beds + 1] = object
+				end
 			end
 			if #beds > 0 then
-				local bed = beds[(self.role - 1) % #beds + 1]
+				table.sort(beds, function(a, b)
+					return vector.distance(self.object:get_pos(), a.pos)
+						< vector.distance(self.object:get_pos(), b.pos)
+				end)
+				local bed = beds[1]
 				return {pos = bed.pos, label = bed.label, action = bed.action}
 			end
-			wanted = {}
+			wanted = {"sit"}
+		elseif needs.hunger > 65 then
+			wanted = {"eat", "cook"}
+		elseif needs.hygiene > 65 then
+			wanted = {"wash"}
+		elseif needs.social > 65 then
+			local nearby, nearest, nearest_score = site_residents(site), nil, nil
+			for _, other in ipairs(nearby) do
+				if other ~= self and not other.task and other.pause <= 0 then
+					local distance = vector.distance(other.object:get_pos(), self.object:get_pos())
+					local score = distance - (city.bonds[bond_key(self, other)] or 0) * 0.05
+					if distance < 18 and (not nearest_score or score < nearest_score) then
+						nearest, nearest_score = other, score
+					end
+				end
+			end
+			if nearest then
+				return {other = nearest.name_, social = 1, label = S("Chat")}
+			end
+			wanted = {"sit", "computer"}
 		elseif hour < 0.30 then
 			wanted = {"wash"}
 		elseif hour > 0.36 and hour < 0.48 then
@@ -186,18 +312,8 @@ return function(city)
 			wanted = {"computer", "sit", "smell", "wash", "work", "cook", "eat"}
 		end
 
-		if hour > 0.48 and hour < 0.82 and math.random() < 0.25 then
-			local nearby = {}
-			for _, other in ipairs(site_residents(site)) do
-				if other ~= self and not other.task
-						and vector.distance(other.object:get_pos(), self.object:get_pos()) < 18 then
-					nearby[#nearby + 1] = other
-				end
-			end
-			if #nearby > 0 then
-				local other = nearby[math.random(#nearby)]
-				return {other = other.name_, social = math.random(1, 2), label = "Chat"}
-			end
+		if night and #wanted == 0 then
+			wanted = {"sit"}
 		end
 
 		local choices = {}
@@ -209,7 +325,14 @@ return function(city)
 			end
 		end
 		if #choices > 0 then
-			local selected = choices[math.random(#choices)]
+			table.sort(choices, function(a, b)
+				local a_distance = vector.distance(self.object:get_pos(), a.pos)
+					+ (a.action == self.last_activity and 8 or 0)
+				local b_distance = vector.distance(self.object:get_pos(), b.pos)
+					+ (b.action == self.last_activity and 8 or 0)
+				return a_distance < b_distance
+			end)
+			local selected = choices[1]
 			return {
 				pos = selected.pos,
 				label = selected.label,
@@ -275,7 +398,8 @@ return function(city)
 	function city.order(player, task)
 		local self = selected_resident(player)
 		if not self then
-			core.chat_send_player(player:get_player_name(), "Choose a resident with the city wand first.")
+			core.chat_send_player(player:get_player_name(),
+				S("Choose a resident with the city wand first."))
 		elseif #self.queue < 4 then
 			self.queue[#self.queue + 1] = task
 		end
@@ -286,12 +410,12 @@ return function(city)
 		local actor = selected_resident(player)
 		city.target[name] = city.resident_id(self)
 		local form = "size[8,7]label[0.3,0.2;" .. core.formspec_escape(self.name_) .. "]"
-			.. "button_exit[0.3,0.8;3.7,1;select;Control "
-			.. core.formspec_escape(self.name_) .. "]"
-			.. "button_exit[4,0.8;3.7,1;stop;Cancel all]"
+			.. "button_exit[0.3,0.8;3.7,1;select;"
+			.. core.formspec_escape(S("Control @1", self.name_)) .. "]"
+			.. "button_exit[4,0.8;3.7,1;stop;" .. core.formspec_escape(S("Cancel all")) .. "]"
 		if actor and actor ~= self and actor.city_id == self.city_id then
-			form = form .. "label[0.3,2;" .. core.formspec_escape(actor.name_ .. " and "
-				.. self.name_ .. ": " .. mood(city.bonds[bond_key(actor, self)] or 0)) .. "]"
+			form = form .. "label[0.3,2;" .. core.formspec_escape(S("@1 and @2: @3",
+				actor.name_, self.name_, mood(city.bonds[bond_key(actor, self)] or 0))) .. "]"
 			for i, item in ipairs(social) do
 				form = form .. ("button_exit[%f,%f;3.7,1;social_%d;%s]"):format(
 					(i - 1) % 2 * 3.7 + 0.3,
@@ -305,8 +429,9 @@ return function(city)
 
 	core.register_entity("city:resident", {
 		initial_properties = {
-			visual = "mesh", mesh = "character.b3d", textures = {"character.png"},
-			visual_size = {x = 3.8, y = 3.8}, physical = false,
+			visual = "mesh", mesh = model_names.Male,
+			textures = bc_core.registered_player_models[model_names.Male].textures,
+			visual_size = {x = 0.48, y = 0.48, z = 0.48}, physical = false,
 			collisionbox = {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
 		},
 		on_activate = function(self, data)
@@ -326,11 +451,35 @@ return function(city)
 			end
 			self.name_, self.city_id, self.house, self.role, self.texture =
 				info.name, info.city_id, info.house, info.role, info.texture
+			self.gender = info.gender == "Female" and "Female"
+				or info.gender == "Male" and "Male"
+				or ((#info.name + info.role) % 2 == 0 and "Female" or "Male")
+			self.outfit_color = info.outfit_color
+				or info.texture:match("shirt_([%a]+)%.png") or "blue"
+			self.pants_color = info.pants_color
+				or info.texture:match("pants_([%a]+)%.png") or "blue"
+			self.hair_color = info.hair_color
+				or info.texture:match("hair_([%a]+)%.png") or "black"
+			self.needs = load_needs(info.needs)
+			self.needs_timer, self.emotion_timer = 0, 0
+			self.emotion = "content"
 			self.half = self.role == 3 and 0.665 or 0.95
-			local size = self.role == 3 and 2.66 or 3.8
+			local size = self.role == 3 and 0.34 or 0.48
+			local model = model_data(self.gender)
+			local textures = table.copy(model.textures)
+			local outfit_color = appearance_colors[self.outfit_color] or appearance_colors.blue
+			local pants_color = appearance_colors[self.pants_color] or appearance_colors.blue
+			local hair_color = appearance_colors[self.hair_color] or appearance_colors.black
+			textures[model.texture_layers.outfit] = textures[model.texture_layers.outfit]
+				.. "^[colorize:" .. outfit_color .. ":160"
+			textures[model.texture_layers.pants] = textures[model.texture_layers.pants]
+				.. "^[colorize:" .. pants_color .. ":160"
+			textures[model.texture_layers.hair] = textures[model.texture_layers.hair]
+				.. "^[colorize:" .. hair_color .. ":160"
 			self.object:set_properties({
-				textures = {self.texture},
-				visual_size = {x = size, y = size},
+				mesh = model_names[self.gender],
+				textures = textures,
+				visual_size = {x = size, y = size, z = size},
 				collisionbox = {-0.3, -self.half, -0.3, 0.3, self.half, 0.3},
 			})
 			self.object:set_armor_groups({immortal = 1})
@@ -342,6 +491,9 @@ return function(city)
 			return core.serialize({
 				name = self.name_, city_id = self.city_id,
 				house = self.house, role = self.role, texture = self.texture,
+				gender = self.gender, outfit_color = self.outfit_color,
+				pants_color = self.pants_color, hair_color = self.hair_color,
+				needs = self.needs,
 			})
 		end,
 		on_rightclick = function(self, player)
@@ -350,6 +502,7 @@ return function(city)
 		on_step = function(self, dtime)
 			local site = city.get_site(self.city_id)
 			if not site then self.object:remove() return end
+			update_needs(self, dtime)
 			if self.pause > 0 then self.pause = math.max(0, self.pause - dtime) return end
 			if not self.task then
 				self.wait = self.wait + dtime
@@ -404,14 +557,19 @@ return function(city)
 					vector.subtract(self.object:get_pos(), other.object:get_pos())))
 				set_yaw(self.object, core.dir_to_yaw(
 					vector.subtract(other.object:get_pos(), self.object:get_pos())))
-				animate(self, task.social >= 4 and "use" or "stand")
+				animate(self, "stand")
 				say(self, interaction[1])
 				if self.time > 2 then say(other, interaction[2]) end
 				if self.time > 6 then
 					local key = bond_key(self, other)
 					city.bonds[key] = math.max(-100,
 						math.min(100, (city.bonds[key] or 0) + interaction[3]))
+					self.needs.social = math.max(0, self.needs.social - 30)
+					other.needs.social = math.max(0, other.needs.social - 30)
 					city.save()
+					local reaction = interaction[3] < 0 and "angry" or "happy"
+					set_emotion(self, reaction, 12)
+					set_emotion(other, reaction, 12)
 					say(other)
 					other.pause = 0
 					end_task(self)
@@ -423,8 +581,8 @@ return function(city)
 					self.object:set_pos(vector.offset(task.pos,
 						direction.x * 0.5, 0.1 + self.half * 0.3, direction.z * 0.5))
 					set_yaw(self.object, core.dir_to_yaw(direction))
-					animate(self, "lay")
-					say(self, "Zzz")
+					animate(self, "sleep")
+					say(self, S("Sleeping"))
 				end
 				local hour = core.get_timeofday()
 				if (hour > 0.18 and hour < 0.84 and self.time > 20) or #self.queue > 0 then
@@ -440,10 +598,17 @@ return function(city)
 					if task.action == "sit" then
 						self.object:set_pos(vector.offset(self.before, 0, -0.12, 0))
 					end
-					local animation = (task.action == "computer" or task.action == "sit")
-						and "use" or "work"
+					local animation = ({
+						sit = "sit",
+						computer = "computer",
+						cook = "cook",
+						wash = "wash",
+						eat = "eat",
+						smell = "work",
+					})[task.action] or "work"
 					animate(self, animation)
-					say(self, task.label or "Working")
+					set_emotion(self, task.action == "sleep" and "tired" or "focused", 8)
+					say(self, task.label or S("Working"))
 				end
 				if self.time > 7 then end_task(self) end
 			end
