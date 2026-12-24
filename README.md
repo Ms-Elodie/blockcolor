@@ -33,20 +33,30 @@ encouraging players to create with shapes, contrast, and architecture.
   neighborhood roads; they do not yet drive every connecting or service road.
 - The city has a fixed footprint and cannot be extended or duplicated, but
   players can freely customize and build within it.
-- Residents with needs-driven routines, visible mood icons, pathfinding,
-  furniture activities, occasional mood sounds, and social interactions.
+- A village starts with 16 residents, one per home; the host can adjust the
+  population up to 48 in the game settings. Residents have needs-driven routines,
+  small mood and activity symbols, pathfinding, furniture activities, occasional
+  mood sounds, and social interactions. Only Mayor Elodie keeps a visible name.
 - A city wand for selecting residents and giving them activity or movement
   orders.
+- Residents physically collide and steer around each other. If one remains
+  blocked for several seconds, it automatically tries to move to a nearby clear
+  space before abandoning its current activity.
+- Talk to Elodie with `/Elodie <message>` or `/elodie <message>`. Her local
+  dialogue library responds to common greetings, requests, feelings, and town
+  topics; `/Elodie` alone lists examples. She can follow or stop following the
+  player and reacts to virtual hugs and comfort requests.
 - Appearance customization for the original BlockColor character, with live
   preview and color options.
 - The ambient music loop and neighborhood traffic are active by default.
-  `/music` toggles the music; rain, birds, and villager mood sounds accompany
-  their in-game events.
+  `/music` toggles the music; its volume can be changed in Settings without
+  restarting the current track. Music and city ambience have separate volume
+  controls; rain, birds, and villager mood sounds accompany their in-game events.
 - Gentle village weather and low-volume outdoor ambience. The city also gets a
   pig and a panda when the animal mod is enabled.
-- Resident activity routines use the character model's currently available
-  locomotion and work animations. Dedicated sitting, cooking, washing, eating,
-  and computer-use poses are not included yet.
+- Residents have dedicated character animations for sitting, cooking,
+  hand-washing, eating, and computer use, alongside their locomotion and work
+  animations. At bedtime they lie down across their beds.
 - A contextual interaction prompt near chairs and interactive blocks; the
   existing right-click or touch control can activate it.
 

@@ -237,10 +237,12 @@ def main():
                 if node.type == "TEX_IMAGE":
                     node.image = image
 
-    if not hasattr(bpy.ops.export_scene, "b3d"):
+    try:
+        bpy.ops.export_scene.b3d.get_rna_type()
+    except KeyError as error:
         raise RuntimeError(
             "Install the Blender 4-compatible io_scene_b3d exporter before building."
-        )
+        ) from error
     b3d_temp = os.path.join(temp_dir, "character.b3d")
     result = bpy.ops.export_scene.b3d(
         filepath=b3d_temp,
