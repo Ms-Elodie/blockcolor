@@ -1,10 +1,10 @@
 # Blockcolor
 
-**Version 2.2.0 — Living Village**
+**Version 2.3.0 — City Center**
 
-**World recommendation for 2.2.0:** Create a new world for the intended flat
-start and first generated city. Existing worlds remain playable, but their
-terrain and existing city sites are not automatically converted.
+**World recommendation for 2.3.0:** Create a new world to get the flat start
+and automatically generated City Center. Existing worlds remain playable;
+their terrain and existing city sites are not converted automatically.
 
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
@@ -13,18 +13,18 @@ encouraging players to create with shapes, contrast, and architecture.
 ## Features
 
 - Creative building with Blockcolor's eight-color palette and integrated mods.
-- An initial village with small one-storey cabins, medium bungalows, and
-  two-storey homes with stairs, furniture, doors, and gabled roofs.
-- New worlds use flat terrain and automatically build their first city
-  after entry, with a temporary loading screen during generation. The player
-  starts on a clear, reserved 28 x 28 plot marked "YOUR HOME" with letter
-  blocks, and can visit the city from there.
-- The upcoming **City Center** layout is a fixed 180 x 176 block city with 16
-  homes, a separate reserved player-home plot, a police station, hospital, fire
-  station, taxi company, market, cafe, post office, school, library, a park,
-  neighborhood roads, and a high mountain wall around the boundary. Public
-  buildings are named in English with BlockColor letter blocks. Parked police,
-  hospital, fire and taxi vehicles are blue, white, red and yellow.
+- New worlds use flat terrain and automatically generate the bounded
+  **City Center** after entry, with a temporary loading screen. It has 16 homes
+  (cabins, bungalows, and two-storey houses with stairs), a police station,
+  hospital, fire station, taxi company, market, cafe, post office, school,
+  library, a park, neighborhood roads, and a high mountain wall around its
+  180 x 176 block footprint.
+- The player starts on a vacant 28 x 28 home plot marked **YOUR HOME** in
+  letter blocks, connected to the city by an access road. Public buildings
+  have English names made from BlockColor letter blocks.
+- Police, hospital, fire, and taxi vehicles are parked beside their buildings
+  in blue, white, red, and yellow. Moving cars follow loops on the residential
+  neighborhood roads; they do not yet drive every connecting or service road.
 - Cities do not extend automatically. A new complete city can be created only
   in a separate, open and unprotected area; existing city sites are preserved.
 - Residents with needs-driven routines, visible mood icons, pathfinding,
@@ -55,7 +55,9 @@ encouraging players to create with shapes, contrast, and architecture.
   another complete city in open space. A nearby city cannot be extended, and
   generation checks protection and rejects non-natural terrain nodes.
   Natural-material player builds may not be distinguishable from map terrain.
-- Cars appear automatically in each neighborhood; `/city cars` adds extra cars.
+- Moving cars appear automatically in each residential neighborhood;
+  `/city cars` adds extra cars to the latest one. Service vehicles remain
+  parked by their buildings.
 - Use `/city animals` to add animals to an existing village, or
   `/city weather rain|clear` to preview weather ambience.
 
