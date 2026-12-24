@@ -1,15 +1,20 @@
 return function(city)
 	local core, V = core, city.V
+	local S = city.S
 	local traceback = debug and debug.traceback or function(err) return tostring(err) end
 	local families = {
 		{color = "white", roof = "red", door = "blue",
-			names = {"Alex", "Sam", "Lou"}, shirts = {"blue", "green", "orange"}},
+			names = {"Alex", "Sam", "Lou"}, genders = {"Male", "Female", "Female"},
+			shirts = {"blue", "green", "orange"}},
 		{color = "yellow", roof = "black", door = "red",
-			names = {"Hugo", "Nina", "Tom"}, shirts = {"red", "pink", "green"}},
+			names = {"Hugo", "Nina", "Tom"}, genders = {"Male", "Female", "Male"},
+			shirts = {"red", "pink", "green"}},
 		{color = "pink", roof = "pink", door = "white",
-			names = {"Max", "Emma", "Zoe"}, shirts = {"black", "yellow", "pink"}},
+			names = {"Max", "Emma", "Zoe"}, genders = {"Male", "Female", "Female"},
+			shirts = {"black", "yellow", "pink"}},
 		{color = "orange", roof = "black", door = "white",
-			names = {"Paul", "Lina", "Noah"}, shirts = {"white", "blue", "red"}},
+			names = {"Paul", "Lina", "Noah"}, genders = {"Male", "Female", "Male"},
+			shirts = {"white", "blue", "red"}},
 	}
 	local plans = {
 		{name = "cabin", width = 12, depth = 10, floors = 1},
@@ -72,7 +77,11 @@ return function(city)
 				city_id = site.id,
 				house = 3,
 				role = 4,
+				gender = "Female",
 				texture = outfit("pink", "white", "black", "green"),
+				outfit_color = "pink",
+				pants_color = "white",
+				hair_color = "black",
 			}))
 			if object then
 				site.mayor_spawned, site.mayor_home_version = true, 1
@@ -153,10 +162,14 @@ return function(city)
 							city_id = site.id,
 							house = house_index,
 							role = role,
+							gender = family.genders[role],
 							texture = outfit(family.shirts[role],
 								role == 2 and "white" or "blue",
 								hair[(i + role) % #hair + 1],
 								role == 2 and "green" or "black"),
+							outfit_color = family.shirts[role],
+							pants_color = role == 2 and "white" or "blue",
+							hair_color = hair[(i + role) % #hair + 1],
 						}))
 					if not obj then
 						city.log("warning", "Could not spawn resident " .. resident_name)
@@ -304,25 +317,25 @@ return function(city)
 
 	function city.create(name, pos)
 		if city.building then
-			core.chat_send_player(name, "A city is already being generated.")
+			core.chat_send_player(name, S("A city is already being generated."))
 			return false
 		end
 		city.building = true
 		local x, z = math.floor(pos.x) - 28, math.floor(pos.z) - 24
-		local pad = 34
+		local pad = city.terrain_padding
 		local start = math.floor(pos.y)
-		core.chat_send_player(name, "Building the city; this can take a moment...")
+		core.chat_send_player(name, S("Building the city; this can take a moment..."))
 
 		local function complete(ok, result)
 			city.building = false
 			if not ok then
 				city.log("error", "City generation failed: " .. tostring(result))
-				core.chat_send_player(name, "City generation failed. Check the server log.")
+				core.chat_send_player(name, S("City generation failed. Check the server log."))
 				return
 			end
 			if not result then
 				core.chat_send_player(name,
-					"No clear space is available to expand the nearby village.")
+					S("No clear space is available to expand the nearby village."))
 				return
 			end
 
@@ -333,8 +346,8 @@ return function(city)
 				player:set_pos(V(block.x + 28, block.y + 0.5, block.z + 24))
 				city.give_wand(player)
 				core.chat_send_player(name, result.expanded
-					and "The nearby village has expanded with a new neighborhood!"
-					or "Welcome to your new city!")
+					and S("The nearby village has expanded with a new neighborhood!")
+					or S("Welcome to your new city!"))
 			end
 		end
 
@@ -399,7 +412,8 @@ return function(city)
 		if not ok then
 			city.building = false
 			city.log("error", "Could not emerge city area: " .. tostring(err))
-			core.chat_send_player(name, "City generation could not start. Check the server log.")
+			core.chat_send_player(name,
+				S("City generation could not start. Check the server log."))
 			return false
 		end
 		return true

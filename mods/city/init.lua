@@ -1,8 +1,10 @@
 local path = core.get_modpath("city")
 local storage = core.get_mod_storage()
+local S = core.get_translator("city")
 
 local city = {
 	V = vector.new,
+	S = S,
 	sites = {},
 	bonds = {},
 	selected = {},

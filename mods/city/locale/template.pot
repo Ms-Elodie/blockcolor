@@ -1,0 +1,214 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Create village"
+msgstr ""
+
+msgid "Show / hide roofs"
+msgstr ""
+
+msgid "Low walls"
+msgstr ""
+
+msgid "High walls"
+msgstr ""
+
+msgid "Set morning"
+msgstr ""
+
+msgid "Set night"
+msgstr ""
+
+msgid "Create the first BlockColor village?"
+msgstr ""
+
+msgid "Create another BlockColor village?"
+msgstr ""
+
+msgid "Creation reshapes terrain and hills around the neighborhood."
+msgstr ""
+
+msgid "Near a village, this adds a connected neighborhood there."
+msgstr ""
+
+msgid "Choose open space. Nearby player builds are replaced."
+msgstr ""
+
+msgid "Not now"
+msgstr ""
+
+msgid "Go here"
+msgstr ""
+
+msgid "City wand (control residents)"
+msgstr ""
+
+msgid "City menu, create another city here, or add cars."
+msgstr ""
+
+msgid "You need the 'server' privilege in multiplayer."
+msgstr ""
+
+msgid "Confirm the village location in the City dialog."
+msgstr ""
+
+msgid "Build a city first."
+msgstr ""
+
+msgid "Cars added to the latest city."
+msgstr ""
+
+msgid "Use: /city, /city build yes, /city cars"
+msgstr ""
+
+msgid "No village was created. Use /city build yes when you are ready."
+msgstr ""
+
+msgid "Wash hands"
+msgstr ""
+
+msgid "Cook a meal"
+msgstr ""
+
+msgid "Use the bathroom"
+msgstr ""
+
+msgid "Have a snack"
+msgstr ""
+
+msgid "Eat"
+msgstr ""
+
+msgid "Sit down"
+msgstr ""
+
+msgid "Play on the computer"
+msgstr ""
+
+msgid "Get changed"
+msgstr ""
+
+msgid "Rest"
+msgstr ""
+
+msgid "Sleep"
+msgstr ""
+
+msgid "Smell the flowers"
+msgstr ""
+
+msgid "City cooktop"
+msgstr ""
+
+msgid "City wash basin"
+msgstr ""
+
+msgid "City toilet"
+msgstr ""
+
+msgid "A city is already being generated."
+msgstr ""
+
+msgid "Building the city; this can take a moment..."
+msgstr ""
+
+msgid "City generation failed. Check the server log."
+msgstr ""
+
+msgid "No clear space is available to expand the nearby village."
+msgstr ""
+
+msgid "The nearby village has expanded with a new neighborhood!"
+msgstr ""
+
+msgid "Welcome to your new city!"
+msgstr ""
+
+msgid "City generation could not start. Check the server log."
+msgstr ""
+
+msgid "Chat"
+msgstr ""
+
+msgid "Joke"
+msgstr ""
+
+msgid "Ha ha!"
+msgstr ""
+
+msgid "Hug"
+msgstr ""
+
+msgid "Dance together"
+msgstr ""
+
+msgid "Let's dance!"
+msgstr ""
+
+msgid "Play"
+msgstr ""
+
+msgid "My turn!"
+msgstr ""
+
+msgid "Give a present"
+msgstr ""
+
+msgid "Thank you!"
+msgstr ""
+
+msgid "Comfort"
+msgstr ""
+
+msgid "I feel better"
+msgstr ""
+
+msgid "Argue"
+msgstr ""
+
+msgid "Mayor"
+msgstr ""
+
+msgid "Someone is already using that"
+msgstr ""
+
+msgid "I can't get there"
+msgstr ""
+
+msgid "Angry"
+msgstr ""
+
+msgid "Acquaintances"
+msgstr ""
+
+msgid "Friends"
+msgstr ""
+
+msgid "Best friends"
+msgstr ""
+
+msgid "Choose a resident with the city wand first."
+msgstr ""
+
+msgid "Control @1"
+msgstr ""
+
+msgid "Cancel all"
+msgstr ""
+
+msgid "@1 and @2: @3"
+msgstr ""
+
+msgid "Sleeping"
+msgstr ""
+
+msgid "Working"
+msgstr ""
+
+msgid "Village management"
+msgstr ""
+
+msgid "Create / extend village"
+msgstr ""

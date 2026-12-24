@@ -1,0 +1,83 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ms\n"
+
+msgid "Character preview"
+msgstr "Pratonton watak"
+
+msgid "Choose your character"
+msgstr "Pilih watak anda"
+
+msgid "Gender"
+msgstr "Jantina"
+
+msgid "Male"
+msgstr "Lelaki"
+
+msgid "Female"
+msgstr "Perempuan"
+
+msgid "Skin tone"
+msgstr "Warna kulit"
+
+msgid "Skin color"
+msgstr "Warna kulit"
+
+msgid "Outfit"
+msgstr "Pakaian"
+
+msgid "Outfit color"
+msgstr "Warna pakaian"
+
+msgid "Pants"
+msgstr "Seluar"
+
+msgid "Pants color"
+msgstr "Warna seluar"
+
+msgid "Hair color"
+msgstr "Warna rambut"
+
+msgid "Save"
+msgstr "Simpan"
+
+msgid "Cancel"
+msgstr "Batal"
+
+msgid "Character"
+msgstr "Watak"
+
+msgid "dark"
+msgstr "gelap"
+
+msgid "light"
+msgstr "cerah"
+
+msgid "medium"
+msgstr "sederhana"
+
+msgid "black"
+msgstr "hitam"
+
+msgid "blue"
+msgstr "biru"
+
+msgid "green"
+msgstr "hijau"
+
+msgid "white"
+msgstr "putih"
+
+msgid "orange"
+msgstr "jingga"
+
+msgid "red"
+msgstr "merah"
+
+msgid "yellow"
+msgstr "kuning"
+
+msgid "pink"
+msgstr "merah jambu"

@@ -1,0 +1,83 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ru\n"
+
+msgid "Character preview"
+msgstr "Предпросмотр персонажа"
+
+msgid "Choose your character"
+msgstr "Выберите персонажа"
+
+msgid "Gender"
+msgstr "Пол"
+
+msgid "Male"
+msgstr "Мужской"
+
+msgid "Female"
+msgstr "Женский"
+
+msgid "Skin tone"
+msgstr "Тон кожи"
+
+msgid "Skin color"
+msgstr "Цвет кожи"
+
+msgid "Outfit"
+msgstr "Одежда"
+
+msgid "Outfit color"
+msgstr "Цвет одежды"
+
+msgid "Pants"
+msgstr "Брюки"
+
+msgid "Pants color"
+msgstr "Цвет брюк"
+
+msgid "Hair color"
+msgstr "Цвет волос"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Character"
+msgstr "Персонаж"
+
+msgid "dark"
+msgstr "тёмный"
+
+msgid "light"
+msgstr "светлый"
+
+msgid "medium"
+msgstr "средний"
+
+msgid "black"
+msgstr "чёрный"
+
+msgid "blue"
+msgstr "синий"
+
+msgid "green"
+msgstr "зелёный"
+
+msgid "white"
+msgstr "белый"
+
+msgid "orange"
+msgstr "оранжевый"
+
+msgid "red"
+msgstr "красный"
+
+msgid "yellow"
+msgstr "жёлтый"
+
+msgid "pink"
+msgstr "розовый"

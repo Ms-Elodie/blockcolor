@@ -25,10 +25,13 @@ for i in ipairs(chair_table) do
 		wield_scale = { x = 1, y = 1, z = 0.5 },
 		inventory_image = "chair.png^[colorize:#" .. colour .. ":70",
 		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
-		groups = { choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, flammable = 1 },
+		groups = { choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, seat = 1, flammable = 1 },
 		paramtype = 'light',
 		paramtype2 = 'facedir',
 		sounds = bc_core.sound_wood(),
+		on_rightclick = function(pos, node, clicker, itemstack, pointed_thing)
+			return bc_core.player_interact_seat(clicker, itemstack, pointed_thing)
+		end,
 
 		node_box = {
 			type = "fixed",
@@ -114,10 +117,13 @@ for i in ipairs(chair2_table) do
 		wield_scale = { x = 1, y = 1, z = 0.5 },
 		inventory_image = "sofas.png^[colorize:#" .. colour .. ":70",
 		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
-		groups = { choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, flammable = 1 },
+		groups = { choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, seat = 1, flammable = 1 },
 		paramtype = 'light',
 		paramtype2 = 'facedir',
 		sounds = bc_core.sound_wood(),
+		on_rightclick = function(pos, node, clicker, itemstack, pointed_thing)
+			return bc_core.player_interact_seat(clicker, itemstack, pointed_thing)
+		end,
 
 		node_box = {
 			type = "fixed",
