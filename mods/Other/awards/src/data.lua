@@ -80,8 +80,23 @@ function awards.load()
 		os.rename(old_save_path, minetest.get_worldpath().."/awards.bk.txt")
 		awards.save()
 	else
-		
-		__player_data = minetest.parse_json(storage:get_string("player_data")) or {}
+		local saved_data = storage:get_string("player_data")
+		if saved_data == "" then
+			__player_data = {}
+		else
+			local ok, data = pcall(minetest.parse_json, saved_data)
+			if ok and type(data) == "table" then
+				__player_data = data
+			else
+				if storage:get_string("player_data_invalid_backup") == "" then
+					storage:set_string("player_data_invalid_backup", saved_data)
+				end
+				__player_data = {}
+				awards.save()
+				minetest.log("warning",
+					"[awards] Invalid player data was backed up and reset.")
+			end
+		end
 	end
 end
 

@@ -40,7 +40,7 @@ return function(city)
 			.. "label[0.5,0.5;" .. title .. "]"
 			.. "label[0.5,1.4;Creation reshapes terrain and hills around the neighborhood.]"
 			.. "label[0.5,1.9;Near a village, this adds a connected neighborhood there.]"
-			.. "label[0.5,2.4;Choose open space; nearby player builds are replaced.]"
+			.. "label[0.5,2.4;Choose open space. Nearby player builds are replaced.]"
 			.. "button_exit[1,3;2.5,0.8;build;Create village]"
 			.. "button_exit[4.5,3;2.5,0.8;cancel;Not now]")
 		return true
