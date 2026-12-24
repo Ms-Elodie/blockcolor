@@ -16,23 +16,6 @@ function bc_core.player_register_model(name, def)
 	models[name] = def
 end
 
-local character_animations = {
-	stand = {x = 1, y = 19},
-	walk = {x = 20, y = 38},
-	work = {x = 39, y = 57},
-	mine = {x = 39, y = 57},
-	walk_mine = {x = 39, y = 57},
-	sit = {x = 58, y = 76},
-	sleep = {x = 77, y = 95},
-	lay = {x = 77, y = 95},
-	computer = {x = 96, y = 114},
-	cook = {x = 115, y = 133},
-	wash = {x = 134, y = 152},
-	eat = {x = 153, y = 171},
-	jump = {x = 172, y = 190},
-	die = {x = 191, y = 210},
-}
-
 local original_character_animations = {
 	stand = {x = 26, y = 266},
 	walk = {x = 295, y = 320},
@@ -49,37 +32,6 @@ local original_character_animations = {
 	jump = {x = 295, y = 320},
 	die = {x = 339, y = 424},
 }
-
-local function register_character_model(name, textures)
-	bc_core.player_register_model(name, {
-		animation_speed = 30,
-		visual_size = 0.48,
-		textures = textures,
-		texture_layers = {skin = {1, 2, 4, 5}, hair = 3, outfit = 6, pants = 7},
-		animations = table.copy(character_animations),
-	})
-end
-
-register_character_model("character_male.b3d", {
-	"tex_human_male_body_1.png",
-	"tex_human_male_feet_1.png",
-	"tex_human_male_hair_1.png",
-	"tex_human_male_hands_1.png",
-	"tex_human_male_head_1.png",
-	"tex_human_male_light_armor_4.png",
-	"tex_human_male_light_armor_4_skirt.png",
-	"tex_human_female_light_boots.png",
-})
-register_character_model("character_female.b3d", {
-	"tex_human_female_body_1.png",
-	"tex_human_female_feet_1.png",
-	"tex_human_female_hair_1.png",
-	"tex_human_female_hands_1.png",
-	"tex_human_female_head_1.png",
-	"tex_human_female_light_armor_4.png",
-	"tex_human_female_light_armor_4_skirt.png",
-	"tex_human_female_light_boots.png",
-})
 
 -- Keep the previous model available to integrations that still request it.
 bc_core.player_register_model("character.b3d", {

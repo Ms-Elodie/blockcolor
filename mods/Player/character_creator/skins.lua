@@ -24,14 +24,4 @@ return {
 		yellow = "#fdd835",
 		pink = "#e91e63",
 	},
-	shoes = {
-		black = "#292522",
-		blue = "#354e9a",
-		green = "#3e7045",
-		white = "#ddd5ca",
-		orange = "#c87932",
-		red = "#922f35",
-		yellow = "#c6a842",
-		pink = "#a85c78",
-	},
 }

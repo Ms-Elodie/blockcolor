@@ -25,16 +25,18 @@ encouraging players to create with shapes, contrast, and architecture.
 - Police, hospital, fire, and taxi vehicles are parked beside their buildings
   in blue, white, red, and yellow. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
-- Cities do not extend automatically. A new complete city can be created only
-  in a separate, open and unprotected area; existing city sites are preserved.
+- The city has a fixed footprint and cannot be extended or duplicated, but
+  players can freely customize and build within it.
 - Residents with needs-driven routines, visible mood icons, pathfinding,
   furniture activities, occasional mood sounds, and social interactions.
 - A city wand for selecting residents and giving them activity or movement
   orders.
-- The original Blockcolor character as the default, with preserved male/female
-  alternatives and a live preview for appearance customization.
-- A softly mixed original ambient music loop, with optional rain, bird, traffic,
-  and villager mood sounds; music can be toggled with `/music`.
+- Appearance customization for the original BlockColor character, with live
+  preview and color options. The defective male and female model alternatives
+  have been removed.
+- The ambient music loop and neighborhood traffic are active by default.
+  `/music` toggles the music; rain, birds, and villager mood sounds accompany
+  their in-game events.
 - Gentle village weather, resident pigs and pandas, and low-volume outdoor
   ambience.
 - Resident activity routines use the character model's currently available
@@ -51,10 +53,6 @@ encouraging players to create with shapes, contrast, and architecture.
 - Use the wand in the air or run `/city` to open the village menu.
 - Run `/skin` or choose Character from the inventory menu to customize your
   character and preview changes before saving.
-- Run `/city build yes` in singleplayer or as a server operator to create
-  another complete city in open space. A nearby city cannot be extended, and
-  generation checks protection and rejects non-natural terrain nodes.
-  Natural-material player builds may not be distinguishable from map terrain.
 - Moving cars appear automatically in each residential neighborhood;
   `/city cars` adds extra cars to the latest one. Service vehicles remain
   parked by their buildings.
@@ -63,22 +61,10 @@ encouraging players to create with shapes, contrast, and architecture.
 
 The original Blockcolor player model (`character.b3d`) is credited to
 Quaternius (Human Low Poly), with the B3D conversion/export credited to
-Kroukuk; the project license identifies the model as CC0. The male and female
-customization alternatives are separate adaptations of the CC0 Modular RPG
-Characters pack by System G6 (Qoma), available on
-[OpenGameArt](https://opengameart.org/content/modular-rpg-characters). The
-original model is normalized to BlockColor's player scale. Its currently
-available locomotion and work animations are used by villagers; dedicated
-activity poses are not included yet.
-
-**Known character rendering issue:** the exported male and female B3D models
-do not include skinning for their hair, outfit, or boots, so these pieces do
-not follow the animated body. The source Blender meshes contain vertex
-weights, but need armature modifiers before export. The current B3D animation
-export also needs its bone transforms checked against Blender before a new
-export can be trusted. Character proportions and clothing alignment have not
-been visually verified in Luanti; changing the overall scale alone does not
-fix the deformation.
+Kroukuk; the project license identifies the model as CC0. The original model
+is normalized to BlockColor's player scale. Its currently available
+locomotion and work animations are used by villagers; dedicated activity poses
+are not included yet.
 
 The city mod generates a bounded city with multi-storey homes, public services,
 shops, a park, streets, and traffic. Residents follow daily routines and use

@@ -442,6 +442,10 @@ return function(city)
 	end
 
 	function city.create(name, pos)
+		if #city.sites > 0 then
+			core.chat_send_player(name, S("Additional cities are disabled."))
+			return false
+		end
 		if city.building then
 			core.chat_send_player(name, S("A city is already being generated."))
 			return false
@@ -544,17 +548,13 @@ return function(city)
 			local current = core.get_player_by_name(name)
 			if not current then return end
 			if #city.sites == 0 then
-				if core.get_mapgen_setting("mg_name") == "flat" then
-					if city.building then
-						if city.show_generation_screen then
-							city.show_generation_screen(name)
-						end
-					else
-						city.create(name, current:get_pos())
+				if city.building then
+					if city.show_generation_screen then
+						city.show_generation_screen(name)
 					end
-					return
+				else
+					city.create(name, current:get_pos())
 				end
-				city.request_build_confirmation(name)
 				return
 			end
 			for _, site in ipairs(city.sites) do

@@ -351,10 +351,20 @@ return function(city)
 		"soil", "stone", "sand", "tree", "leaves", "flora", "water",
 		"liquid", "falling_node", "attached_node", "sapling", "flower",
 	}
+	local mapgen_terrain_nodes = {
+		"color:black", "color:blue", "color:red", "color:white", "color:yellow",
+		"comboblock:slab_green_onc_slab_orange",
+		"comboblock:slab_white_onc_slab_orange",
+	}
 	local function natural_content_ids()
 		local ids = {[core.get_content_id("air")] = true}
 		if core.CONTENT_IGNORE then
 			ids[core.CONTENT_IGNORE] = true
+		end
+		for _, name in ipairs(mapgen_terrain_nodes) do
+			if core.registered_nodes[name] then
+				ids[core.get_content_id(name)] = true
+			end
 		end
 		for name, def in pairs(core.registered_nodes) do
 			local groups = def.groups or {}

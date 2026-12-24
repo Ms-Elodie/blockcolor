@@ -8,53 +8,41 @@ if minetest.get_modpath("skinsdb") and minetest.global_exists("skins") then
 end
 
 local skin_default = {
-	gender = "Original",
 	height = 0.48,
 	width  = 0.48,
 	skin   = "light",
 	tshirt = "blue",
 	pants  = "blue",
-	shoes  = "black",
 }
 
 local skins = character_creator.skins
 local skins_array = {}
 
-minetest.after(0, function()
-	local function associative_to_array(associative)
-		local array = {}
-		for key in pairs(associative) do
-			table.insert(array, key)
-		end
-		return array
+local function associative_to_array(associative)
+	local array = {}
+	for key in pairs(associative) do
+		table.insert(array, key)
 	end
+	return array
+end
 
-	skins_array = {
-		skin   = associative_to_array(skins.skin),
-		tshirt = associative_to_array(skins.tshirt),
-		pants  = associative_to_array(skins.pants),
-		shoes  = associative_to_array(skins.shoes),
-	}
-	for _, values in pairs(skins_array) do
-		table.sort(values)
-	end
-end)
+skins_array = {
+	skin   = associative_to_array(skins.skin),
+	tshirt = associative_to_array(skins.tshirt),
+	pants  = associative_to_array(skins.pants),
+}
+for _, values in pairs(skins_array) do
+	table.sort(values)
+end
 
 -- Saved skins_array indexes in this
 local skin_indexes = {}
 local skin_temp = {}
 local get_texture
 
-local function model_for(gender)
-	if gender == "Female" then return "character_female.b3d" end
-	if gender == "Male" then return "character_male.b3d" end
-	return "character.b3d"
-end
-
 local function show_formspec(player)
 	local indexes = skin_indexes[player]
-	local gender = player:get_attribute("character_creator:gender") or skin_default.gender
-	local model_name = model_for(gender)
+	local model_name = "character.b3d"
 	local textures = table.concat(get_texture(player), ",")
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
@@ -64,55 +52,34 @@ local function show_formspec(player)
 		.. "label[0.55,0.55;" .. minetest.formspec_escape(S("Character preview")) .. "]"
 		.. "model[0.45,0.9;3.85,5.75;character_preview;" .. model_name .. ";"
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
-		.. "label[5.05,0.55;" .. minetest.formspec_escape(S("Choose your character")) .. "]"
-		.. "label[5.05,1.2;" .. minetest.formspec_escape(S("Model")) .. "]"
-		.. "style[original;bgcolor=" .. (gender == "Original" and "#1976d2" or "#546e7a")
-		.. ";textcolor=#ffffff;border=false]"
-		.. "style[male;bgcolor=" .. (gender == "Male" and "#1976d2" or "#546e7a")
-		.. ";textcolor=#ffffff;border=false]"
-		.. "style[female;bgcolor=" .. (gender == "Female" and "#1976d2" or "#546e7a")
-		.. ";textcolor=#ffffff;border=false]"
-		.. "button[5.05,1.42;1.45,0.62;original;"
-		.. minetest.formspec_escape(S("Original")) .. "]"
-		.. "button[6.63,1.42;1.45,0.62;male;"
-		.. minetest.formspec_escape(S("Male")) .. "]"
-		.. "button[8.21,1.42;1.45,0.62;female;"
-		.. minetest.formspec_escape(S("Female")) .. "]"
-		.. "label[5.05,2.15;" .. minetest.formspec_escape(S("Skin tone")) .. "]"
-		.. "label[5.05,2.55;" .. minetest.formspec_escape(
+		.. "label[5.05,0.55;" .. minetest.formspec_escape(S("Customize your character")) .. "]"
+		.. "label[5.05,1.2;" .. minetest.formspec_escape(S("Skin tone")) .. "]"
+		.. "label[5.05,1.6;" .. minetest.formspec_escape(
 			S(skins_array.skin[indexes.skin])) .. "]"
 		.. "style[skin_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
 		.. "style[skin_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,2.72;0.8,0.58;skin_back;<]"
-		.. "box[6.1,2.8;0.45,0.4;" .. skins.skin[skins_array.skin[indexes.skin]] .. "]"
-		.. "button[6.8,2.72;0.8,0.58;skin_next;>]"
-		.. "label[7.9,2.95;" .. minetest.formspec_escape(S("Skin color")) .. "]"
-		.. "label[5.05,3.35;" .. minetest.formspec_escape(S("Outfit")) .. "]"
-		.. "label[5.05,3.75;" .. minetest.formspec_escape(
+		.. "button[5.05,1.77;0.8,0.58;skin_back;<]"
+		.. "box[6.1,1.85;0.45,0.4;" .. skins.skin[skins_array.skin[indexes.skin]] .. "]"
+		.. "button[6.8,1.77;0.8,0.58;skin_next;>]"
+		.. "label[7.9,2.0;" .. minetest.formspec_escape(S("Skin color")) .. "]"
+		.. "label[5.05,2.6;" .. minetest.formspec_escape(S("Outfit")) .. "]"
+		.. "label[5.05,3.0;" .. minetest.formspec_escape(
 			S(skins_array.tshirt[indexes.tshirt])) .. "]"
 		.. "style[tshirt_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
 		.. "style[tshirt_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,3.92;0.8,0.58;tshirt_back;<]"
-		.. "box[6.1,4.0;0.45,0.4;" .. skins.tshirt[skins_array.tshirt[indexes.tshirt]] .. "]"
-		.. "button[6.8,3.92;0.8,0.58;tshirt_next;>]"
-		.. "label[7.9,4.15;" .. minetest.formspec_escape(S("Outfit color")) .. "]"
-		.. "label[5.05,4.5;" .. minetest.formspec_escape(S("Pants")) .. "]"
-		.. "label[5.05,4.9;" .. minetest.formspec_escape(
+		.. "button[5.05,3.17;0.8,0.58;tshirt_back;<]"
+		.. "box[6.1,3.25;0.45,0.4;" .. skins.tshirt[skins_array.tshirt[indexes.tshirt]] .. "]"
+		.. "button[6.8,3.17;0.8,0.58;tshirt_next;>]"
+		.. "label[7.9,3.4;" .. minetest.formspec_escape(S("Outfit color")) .. "]"
+		.. "label[5.05,3.8;" .. minetest.formspec_escape(S("Pants")) .. "]"
+		.. "label[5.05,4.2;" .. minetest.formspec_escape(
 			S(skins_array.pants[indexes.pants])) .. "]"
 		.. "style[pants_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
 		.. "style[pants_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,5.07;0.8,0.58;pants_back;<]"
-		.. "box[6.1,5.15;0.45,0.4;" .. skins.pants[skins_array.pants[indexes.pants]] .. "]"
-		.. "button[6.8,5.07;0.8,0.58;pants_next;>]"
-		.. "label[7.9,5.3;" .. minetest.formspec_escape(S("Pants color")) .. "]"
-		.. "label[5.05,5.75;" .. minetest.formspec_escape(S("Hair color")) .. "]"
-		.. "label[5.05,6.15;" .. minetest.formspec_escape(
-			S(skins_array.shoes[indexes.shoes])) .. "]"
-		.. "style[shoes_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "style[shoes_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,6.3;0.8,0.58;shoes_back;<]"
-		.. "box[6.1,6.38;0.45,0.4;" .. skins.shoes[skins_array.shoes[indexes.shoes]] .. "]"
-		.. "button[6.8,6.3;0.8,0.58;shoes_next;>]"
+		.. "button[5.05,4.37;0.8,0.58;pants_back;<]"
+		.. "box[6.1,4.45;0.45,0.4;" .. skins.pants[skins_array.pants[indexes.pants]] .. "]"
+		.. "button[6.8,4.37;0.8,0.58;pants_next;>]"
+		.. "label[7.9,4.6;" .. minetest.formspec_escape(S("Pants color")) .. "]"
 		.. "style[save;bgcolor=#2e7d32;textcolor=#ffffff;border=false]"
 		.. "style[cancel;bgcolor=#455a64;textcolor=#ffffff;border=false]"
 		.. "button_exit[6.15,6.88;1.8,0.48;cancel;" .. minetest.formspec_escape(S("Cancel")) .. "]"
@@ -134,11 +101,7 @@ end
 
 local function load_skin(player)
 	skin_indexes[player] = {}
-	local gender = player:get_attribute("character_creator:gender")
-	if gender ~= "Original" and gender ~= "Male" and gender ~= "Female" then
-		gender = skin_default.gender
-	end
-	player:set_attribute("character_creator:gender", gender)
+	player:set_attribute("character_creator:gender", "Original")
 	player:set_attribute("character_creator:width", get_size(player, "width"))
 	player:set_attribute("character_creator:height", get_size(player, "height"))
 
@@ -156,7 +119,6 @@ local function load_skin(player)
 	load_data("skin")
 	load_data("tshirt")
 	load_data("pants")
-	load_data("shoes")
 end
 
 local function save_skin(player)
@@ -170,40 +132,22 @@ local function save_skin(player)
 	save_data("skin")
 	save_data("tshirt")
 	save_data("pants")
-	save_data("shoes")
 end
 
 get_texture = function(player)
 	local indexes = skin_indexes[player]
-	local gender = player:get_attribute("character_creator:gender")
-	if gender == "Original" then
-		return {bc_core.character_texture(
-			skins.skin[skins_array.skin[indexes.skin]],
-			skins.tshirt[skins_array.tshirt[indexes.tshirt]],
-			skins.pants[skins_array.pants[indexes.pants]])}
-	end
-	local model_name = model_for(gender)
-	local model = bc_core.registered_player_models[model_name]
-	local textures = table.copy(model.textures)
-	local function tint(index, color)
-		textures[index] = textures[index] .. "^[colorize:" .. color .. ":160"
-	end
-	local skin_color = skins.skin[skins_array.skin[indexes.skin]]
-	for _, index in ipairs(model.texture_layers.skin) do
-		tint(index, skin_color)
-	end
-	tint(model.texture_layers.hair, skins.shoes[skins_array.shoes[indexes.shoes]])
-	tint(model.texture_layers.outfit, skins.tshirt[skins_array.tshirt[indexes.tshirt]])
-	tint(model.texture_layers.pants, skins.pants[skins_array.pants[indexes.pants]])
-	return textures
+	return {bc_core.character_texture(
+		skins.skin[skins_array.skin[indexes.skin]] or skins.skin[skin_default.skin],
+		skins.tshirt[skins_array.tshirt[indexes.tshirt]]
+			or skins.tshirt[skin_default.tshirt],
+		skins.pants[skins_array.pants[indexes.pants]]
+			or skins.pants[skin_default.pants])}
 end
 
 local function change_skin(player)
 	local width   = get_size(player, "width")
 	local height  = get_size(player, "height")
-	local gender = player:get_attribute("character_creator:gender")
-	local model_name = model_for(gender)
-	bc_core.player_set_model(player, model_name)
+	bc_core.player_set_model(player, "character.b3d")
 	bc_core.player_set_textures(player, get_texture(player))
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
 end
@@ -252,26 +196,10 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	local indexes = skin_indexes[player]
 	if not skin_temp[player] then
 		skin_temp[player] = {
-			gender = player:get_attribute("character_creator:gender"),
 			width = player:get_attribute("character_creator:width"),
 			height = player:get_attribute("character_creator:height"),
 			indexes = table.copy(indexes)
 		}
-	end
-
-	-- Gender
-	do
-		if fields.original then
-			player:set_attribute("character_creator:gender", "Original")
-		end
-
-		if fields.male then
-			player:set_attribute("character_creator:gender", "Male")
-		end
-
-		if fields.female then
-			player:set_attribute("character_creator:gender", "Female")
-		end
 	end
 
 	-- Switch skin
@@ -309,7 +237,6 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 
 		if fields.cancel then
 			local temp = skin_temp[player]
-			player:set_attribute("character_creator:gender", temp.gender)
 			player:set_attribute("character_creator:width", temp.width)
 			player:set_attribute("character_creator:height", temp.height)
 			skin_indexes[player] = table.copy(temp.indexes)
@@ -321,7 +248,6 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 			quit = true
 		elseif fields.quit then
 			local temp = skin_temp[player]
-			player:set_attribute("character_creator:gender", temp.gender)
 			player:set_attribute("character_creator:width", temp.width)
 			player:set_attribute("character_creator:height", temp.height)
 			skin_indexes[player] = table.copy(temp.indexes)
