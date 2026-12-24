@@ -28,6 +28,8 @@ encouraging players to create with shapes, contrast, and architecture.
 - The player starts on a vacant 28 x 28 home plot marked **YOUR HOME** in
   letter blocks, connected to the city by an access road. Public buildings
   have English names made from BlockColor letter blocks.
+- Use `/spawn` to return to this starting plot. If movement remains blocked
+  for several seconds, the player is returned there automatically.
 - Police, hospital, fire, and taxi vehicles are parked beside their buildings
   in blue, white, red, and yellow. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
@@ -47,16 +49,17 @@ encouraging players to create with shapes, contrast, and architecture.
   topics; `/Elodie` alone lists examples. She can follow or stop following the
   player and reacts to virtual hugs and comfort requests.
 - Appearance customization for the original BlockColor character, with live
-  preview and color options.
+  preview and color options. Players use the original rig's idle, walking,
+  running, and jump clips in game.
 - The ambient music loop and neighborhood traffic are active by default.
   `/music` toggles the music; its volume can be changed in Settings without
   restarting the current track. Music and city ambience have separate volume
   controls; rain, birds, and villager mood sounds accompany their in-game events.
 - Gentle village weather and low-volume outdoor ambience. The city also gets a
   pig and a panda when the animal mod is enabled.
-- Residents have dedicated character animations for sitting, cooking,
-  hand-washing, eating, and computer use, alongside their locomotion and work
-  animations. At bedtime they lie down across their beds.
+- Resident activity routines use dedicated sitting, cooking, washing, eating,
+  and computer-use animations, alongside the existing locomotion and work
+  animations. The original `character.b3d` remains unchanged as a fallback.
 - A contextual interaction prompt near chairs and interactive blocks; the
   existing right-click or touch control can activate it.
 
@@ -79,10 +82,13 @@ encouraging players to create with shapes, contrast, and architecture.
 The original Blockcolor player model (`character.b3d`) is credited to
 Quaternius (Human Low Poly), with the B3D conversion/export credited to
 Kroukuk; the project license identifies the model as CC0. The original model
-is normalized to BlockColor's player scale and is the player model used by
-character customization. Its currently available locomotion and work
-animations are used by villagers; dedicated activity poses are not included
-yet.
+is preserved as the fallback. `character_animated.b3d` adds dedicated sitting,
+cooking, washing, eating, and computer-use poses while keeping the original
+mesh proportions and skeleton. Players, the character preview, and villagers
+use the animated variant. Rebuild it with Blender 4.x and the
+`io_scene_b3d` import/export add-on; `build_character.py` writes a separate
+file and checks mesh geometry, skin weights, proportions, and bone hierarchy
+before replacing that variant.
 
 The city mod generates a bounded city with multi-storey homes, public services,
 shops, a park, streets, and traffic. Residents follow daily routines and use

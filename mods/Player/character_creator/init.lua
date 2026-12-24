@@ -44,7 +44,7 @@ local get_texture
 
 local function show_formspec(player)
 	local indexes = skin_indexes[player]
-	local model_name = "character.b3d"
+	local model_name = "character_animated.b3d"
 	local textures = minetest.formspec_escape(table.concat(get_texture(player), ","))
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
@@ -190,7 +190,7 @@ end
 local function change_skin(player)
 	local width   = get_size(player, "width")
 	local height  = get_size(player, "height")
-	bc_core.player_set_model(player, "character.b3d")
+	bc_core.player_set_model(player, "character_animated.b3d")
 	bc_core.player_set_textures(player, get_texture(player))
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
 end

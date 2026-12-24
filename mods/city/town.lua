@@ -783,6 +783,33 @@ return function(city)
 		end
 	end
 
+	function city.player_start_position(site)
+		site = site or city.sites[1]
+		if not site then return nil end
+		local lot = city.player_lot
+		return V(
+			site.origin.x + lot.x + math.floor(lot.width / 2),
+			site.origin.y + 0.5,
+			site.origin.z + lot.z + math.floor(lot.depth / 2))
+	end
+
+	core.register_chatcommand("spawn", {
+		description = S("Teleport to the city starting area"),
+		func = function(name)
+			local player = core.get_player_by_name(name)
+			local position = city.player_start_position()
+			if not player then
+				return false, S("Player not found.")
+			end
+			if not position then
+				return false, S("The city starting position is not available yet.")
+			end
+			player:set_pos(position)
+			player:set_velocity(V(0, 0, 0))
+			return true, S("Teleported to the city starting area.")
+		end,
+	})
+
 	local function site_bounds(site)
 		if tonumber(site.plot_width) and tonumber(site.plot_depth) then
 			return site.origin.x, site.origin.x + site.plot_width,
@@ -871,12 +898,8 @@ return function(city)
 
 			local player = core.get_player_by_name(name)
 			if player then
-				local site = result.site
-				local lot = city.player_lot
-				player:set_pos(V(
-					site.origin.x + lot.x + math.floor(lot.width / 2),
-					site.origin.y + 0.5,
-					site.origin.z + lot.z + math.floor(lot.depth / 2)))
+				player:set_pos(city.player_start_position(result.site))
+				player:set_velocity(V(0, 0, 0))
 				city.give_wand(player)
 			end
 			if city.close_generation_screens then
@@ -989,6 +1012,59 @@ return function(city)
 				end
 			end
 		end)
+	end)
+
+	local stuck_players = {}
+	local stuck_sample_interval = 1
+	local stuck_movement_threshold = 0.25
+	local stuck_timeout = 8
+
+	core.register_globalstep(function(dtime)
+		for _, player in ipairs(core.get_connected_players()) do
+			local name = player:get_player_name()
+			local controls = player:get_player_control()
+			local moving = controls.up or controls.down
+				or controls.left or controls.right or controls.jump
+			local attached = bc_core.player_attached
+				and bc_core.player_attached[name]
+			local position = player:get_pos()
+
+			if not moving or attached or not city.player_start_position() then
+				stuck_players[name] = nil
+			else
+				local state = stuck_players[name]
+				if not state then
+					state = {position = position, sample_time = 0, blocked_time = 0}
+					stuck_players[name] = state
+				end
+
+				state.sample_time = state.sample_time + dtime
+				if state.sample_time >= stuck_sample_interval then
+					local moved_x = math.abs(position.x - state.position.x)
+					local moved_z = math.abs(position.z - state.position.z)
+					if moved_x > stuck_movement_threshold
+							or moved_z > stuck_movement_threshold then
+						state.blocked_time = 0
+					else
+						state.blocked_time = state.blocked_time + state.sample_time
+					end
+
+					state.position = position
+					state.sample_time = 0
+					if state.blocked_time >= stuck_timeout then
+						player:set_pos(city.player_start_position())
+						player:set_velocity(V(0, 0, 0))
+						core.chat_send_player(name, S(
+							"You were stuck and have been returned to the starting area."))
+						stuck_players[name] = nil
+					end
+				end
+			end
+		end
+	end)
+
+	core.register_on_leaveplayer(function(player)
+		stuck_players[player:get_player_name()] = nil
 	end)
 
 	do

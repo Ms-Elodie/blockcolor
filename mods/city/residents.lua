@@ -2,8 +2,8 @@ return function(city)
 	local core, V = core, city.V
 	local S = city.S
 	local model_names = {
-		Male = "character.b3d",
-		Female = "character.b3d",
+		Male = "character_animated.b3d",
+		Female = "character_animated.b3d",
 	}
 	local appearance_colors = {
 		black = "#252525", blue = "#1e88e5", green = "#43a047",

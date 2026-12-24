@@ -19,27 +19,41 @@ end
 local original_character_animations = {
 	stand = {x = 26, y = 266},
 	walk = {x = 295, y = 320},
+	run = {x = 322, y = 338},
 	work = {x = 426, y = 581},
 	mine = {x = 268, y = 292},
 	walk_mine = {x = 268, y = 292},
-	sit = {x = 583, y = 607},
+	sit = {x = 26, y = 266},
 	sleep = {x = 339, y = 424},
 	lay = {x = 339, y = 424},
-	computer = {x = 608, y = 632},
-	cook = {x = 633, y = 657},
-	wash = {x = 658, y = 682},
-	eat = {x = 683, y = 707},
-	jump = {x = 295, y = 320},
+	computer = {x = 426, y = 581},
+	cook = {x = 426, y = 581},
+	wash = {x = 426, y = 581},
+	eat = {x = 426, y = 581},
+	jump = {x = 0, y = 24},
 	die = {x = 339, y = 424},
 }
 
 -- Keep the previous model available to integrations that still request it.
-bc_core.player_register_model("character.b3d", {
-	animation_speed = 60,
-	visual_size = 3.8,
-	textures = {bc_core.character_texture("#f4d0ad", "#1e88e5", "#43a047")},
-	animations = table.copy(original_character_animations),
-})
+local function register_character_model(name, animations)
+	bc_core.player_register_model(name, {
+		animation_speed = 60,
+		visual_size = 3.8,
+		textures = {bc_core.character_texture("#f4d0ad", "#1e88e5", "#43a047")},
+		animations = animations,
+	})
+end
+
+register_character_model(
+	"character.b3d", table.copy(original_character_animations))
+
+local activity_character_animations = table.copy(original_character_animations)
+activity_character_animations.sit = {x = 582, y = 606}
+activity_character_animations.computer = {x = 607, y = 631}
+activity_character_animations.cook = {x = 632, y = 656}
+activity_character_animations.wash = {x = 657, y = 681}
+activity_character_animations.eat = {x = 682, y = 706}
+register_character_model("character_animated.b3d", activity_character_animations)
 
 -- Player stats and animations
 local player_model = {}
@@ -122,18 +136,16 @@ function bc_core.player_sit(player)
 end
 
 function bc_core.player_interact_seat(player, itemstack, pointed_thing)
-	if not itemstack or itemstack:is_empty() then
-		bc_core.player_sit(player)
-		return itemstack
-	end
-	return minetest.item_place(itemstack, player, pointed_thing)
+	if itemstack and not itemstack:is_empty() then return itemstack end
+	bc_core.player_sit(player)
+	return itemstack
 end
 
 -- Update appearance when the player joins
 minetest.register_on_joinplayer(function(player)
 	local name = player:get_player_name()
 	bc_core.player_attached[name] = false
-	bc_core.player_set_model(player, "character.b3d")
+	bc_core.player_set_model(player, "character_animated.b3d")
 	if player.set_sky and player.set_sun then
 		player:set_sky({
 			fog = {
@@ -267,10 +279,10 @@ minetest.register_globalstep(function(dtime)
 		local model = model_name and models[model_name]
 		if model and not player_attached[name] then
 			local controls = player:get_player_control()
-			local walking = false
+			local moving = false
 			local animation_speed_mod = model.animation_speed or 30
 
-			-- Determine if the player is walking
+			-- Clear a seated pose when the player starts moving.
 			if controls.up or controls.down or controls.left or controls.right
 					or controls.jump or controls.LMB then
 				player_sitting[name] = nil
@@ -278,7 +290,7 @@ minetest.register_globalstep(function(dtime)
 			if player_sitting[name] then
 				player_set_animation(player, "sit")
 			elseif controls.up or controls.down or controls.left or controls.right then
-				walking = true
+				moving = true
 			end
 
 			-- Determine if the player is sneaking, and reduce animation speed if so
@@ -292,13 +304,17 @@ minetest.register_globalstep(function(dtime)
 				player_set_animation(player, "die")
 			elseif player_sitting[name] then
 				player_set_animation(player, "sit")
-			elseif walking then
+			elseif controls.jump then
+				player_set_animation(player, "jump", animation_speed_mod)
+			elseif moving then
 				if player_sneak[name] ~= controls.sneak then
 					player_anim[name] = nil
 					player_sneak[name] = controls.sneak
 				end
 				if controls.LMB then
 					player_set_animation(player, "walk_mine", animation_speed_mod)
+				elseif controls.aux1 and not controls.sneak then
+					player_set_animation(player, "run", animation_speed_mod)
 				else
 					player_set_animation(player, "walk", animation_speed_mod)
 				end
