@@ -1,6 +1,7 @@
 return function(city)
 	local core, V = core, city.V
 	local MARGIN, RING = 8, 26
+	city.terrain_clearance = 128
 	city.terrain_padding = MARGIN + RING
 
 	local function ground_level(cx, cz, start)
@@ -31,7 +32,8 @@ return function(city)
 	local function shape_terrain(o)
 		local pad = MARGIN + RING
 		local minp = V(o.x - pad, o.y - 12, o.z - pad)
-		local maxp = V(o.x + city.width + pad, o.y + 30, o.z + city.depth + pad)
+		local maxp = V(o.x + city.width + pad, o.y + city.terrain_clearance,
+			o.z + city.depth + pad)
 		local vm = core.get_voxel_manip()
 		local emin, emax = vm:read_from_map(minp, maxp)
 		local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})

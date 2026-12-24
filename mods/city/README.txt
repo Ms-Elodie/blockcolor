@@ -30,6 +30,7 @@ Residents use the character model's existing stand, walk, lay, use and work
 animations. The bundled model has no dedicated sitting, hand-washing or cooking
 clips yet, so those actions still use generic animations.
 
-Village generation reshapes terrain, forms hills around the neighborhood, and
-replaces blocks within the construction area. Extensions also reshape the
-surrounding terrain into hills. Choose an open location before confirming.
+Village generation clears terrain above the construction plot, reshapes terrain,
+and forms hills around the neighborhood. Extensions also clear the lot up to
+128 nodes above its base before building, then reshape the surrounding terrain.
+Choose an open location before confirming.
