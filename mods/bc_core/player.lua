@@ -71,10 +71,10 @@ function bc_core.player_set_model(player, model_name)
 			mesh = model_name,
 			textures = player_textures[name] or model.textures,
 			visual = "mesh",
-			visual_size = 4,
-			collisionbox = model.collisionbox or {-0.3, -1.00, -0.3, 0.3, 1.0, 0.3},
-			stepheight = model.stepheight or 0.4,
-			eye_height = model.eye_height or 0.8,
+			visual_size = 3.8,
+			collisionbox = model.collisionbox or {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
+			stepheight = model.stepheight or 0.38,
+			eye_height = model.eye_height or 0.76,
 		})
 		bc_core.player_set_animation(player, "stand")
 	else

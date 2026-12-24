@@ -300,7 +300,7 @@ return function(city)
 		initial_properties = {
 			visual = "mesh", mesh = "character.b3d", textures = {"character.png"},
 			visual_size = {x = 3.8, y = 3.8}, physical = false,
-			collisionbox = {-0.3, -1, -0.3, 0.3, 1, 0.3},
+			collisionbox = {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
 		},
 		on_activate = function(self, data)
 			local info = type(data) == "string" and core.deserialize(data)
