@@ -3,9 +3,11 @@ BlockColor City
 The mod offers to build a village the first time a world is opened. Its homes
 vary between 12x10 one-storey cabins, 18x14 one-storey bungalows, and 24x16
 two-storey houses with stairs. Confirm only when you are ready: generation
-reshapes terrain and replaces blocks inside the neighborhood footprint.
+reshapes terrain, forms hills around the neighborhood, and replaces blocks in
+the construction area.
 Residents follow day/night routines, use furniture, and can be directed with
-the city wand.
+the city wand. Elodie is the mayor of each city: she wears pink and lives in
+the pink house.
 
 Controls:
 1. Punch a resident with the city wand to select or interact with them.
