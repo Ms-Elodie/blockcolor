@@ -341,7 +341,7 @@ return function(city)
 		local ok, err = pcall(core.emerge_area,
 			V(x - pad, start - 48, z - pad),
 			V(x + city.width + pad,
-				start + 40 + city.terrain_clearance, z + city.depth + pad),
+				start + 48 + city.terrain_clearance, z + city.depth + pad),
 			function(_, _, remaining)
 				if remaining ~= 0 then return end
 				core.after(0, function()
