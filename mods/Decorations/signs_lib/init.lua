@@ -576,7 +576,7 @@ signs_lib.update_sign = function(pos, fields, owner)
 	local text = minetest.add_entity({x = pos.x + sign_info.delta.x,
 										y = pos.y + sign_info.delta.y,
 										z = pos.z + sign_info.delta.z}, "signs:text")
-	text:setyaw(sign_info.yaw)
+	text:set_yaw(sign_info.yaw)
 end
 
 -- What kind of sign do we need to place, anyway?

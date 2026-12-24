@@ -48,7 +48,7 @@ function carpet:on_rightclick(clicker)
 		minetest.after(0.2, function()
 			bc_core.player_set_animation(clicker, "sit" , 10)
 		end)
-		self.object:setyaw(clicker:get_look_yaw()-math.pi/2)
+		self.object:set_yaw(clicker:get_look_yaw()-math.pi/2)
 	end
 end
 
@@ -69,7 +69,7 @@ end
 function carpet:on_step(dtime)
 	if self.driver then
 		self.yaw = self.driver:get_look_yaw()
-		local yaw = self.object:getyaw()
+		local yaw = self.object:get_yaw()
 		self.vx = self.object:get_velocity().x
 		self.vy = self.object:get_velocity().y
 		self.vz = self.object:get_velocity().z
@@ -85,10 +85,10 @@ function carpet:on_step(dtime)
 		end
 		--Left/right
 		if ctrl.left then
-			self.object:setyaw(self.object:getyaw()+math.pi/60+dtime*math.pi/60)
+			self.object:set_yaw(self.object:get_yaw()+math.pi/60+dtime*math.pi/60)
 		end
 		if ctrl.right then
-			self.object:setyaw(self.object:getyaw()-math.pi/60-dtime*math.pi/60)
+			self.object:set_yaw(self.object:get_yaw()-math.pi/60-dtime*math.pi/60)
 		end
 		--up/down
 		if ctrl.jump then

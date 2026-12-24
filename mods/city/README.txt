@@ -1,6 +1,18 @@
 BlockColor City
-1. Copy the "city" folder into blockcolor/mods/ (remove the old "bc_vie" folder).
-2. Create a new world. The city is built automatically a few seconds after you join.
-3. Wand: punch (long press on mobile) a resident, a piece of furniture or the ground.
-   Use it in the air, or type /city, to open the menu.
-4. /city cars adds cars. /city build yes rebuilds the city where you stand.
+
+The mod builds a four-house village the first time a world is opened. Houses have
+two floors, furnished rooms, stairs, gardens and a gabled roof. Residents follow
+day/night routines, use furniture, and can be directed with the city wand.
+
+Controls:
+1. Punch a resident with the city wand to select or interact with them.
+2. Punch furniture to give the selected resident an activity order.
+3. Punch the ground to send the selected resident there.
+4. Use the wand in the air or type /city to open the menu.
+5. In singleplayer or as a server operator, use /city build yes to create an
+   additional village at your current location. Choose an area away from existing
+   villages; nearby builds are rejected to protect their terrain.
+6. /city cars adds cars to the most recently created village when driftcar is enabled.
+
+The menu can show or hide roofs, change wall height, set the time, and switch
+to a raised camera view. Roof and village data persist with the world.

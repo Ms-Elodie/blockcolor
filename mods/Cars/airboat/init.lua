@@ -82,7 +82,7 @@ function airboat.on_rightclick(self, clicker)
 		minetest.after(0.2, function()
 			bc_core.player_set_animation(clicker, "sit" , 30)
 		end)
-		clicker:set_look_horizontal(self.object:getyaw())
+		clicker:set_look_horizontal(self.object:get_yaw())
 	end
 end
 
@@ -215,9 +215,9 @@ function airboat.on_step(self, dtime)
 	end
 
 	self.object:set_pos(self.object:get_pos())
-	self.object:set_velocity(get_velocity(self.v, self.object:getyaw(), self.vy))
+	self.object:set_velocity(get_velocity(self.v, self.object:get_yaw(), self.vy))
 	self.object:setacceleration(new_acce)
-	self.object:setyaw(self.object:getyaw() + (1 + dtime) * self.rot)
+	self.object:set_yaw(self.object:get_yaw() + (1 + dtime) * self.rot)
 end
 
 
@@ -255,7 +255,7 @@ minetest.register_craftitem("airboat:airboat" .. color, {
 			"airboat:airboat" ..color)
 		if airboat then
 			if placer then
-				airboat:setyaw(placer:get_look_horizontal())
+				airboat:set_yaw(placer:get_look_horizontal())
 			end
 			local player_name = placer and placer:get_player_name() or ""
 			if not (creative and creative.is_enabled_for and
