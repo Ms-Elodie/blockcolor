@@ -14,9 +14,11 @@ function bc_core.gui_base(width, height, title)
 		.. "style_type[label;textcolor=#F5F7FA]"
 		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
 	if title then
-		form = form .. "box[0,0.05;" .. width .. ",0.45;" .. bc_core.gui_panel_color .. "]"
-			.. "box[0.25,0.14;0.08,0.16;" .. bc_core.gui_accent_color .. "]"
-			.. "label[0.48,0.07;" .. minetest.formspec_escape(title) .. "]"
+		form = form
+			.. "box[0.12,0.08;" .. (width - 0.24) .. ",0.48;"
+			.. bc_core.gui_panel_color .. "]"
+			.. "box[0.3,0.24;0.08,0.16;" .. bc_core.gui_accent_color .. "]"
+			.. "label[0.55,0.15;" .. minetest.formspec_escape(title) .. "]"
 	end
 	return form
 end
