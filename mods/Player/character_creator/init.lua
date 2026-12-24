@@ -109,6 +109,17 @@ local function show_formspec(player)
 	minetest.show_formspec(player:get_player_name(), "character_creator", formspec)
 end
 
+local function get_size(player, name)
+	-- get_attribute may return no value at all, which tonumber rejects
+	local value = player:get_attribute("character_creator:" .. name)
+	local size = tonumber(value)
+	-- written as a positive range check so that NaN is rejected too
+	if size and size > 0 and size <= 1 then
+		return size
+	end
+	return skin_default[name]
+end
+
 local function load_skin(player)
 	skin_indexes[player] = {}
 	local gender = player:get_attribute("character_creator:gender")
@@ -116,12 +127,8 @@ local function load_skin(player)
 		gender = skin_default.gender
 	end
 	player:set_attribute("character_creator:gender", gender)
-	local width = tonumber(player:get_attribute("character_creator:width"))
-	local height = tonumber(player:get_attribute("character_creator:height"))
-	if not width or width > 1 then width = skin_default.width end
-	if not height or height > 1 then height = skin_default.height end
-	player:set_attribute("character_creator:width", width)
-	player:set_attribute("character_creator:height", height)
+	player:set_attribute("character_creator:width", get_size(player, "width"))
+	player:set_attribute("character_creator:height", get_size(player, "height"))
 
 	local function load_data(data_name)
 		local key   = player:get_attribute("character_creator:" .. data_name)
@@ -174,8 +181,8 @@ get_texture = function(player)
 end
 
 local function change_skin(player)
-	local width   = tonumber(player:get_attribute("character_creator:width"))
-	local height  = tonumber(player:get_attribute("character_creator:height"))
+	local width   = get_size(player, "width")
+	local height  = get_size(player, "height")
 	local gender = player:get_attribute("character_creator:gender")
 	local model_name = gender == "Female" and "character_female.b3d" or "character_male.b3d"
 	bc_core.player_set_model(player, model_name)
