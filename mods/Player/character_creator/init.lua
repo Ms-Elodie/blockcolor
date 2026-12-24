@@ -8,14 +8,14 @@ if minetest.get_modpath("skinsdb") and minetest.global_exists("skins") then
 end
 
 local skin_default = {
-	height = 0.48,
-	width  = 0.48,
+	height = 1,
+	width  = 1,
 	skin   = "light",
 	tshirt = "blue",
 	pants  = "blue",
 }
 
-local SIZE_VERSION = "3"
+local SIZE_VERSION = "4"
 
 local skins = character_creator.skins
 local skins_array = {}
@@ -96,9 +96,11 @@ local function show_formspec(player)
 					.. ";0.44,0.52;#F5F7FA]"
 			end
 			formspec = formspec
-				.. "style[" .. field .. ";bgcolor=" .. color .. ";border=false]"
+				.. "box[" .. x .. "," .. swatch_y
+				.. ";0.36,0.44;" .. color .. "]"
+				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
 				.. "button[" .. x .. "," .. swatch_y
-				.. ";0.36,0.44;" .. field .. ";]"
+				.. ";0.36,0.44;" .. field .. "; ]"
 				.. "tooltip[" .. field .. ";"
 				.. minetest.formspec_escape(S(color_name)) .. "]"
 		end
@@ -135,8 +137,8 @@ local function load_skin(player)
 		for _, name in ipairs({"width", "height"}) do
 			local key = "character_creator:" .. name
 			local value = player:get_attribute(key)
-			if tonumber(value) == 1 then
-				player:set_attribute(key, 0.48)
+			if tonumber(value) == 0.48 then
+				player:set_attribute(key, 1)
 			end
 		end
 		player:set_attribute("character_creator:size_version", SIZE_VERSION)
