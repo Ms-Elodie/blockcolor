@@ -33,6 +33,23 @@ local character_animations = {
 	die = {x = 191, y = 210},
 }
 
+local original_character_animations = {
+	stand = {x = 26, y = 266},
+	walk = {x = 295, y = 320},
+	work = {x = 426, y = 581},
+	mine = {x = 268, y = 292},
+	walk_mine = {x = 268, y = 292},
+	sit = {x = 26, y = 266},
+	sleep = {x = 339, y = 424},
+	lay = {x = 339, y = 424},
+	computer = {x = 426, y = 581},
+	cook = {x = 426, y = 581},
+	wash = {x = 426, y = 581},
+	eat = {x = 426, y = 581},
+	jump = {x = 295, y = 320},
+	die = {x = 339, y = 424},
+}
+
 local function register_character_model(name, textures)
 	bc_core.player_register_model(name, {
 		animation_speed = 30,
@@ -67,16 +84,9 @@ register_character_model("character_female.b3d", {
 -- Keep the previous model available to integrations that still request it.
 bc_core.player_register_model("character.b3d", {
 	animation_speed = 60,
-	textures = {"character.png"},
-	animations = {
-		stand = {x = 26, y = 266},
-		lay = {x = 339, y = 424},
-		walk = {x = 295, y = 320},
-		mine = {x = 268, y = 292},
-		work = {x = 426, y = 581},
-		sit = {x = 0, y = 0},
-		walk_mine = {x = 0, y = 0},
-	},
+	visual_size = 0.48,
+	textures = {bc_core.character_texture("#f4d0ad", "#1e88e5", "#43a047")},
+	animations = table.copy(original_character_animations),
 })
 
 -- Player stats and animations
@@ -171,7 +181,7 @@ end
 minetest.register_on_joinplayer(function(player)
 	local name = player:get_player_name()
 	bc_core.player_attached[name] = false
-	bc_core.player_set_model(player, "character_male.b3d")
+	bc_core.player_set_model(player, "character.b3d")
 	player:set_local_animation({x=0, y=0}, {x=0, y=0}, {x=0, y=0}, {x=0, y=0}, 0)
 
 	player:hud_set_hotbar_image("gui_hotbar.png")

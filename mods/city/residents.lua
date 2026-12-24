@@ -2,24 +2,40 @@ return function(city)
 	local core, V = core, city.V
 	local S = city.S
 	local model_names = {
-		Male = "character_male.b3d",
-		Female = "character_female.b3d",
+		Male = "character.b3d",
+		Female = "character.b3d",
 	}
 	local appearance_colors = {
 		black = "#252525", blue = "#1e88e5", green = "#43a047",
 		white = "#eeeeee", orange = "#fb8c00", red = "#e53935",
 		yellow = "#fdd835", pink = "#e91e63",
 	}
+	local appearance_skin_colors = {
+		light = "#f4d0ad", medium = "#bd8059", dark = "#70482f",
+	}
 	local emotions = {
-		content = {face = ":|", color = "#FFFFFF"},
-		happy = {face = ":)", color = "#A5E887"},
-		sad = {face = ":(", color = "#80BFFF"},
-		tired = {face = "-_-", color = "#B0A0D0"},
-		hungry = {face = ":o", color = "#FFD166"},
-		uncomfortable = {face = ":/", color = "#FFB36B"},
-		lonely = {face = "._.", color = "#80BFFF"},
-		angry = {face = ">:/", color = "#FF7777"},
-		focused = {face = "._.", color = "#FFFFFF"},
+		content = {face = ":|", color = "#FFFFFF", icon = "city_emotion_content.png"},
+		happy = {face = ":)", color = "#A5E887", icon = "city_emotion_happy.png"},
+		sad = {face = ":(", color = "#80BFFF", icon = "city_emotion_sad.png"},
+		tired = {face = "-_-", color = "#B0A0D0", icon = "city_emotion_tired.png"},
+		hungry = {face = ":o", color = "#FFD166", icon = "city_emotion_hungry.png"},
+		uncomfortable = {
+			face = ":/", color = "#FFB36B", icon = "city_emotion_uncomfortable.png",
+		},
+		lonely = {face = "._.", color = "#80BFFF", icon = "city_emotion_lonely.png"},
+		angry = {face = ">:/", color = "#FF7777", icon = "city_emotion_angry.png"},
+		focused = {face = "._.", color = "#FFFFFF", icon = "city_emotion_focused.png"},
+	}
+	local mood_sounds = {
+		content = "city_villager_content",
+		happy = "city_villager_happy",
+		sad = "city_villager_lonely",
+		tired = "city_villager_tired",
+		hungry = "city_villager_hungry",
+		uncomfortable = "city_villager_uncomfortable",
+		lonely = "city_villager_lonely",
+		angry = "city_villager_angry",
+		focused = "city_villager_focused",
 	}
 	local default_needs = {energy = 100, hunger = 20, hygiene = 20, social = 20}
 	local social = {
@@ -75,6 +91,9 @@ return function(city)
 			nametag = nametag,
 			nametag_color = self.role == 4 and "#FF69B4" or emotion.color,
 		})
+		if self.emotion_icon and self.emotion_icon:get_pos() then
+			self.emotion_icon:set_properties({textures = {emotion.icon}})
+		end
 	end
 
 	local function set_emotion(self, emotion, duration)
@@ -395,6 +414,47 @@ return function(city)
 		end
 	end
 
+	function city.talk_reply(self, topic)
+		if topic == "hello" then
+			return self.needs.social > 70
+				and S("Hi! I was hoping someone would stop by.")
+				or S("Hello! Nice to see you.")
+		elseif topic == "how" then
+			local needs = self.needs
+			if needs.energy < 30 then
+				return S("I'm feeling tired. I could use some rest.")
+			elseif needs.hunger > 70 then
+				return S("I'm getting hungry. I should find something to eat.")
+			elseif needs.hygiene > 80 then
+				return S("I could use a wash.")
+			elseif needs.social > 70 then
+				return S("I'd love to chat for a little while.")
+			end
+			return S("I'm doing well, thanks for asking.")
+		elseif topic == "goodbye" then
+			return S("Goodbye! See you around.")
+		end
+	end
+
+	function city.show_talk_menu(player, self, topic)
+		local name = player:get_player_name()
+		city.target[name] = city.resident_id(self)
+		local message = topic and S("@1: @2", self.name_, city.talk_reply(self, topic))
+			or S("What would you like to say?")
+		core.show_formspec(name, "city:talk",
+			bc_core.gui_base(7, 4.2, S("Conversation with @1", self.name_))
+			.. "box[0.2,0.65;6.6,3.2;" .. bc_core.gui_panel_color .. "]"
+			.. "label[0.5,1;" .. core.formspec_escape(message) .. "]"
+			.. "button[0.5,2;1.9,0.7;hello;"
+			.. core.formspec_escape(S("Say hello")) .. "]"
+			.. "button[2.55,2;1.9,0.7;how;"
+			.. core.formspec_escape(S("Ask how they are")) .. "]"
+			.. "button_exit[4.6,2;1.9,0.7;goodbye;"
+			.. core.formspec_escape(S("Say goodbye")) .. "]"
+			.. "button_exit[2.35,3.05;2.3,0.55;close;"
+			.. core.formspec_escape(S("Close")) .. "]")
+	end
+
 	function city.order(player, task)
 		local self = selected_resident(player)
 		if not self then
@@ -409,10 +469,13 @@ return function(city)
 		local name = player:get_player_name()
 		local actor = selected_resident(player)
 		city.target[name] = city.resident_id(self)
-		local form = "size[8,7]label[0.3,0.2;" .. core.formspec_escape(self.name_) .. "]"
+		local form = bc_core.gui_base(8, 7, self.name_)
+			.. "box[0.25,0.65;7.5,6.1;" .. bc_core.gui_panel_color .. "]"
 			.. "button_exit[0.3,0.8;3.7,1;select;"
 			.. core.formspec_escape(S("Control @1", self.name_)) .. "]"
 			.. "button_exit[4,0.8;3.7,1;stop;" .. core.formspec_escape(S("Cancel all")) .. "]"
+			.. "button_exit[2.2,1.9;3.7,0.55;talk;"
+			.. core.formspec_escape(S("Talk")) .. "]"
 		if actor and actor ~= self and actor.city_id == self.city_id then
 			form = form .. "label[0.3,2;" .. core.formspec_escape(S("@1 and @2: @3",
 				actor.name_, self.name_, mood(city.bonds[bond_key(actor, self)] or 0))) .. "]"
@@ -426,6 +489,20 @@ return function(city)
 		end
 		core.show_formspec(name, "city:resident", form)
 	end
+
+	core.register_entity("city:emotion_icon", {
+		initial_properties = {
+			visual = "sprite",
+			textures = {"city_emotion_content.png"},
+			visual_size = {x = 0.42, y = 0.42},
+			physical = false,
+			pointable = false,
+			static_save = false,
+		},
+		on_activate = function(self)
+			self.object:set_armor_groups({immortal = 1})
+		end,
+	})
 
 	core.register_entity("city:resident", {
 		initial_properties = {
@@ -460,22 +537,21 @@ return function(city)
 				or info.texture:match("pants_([%a]+)%.png") or "blue"
 			self.hair_color = info.hair_color
 				or info.texture:match("hair_([%a]+)%.png") or "black"
+			self.skin_color = info.skin_color
+				or ({"light", "medium", "dark"})[(#info.name % 3) + 1]
 			self.needs = load_needs(info.needs)
 			self.needs_timer, self.emotion_timer = 0, 0
+			self.voice_timer = math.random(20, 55)
 			self.emotion = "content"
 			self.half = self.role == 3 and 0.665 or 0.95
 			local size = self.role == 3 and 0.34 or 0.48
 			local model = model_data(self.gender)
-			local textures = table.copy(model.textures)
 			local outfit_color = appearance_colors[self.outfit_color] or appearance_colors.blue
 			local pants_color = appearance_colors[self.pants_color] or appearance_colors.blue
-			local hair_color = appearance_colors[self.hair_color] or appearance_colors.black
-			textures[model.texture_layers.outfit] = textures[model.texture_layers.outfit]
-				.. "^[colorize:" .. outfit_color .. ":160"
-			textures[model.texture_layers.pants] = textures[model.texture_layers.pants]
-				.. "^[colorize:" .. pants_color .. ":160"
-			textures[model.texture_layers.hair] = textures[model.texture_layers.hair]
-				.. "^[colorize:" .. hair_color .. ":160"
+			local skin_color = appearance_skin_colors[self.skin_color]
+				or appearance_skin_colors.light
+			local textures = {bc_core.character_texture(
+				skin_color, outfit_color, pants_color)}
 			self.object:set_properties({
 				mesh = model_names[self.gender],
 				textures = textures,
@@ -483,9 +559,19 @@ return function(city)
 				collisionbox = {-0.3, -self.half, -0.3, 0.3, self.half, 0.3},
 			})
 			self.object:set_armor_groups({immortal = 1})
+			self.emotion_icon = core.add_entity(self.object:get_pos(), "city:emotion_icon")
+			if self.emotion_icon then
+				self.emotion_icon:set_attach(self.object, "",
+					{x = 0, y = 2.1, z = 0}, {x = 0, y = 0, z = 0}, true)
+			end
 			self.queue, self.wait, self.pause = {}, math.random(2, 8), 0
 			animate(self, "stand")
 			say(self)
+		end,
+		on_deactivate = function(self)
+			if self.emotion_icon and self.emotion_icon:get_pos() then
+				self.emotion_icon:remove()
+			end
 		end,
 		get_staticdata = function(self)
 			return core.serialize({
@@ -493,16 +579,30 @@ return function(city)
 				house = self.house, role = self.role, texture = self.texture,
 				gender = self.gender, outfit_color = self.outfit_color,
 				pants_color = self.pants_color, hair_color = self.hair_color,
+				skin_color = self.skin_color,
 				needs = self.needs,
 			})
 		end,
 		on_rightclick = function(self, player)
-			city.show_resident_menu(player, self)
+			city.show_talk_menu(player, self)
 		end,
 		on_step = function(self, dtime)
 			local site = city.get_site(self.city_id)
 			if not site then self.object:remove() return end
 			update_needs(self, dtime)
+			self.voice_timer = self.voice_timer - dtime
+			if self.voice_timer <= 0 then
+				self.voice_timer = math.random(35, 75)
+				local pos = self.object:get_pos()
+				for _, player in ipairs(core.get_connected_players()) do
+					if vector.distance(player:get_pos(), pos) <= 14 then
+						core.sound_play(mood_sounds[self.emotion] or mood_sounds.content, {
+							object = self.object, gain = 0.13, max_hear_distance = 14,
+						})
+						break
+					end
+				end
+			end
 			if self.pause > 0 then self.pause = math.max(0, self.pause - dtime) return end
 			if not self.task then
 				self.wait = self.wait + dtime

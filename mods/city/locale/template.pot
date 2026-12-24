@@ -3,6 +3,81 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "City management"
+msgstr ""
+
+msgid "Create a new city"
+msgstr ""
+
+msgid "Create city"
+msgstr ""
+
+msgid "Create the first BlockColor city?"
+msgstr ""
+
+msgid "Create another BlockColor city?"
+msgstr ""
+
+msgid "Fixed city with homes, services, shops and a park."
+msgstr ""
+
+msgid "A mountain wall surrounds the city; no extensions."
+msgstr ""
+
+msgid "Terrain changes; choose open, unprotected space."
+msgstr ""
+
+msgid "Choose an open location with enough room for the complete city."
+msgstr ""
+
+msgid "Choose a clear, unprotected plot with natural terrain nodes."
+msgstr ""
+
+msgid "Confirm the city location in the City dialog."
+msgstr ""
+
+msgid "City menu, city creation, traffic, animals, or weather."
+msgstr ""
+
+msgid "Creating your city. Please wait..."
+msgstr ""
+
+msgid "No city was created. Use /city build yes when you are ready."
+msgstr ""
+
+msgid "Animals added to the latest city."
+msgstr ""
+
+msgid "City animals are unavailable or could not be spawned."
+msgstr ""
+
+msgid "Police station"
+msgstr ""
+
+msgid "Hospital"
+msgstr ""
+
+msgid "Fire station"
+msgstr ""
+
+msgid "Taxi company"
+msgstr ""
+
+msgid "Market"
+msgstr ""
+
+msgid "Cafe"
+msgstr ""
+
+msgid "Post office"
+msgstr ""
+
+msgid "School"
+msgstr ""
+
+msgid "Library"
+msgstr ""
+
 msgid "Create village"
 msgstr ""
 
@@ -61,6 +136,21 @@ msgid "Cars added to the latest city."
 msgstr ""
 
 msgid "Use: /city, /city build yes, /city cars"
+msgstr ""
+
+msgid "City menu, village creation, traffic, animals, or weather."
+msgstr ""
+
+msgid "Village animals are unavailable or could not be spawned."
+msgstr ""
+
+msgid "Animals added to the latest village."
+msgstr ""
+
+msgid "The weather could not be changed."
+msgstr ""
+
+msgid "Weather changed to @1."
 msgstr ""
 
 msgid "No village was created. Use /city build yes when you are ready."
@@ -211,4 +301,55 @@ msgid "Village management"
 msgstr ""
 
 msgid "Create / extend village"
+msgstr ""
+
+msgid "Creating your village. Please wait..."
+msgstr ""
+
+msgid "Talk"
+msgstr ""
+
+msgid "Conversation with @1"
+msgstr ""
+
+msgid "What would you like to say?"
+msgstr ""
+
+msgid "Say hello"
+msgstr ""
+
+msgid "Ask how they are"
+msgstr ""
+
+msgid "Say goodbye"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Hello! Nice to see you."
+msgstr ""
+
+msgid "Hi! I was hoping someone would stop by."
+msgstr ""
+
+msgid "I'm doing well, thanks for asking."
+msgstr ""
+
+msgid "I'm feeling tired. I could use some rest."
+msgstr ""
+
+msgid "I'm getting hungry. I should find something to eat."
+msgstr ""
+
+msgid "I could use a wash."
+msgstr ""
+
+msgid "I'd love to chat for a little while."
+msgstr ""
+
+msgid "Goodbye! See you around."
+msgstr ""
+
+msgid "@1: @2"
 msgstr ""

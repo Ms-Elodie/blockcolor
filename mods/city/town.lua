@@ -21,8 +21,63 @@ return function(city)
 		{name = "bungalow", width = 18, depth = 14, floors = 1},
 		{name = "standard", width = 24, depth = 16, floors = 2},
 	}
+	local public_building_plans = {
+		{key = "police", label = S("Police station"), color = "blue",
+			roof = "black", door = "blue", x = 126, z = 18, width = 18,
+			depth = 14, name = "POLICE STATION", letter_color = "white",
+			vehicle_color = "blue"},
+		{key = "hospital", label = S("Hospital"), color = "white",
+			roof = "red", door = "blue", x = 126, z = 42, width = 18,
+			depth = 14, name = "HOSPITAL", letter_color = "black",
+			vehicle_color = "white"},
+		{key = "fire", label = S("Fire station"), color = "red",
+			roof = "black", door = "white", x = 126, z = 66, width = 18,
+			depth = 14, name = "FIRE STATION", letter_color = "white",
+			vehicle_color = "red"},
+		{key = "taxi", label = S("Taxi company"), color = "yellow",
+			roof = "black", door = "yellow", x = 126, z = 90, width = 18,
+			depth = 14, name = "TAXI COMPANY", letter_color = "black",
+			vehicle_color = "yellow"},
+		{key = "market", label = S("Market"), color = "green",
+			roof = "yellow", door = "white", x = 126, z = 108, width = 12,
+			depth = 10, name = "MARKET", letter_color = "white"},
+		{key = "cafe", label = S("Cafe"), color = "orange",
+			roof = "pink", door = "white", x = 139, z = 108, width = 12,
+			depth = 10, name = "CAFE", letter_color = "white"},
+		{key = "post", label = S("Post office"), color = "white",
+			roof = "blue", door = "red", x = 126, z = 122, width = 12,
+			depth = 10, name = "POST OFFICE", letter_color = "black"},
+		{key = "school", label = S("School"), color = "yellow",
+			roof = "red", door = "blue", x = 139, z = 122, width = 12,
+			depth = 10, name = "SCHOOL", letter_color = "black"},
+		{key = "library", label = S("Library"), color = "pink",
+			roof = "black", door = "white", x = 126, z = 136, width = 12,
+			depth = 10, name = "LIBRARY", letter_color = "white"},
+	}
+	local public_buildings_by_key = {}
+	for _, plan in ipairs(public_building_plans) do
+		public_buildings_by_key[plan.key] = plan
+	end
 	local hair = {"black", "orange", "yellow"}
 	local mayors_pending = {}
+
+	function city.label_public_building(building)
+		if not building.name or not building.letter_color then return end
+		local start = math.floor((building.width + 1 - #building.name) / 2)
+		city.put_letters(city.at(building, start, 0, 2),
+			building.name, building.letter_color)
+	end
+
+	local function label_site_buildings(site)
+		for _, building in ipairs(site.public_buildings or {}) do
+			local plan = public_buildings_by_key[building.key]
+			if plan then
+				building.name = building.name or plan.name
+				building.letter_color = building.letter_color or plan.letter_color
+				city.label_public_building(building)
+			end
+		end
+	end
 
 	local function outfit(shirt, pants, hair_color, eyes)
 		return "cc_skin_white.png^shirt_" .. shirt .. ".png^pants_" .. pants
@@ -112,6 +167,7 @@ return function(city)
 			for _, object in ipairs(core.get_objects_inside_radius(block, 110)) do
 				local entity = object:get_luaentity()
 				if entity and entity.name == "city:car" and entity.city_id == site.id
+						and not entity.parked
 						and (entity.block_index or 1) == block_index then
 					found[entity.color] = true
 				end
@@ -138,6 +194,71 @@ return function(city)
 			site.traffic[block_index] = true
 			city.save()
 		end
+		return true
+	end
+
+	function city.spawn_service_vehicles(site, automatic)
+		if not core.registered_entities["city:car"] then return false end
+		local found = {}
+		if automatic then
+			for _, object in ipairs(core.get_objects_inside_radius(site.origin, 220)) do
+				local entity = object:get_luaentity()
+				if entity and entity.name == "city:car" and entity.city_id == site.id
+						and entity.parked and entity.service then
+					found[entity.service] = true
+				end
+			end
+		end
+		for _, building in ipairs(site.public_buildings or {}) do
+			if building.vehicle_color and not found[building.key] then
+				local pos = V(building.x + math.floor(building.width / 2),
+					building.y + 0.25, building.z + 2)
+				local object = core.add_entity(pos, "city:car", core.serialize({
+					city_id = site.id,
+					block_index = 1,
+					color = building.vehicle_color,
+					step = 1,
+					parked = true,
+					service = building.key,
+				}))
+				if not object then
+					city.log("warning", "Could not park the service vehicle for "
+						.. building.key)
+				end
+			end
+		end
+		return true
+	end
+
+	function city.spawn_village_animals(site)
+		if site.animals_spawned then return true end
+		local block = (site.blocks or {site.origin})[1]
+		if not block then return false end
+		local animals = {
+			{"mobs_animal:adultpig", 26, 31},
+			{"mobs_animal:adultpanda", 30, 33},
+		}
+		for _, animal in ipairs(animals) do
+			local name = animal[1]
+			if not core.registered_entities[name] then
+				return false
+			end
+			local pos = V(block.x + animal[2], block.y, block.z + animal[3])
+			local present = false
+			for _, object in ipairs(core.get_objects_inside_radius(pos, 6)) do
+				local entity = object:get_luaentity()
+				if entity and entity.name == name then
+					present = true
+					break
+				end
+			end
+			if not present and not core.add_entity(pos, name) then
+				city.log("warning", "Could not spawn village animal " .. name)
+				return false
+			end
+		end
+		site.animals_spawned = true
+		city.save()
 		return true
 	end
 
@@ -206,108 +327,77 @@ return function(city)
 		add_residents(site, first_house, block_number)
 	end
 
+	local function add_public_buildings(site)
+		site.public_buildings = {}
+		for _, plan in ipairs(public_building_plans) do
+			local h = {
+				key = plan.key,
+				label = plan.label,
+				x = site.origin.x + plan.x,
+				y = site.origin.y,
+				z = site.origin.z + plan.z,
+				s = -1,
+				plan = plan.width > 12 and "bungalow" or "cabin",
+				width = plan.width,
+				depth = plan.depth,
+				floors = 1,
+				color = plan.color,
+				roof = plan.roof,
+				door = plan.door,
+				name = plan.name,
+				letter_color = plan.letter_color,
+				vehicle_color = plan.vehicle_color,
+				skip_furniture = true,
+			}
+			site.public_buildings[#site.public_buildings + 1] = h
+			city.build_house(h, site.roofs)
+			city.label_public_building(h)
+			if h.key == "market" then
+				city.put(city.at(h, 3, 3), "hdb:deskwhite")
+				city.put(city.at(h, 5, 3), "hdb:frigo" .. "white")
+				city.put(city.at(h, 4, 4), "ma_pops_furniture:chair_orange")
+			elseif h.key == "cafe" then
+				city.put(city.at(h, 5, 4), "ma_pops_furniture:table_orange")
+				city.put(city.at(h, 4, 4), "ma_pops_furniture:chair_orange")
+				city.put(city.at(h, 6, 4), "ma_pops_furniture:chair_orange")
+				city.put(city.at(h, 5, 5), "ma_pops_furniture:chair_orange")
+			elseif h.key == "post" then
+				city.put(city.at(h, 2, -2), "color:red")
+			end
+		end
+	end
+
 	function city.build_site(origin)
 		local id = 1
 		for _, existing in ipairs(city.sites) do
 			id = math.max(id, existing.id + 1)
 		end
-		local site = {id = id, origin = origin, houses = {}, blocks = {origin}, roofs = true}
+		local site = {
+			id = id,
+			origin = origin,
+			houses = {},
+			blocks = {},
+			public_buildings = {},
+			plot_width = city.plot_width,
+			plot_depth = city.plot_depth,
+			roofs = true,
+		}
+		for index, offset in ipairs(city.neighborhood_offsets) do
+			site.blocks[index] = V(origin.x + offset.x, origin.y, origin.z + offset.z)
+		end
 		city.build_environment(origin)
-		add_house_block(site, origin, 1, true)
+		for block_index, block in ipairs(site.blocks) do
+			add_house_block(site, block, block_index, block_index == 1)
+		end
+		add_public_buildings(site)
 		ensure_mayor(site)
-		city.spawn_cars(site, 1, true)
+		for block_index = 1, #site.blocks do
+			city.spawn_cars(site, block_index, true)
+		end
+		city.spawn_service_vehicles(site, true)
+		city.spawn_village_animals(site)
 		city.save()
 		return site
-	end
-
-	local function all_blocks()
-		local result = {}
-		for _, site in ipairs(city.sites) do
-			site.blocks = site.blocks or {site.origin}
-			for _, origin in ipairs(site.blocks) do
-				result[#result + 1] = {site = site, origin = origin}
-			end
-		end
-		return result
-	end
-
-	local function close_site(origin)
-		local padding = 34
-		local nearest, nearest_distance
-		for _, block in ipairs(all_blocks()) do
-			local dx = math.abs(origin.x - block.origin.x)
-			local dz = math.abs(origin.z - block.origin.z)
-			if dx < city.width + padding * 2 and dz < city.depth + padding * 2 then
-				local distance = dx * dx + dz * dz
-				if not nearest_distance or distance < nearest_distance then
-					nearest, nearest_distance = block.site, distance
-				end
-			end
-		end
-		return nearest
-	end
-
-	local function plot_overlaps(a, b)
-		local margin = 8
-		return a.x < b.x + city.width + margin
-			and a.x + city.width + margin > b.x
-			and a.z < b.z + city.depth + margin
-			and a.z + city.depth + margin > b.z
-	end
-
-	local MAX_EXTENSION_DISTANCE = 64
-	local MAX_EXTENSION_HEIGHT_DELTA = 8
-
-	local function extension_candidates(site, requested, requested_y)
-		site.blocks = site.blocks or {site.origin}
-		local candidates = {}
-		for _, block in ipairs(site.blocks) do
-			candidates[#candidates + 1] = {
-				origin = V(block.x + city.width + 8, block.y, block.z), anchor = block,
-			}
-			candidates[#candidates + 1] = {
-				origin = V(block.x - city.width - 8, block.y, block.z), anchor = block,
-			}
-			candidates[#candidates + 1] = {
-				origin = V(block.x, block.y, block.z + city.depth + 8), anchor = block,
-			}
-			candidates[#candidates + 1] = {
-				origin = V(block.x, block.y, block.z - city.depth - 8), anchor = block,
-			}
-		end
-		table.sort(candidates, function(a, b)
-			return vector.distance(a.origin, requested) < vector.distance(b.origin, requested)
-		end)
-
-		local blocks = all_blocks()
-		local available = {}
-		for _, candidate in ipairs(candidates) do
-			local dx = candidate.origin.x - requested.x
-			local dz = candidate.origin.z - requested.z
-			local clear = dx * dx + dz * dz <= MAX_EXTENSION_DISTANCE ^ 2
-				and math.abs(candidate.origin.y - requested.y) <= MAX_EXTENSION_HEIGHT_DELTA
-				and math.abs(candidate.origin.y - requested_y) <= MAX_EXTENSION_HEIGHT_DELTA
-			for _, block in ipairs(blocks) do
-				if plot_overlaps(candidate.origin, block.origin) then
-					clear = false
-					break
-				end
-			end
-			if clear then
-				available[#available + 1] = candidate
-			end
-		end
-		return available, blocks
-	end
-
-	function city.extend_site(site, origin, anchor)
-		local block_number = #site.blocks + 1
-		city.build_extension_environment(origin, anchor)
-		site.blocks[#site.blocks + 1] = origin
-		add_house_block(site, origin, block_number)
-		city.spawn_cars(site, block_number, true)
-		city.save()
-		return true
 	end
 
 	function city.get_site(id)
@@ -316,11 +406,39 @@ return function(city)
 		end
 	end
 
-	local function location_available(origin)
-		for _, block in ipairs(all_blocks()) do
-			if plot_overlaps(origin, block.origin) then return false end
+	local function site_bounds(site)
+		if tonumber(site.plot_width) and tonumber(site.plot_depth) then
+			return site.origin.x, site.origin.x + site.plot_width,
+				site.origin.z, site.origin.z + site.plot_depth
 		end
-		return true
+		local blocks = site.blocks or {site.origin}
+		local min_x, min_z = math.huge, math.huge
+		local max_x, max_z = -math.huge, -math.huge
+		for _, block in ipairs(blocks) do
+			min_x, min_z = math.min(min_x, block.x), math.min(min_z, block.z)
+			max_x = math.max(max_x, block.x + city.width)
+			max_z = math.max(max_z, block.z + city.depth)
+		end
+		return min_x, max_x, min_z, max_z
+	end
+
+	local function close_site(origin)
+		local padding = city.terrain_padding + 8
+		local max_x = origin.x + city.plot_width
+		local max_z = origin.z + city.plot_depth
+		for _, site in ipairs(city.sites) do
+			local min_x, site_max_x, min_z, site_max_z = site_bounds(site)
+			if origin.x - padding < site_max_x
+					and max_x + padding > min_x
+					and origin.z - padding < site_max_z
+					and max_z + padding > min_z then
+				return site
+			end
+		end
+	end
+
+	local function location_available(origin)
+		return not close_site(origin)
 	end
 
 	function city.create(name, pos)
@@ -329,130 +447,89 @@ return function(city)
 			return false
 		end
 		city.building = true
-		local x, z = math.floor(pos.x) - 28, math.floor(pos.z) - 24
+		if city.show_generation_screen then
+			city.show_generation_screen(name)
+		end
+		local x = math.floor(pos.x) - math.floor(city.plot_width / 2)
+		local z = math.floor(pos.z) - math.floor(city.plot_depth / 2)
 		local pad = city.terrain_padding
 		local start = math.floor(pos.y)
+		if not location_available({x = x, z = z}) then
+			city.building = false
+			if city.close_generation_screens then
+				city.close_generation_screens()
+			end
+			core.chat_send_player(name, S(
+				"Choose an open location with enough room for the complete city."))
+			return false
+		end
 		core.chat_send_player(name, S("Building the city; this can take a moment..."))
 
 		local function complete(ok, result)
 			city.building = false
 			if not ok then
+				if city.close_generation_screens then
+					city.close_generation_screens()
+				end
 				city.log("error", "City generation failed: " .. tostring(result))
 				core.chat_send_player(name, S("City generation failed. Check the server log."))
 				return
 			end
 			if not result then
+				if city.close_generation_screens then
+					city.close_generation_screens()
+				end
 				core.chat_send_player(name,
-					S("No clear space is available to expand the nearby village."))
+					S("Choose a clear, unprotected plot with natural terrain nodes."))
 				return
 			end
 
 			local player = core.get_player_by_name(name)
 			if player then
 				local site = result.site
-				local block = site.blocks[#site.blocks]
-				player:set_pos(V(block.x + 28, block.y + 0.5, block.z + 24))
+				local lot = city.player_lot
+				player:set_pos(V(
+					site.origin.x + lot.x + math.floor(lot.width / 2),
+					site.origin.y + 0.5,
+					site.origin.z + lot.z + math.floor(lot.depth / 2)))
 				city.give_wand(player)
-				core.chat_send_player(name, result.expanded
-					and S("The nearby village has expanded with a new neighborhood!")
-					or S("Welcome to your new city!"))
+			end
+			if city.close_generation_screens then
+				city.close_generation_screens()
+			end
+			if player then
+				core.chat_send_player(name, S("Welcome to your new city!"))
 			end
 		end
 
-		local initial_emerge_failed = false
 		local ok, err = pcall(core.emerge_area,
 			V(x - pad, start - 48, z - pad),
-			V(x + city.width + pad,
-				start + 48 + city.terrain_clearance, z + city.depth + pad),
-			function(_, action, remaining)
-				if action == core.EMERGE_CANCELLED or action == core.EMERGE_ERRORED then
-					initial_emerge_failed = true
-				end
+			V(x + city.plot_width + pad - 1,
+				start + 48 + city.terrain_clearance,
+				z + city.plot_depth + pad - 1),
+			function(_, _, remaining)
 				if remaining ~= 0 then return end
 				core.after(0, function()
-					if initial_emerge_failed then
-						complete(false, "Could not load requested city terrain")
-						return
-					end
 					local ok, result = xpcall(function()
 						local origin = V(x, city.get_ground_level(x, z, start), z)
-						local nearby = close_site(origin)
-						return {origin = origin, nearby = nearby}
+						if not location_available(origin)
+								or not city.can_build_at(origin, name) then
+							return nil
+						end
+						return city.build_site(origin)
 					end, traceback)
 					if not ok then
 						complete(false, result)
 						return
 					end
-					local function build_independent()
-						local built, site = xpcall(function()
-							if not location_available(result.origin) then return nil end
-							return city.build_site(result.origin)
-						end, traceback)
-						complete(built, built and site and {
-							site = site, expanded = false,
-						} or nil)
-					end
-
-					if not result.nearby then
-						build_independent()
-						return
-					end
-
-					local candidates, blocks = extension_candidates(
-						result.nearby, result.origin, start)
-					local function try_candidate(index)
-						local candidate = candidates[index]
-						if not candidate then
-							build_independent()
-							return
-						end
-						local expansion = candidate.origin
-						local terrain_pad = city.terrain_padding
-						local emerge_failed = false
-						local emerge_ok, emerge_err = pcall(core.emerge_area,
-							V(expansion.x - terrain_pad, expansion.y - 16,
-								expansion.z - terrain_pad),
-							V(expansion.x + city.width + terrain_pad,
-								expansion.y + city.terrain_clearance,
-								expansion.z + city.depth + terrain_pad),
-							function(_, action, extension_remaining)
-								if action == core.EMERGE_CANCELLED or action == core.EMERGE_ERRORED then
-									emerge_failed = true
-								end
-								if extension_remaining ~= 0 then return end
-								core.after(0, function()
-									if emerge_failed then
-										complete(false, "Could not load extension terrain")
-										return
-									end
-									local checked, valid = xpcall(function()
-										return city.extension_terrain_valid(
-											expansion, blocks, MAX_EXTENSION_HEIGHT_DELTA)
-									end, traceback)
-									if not checked then
-										complete(false, valid)
-									elseif not valid then
-										try_candidate(index + 1)
-									else
-										local built, success = xpcall(function()
-											return city.extend_site(result.nearby,
-												expansion, candidate.anchor)
-										end, traceback)
-										complete(built, built and success and {
-											site = result.nearby, expanded = true,
-										} or nil)
-									end
-								end)
-							end)
-						if not emerge_ok then
-							complete(false, emerge_err)
-						end
-					end
-					try_candidate(1)
+					complete(true, result and {site = result} or nil)
 				end)
 			end)
 		if not ok then
 			city.building = false
+			if city.close_generation_screens then
+				city.close_generation_screens()
+			end
 			city.log("error", "Could not emerge city area: " .. tostring(err))
 			core.chat_send_player(name,
 				S("City generation could not start. Check the server log."))
@@ -467,12 +544,41 @@ return function(city)
 			local current = core.get_player_by_name(name)
 			if not current then return end
 			if #city.sites == 0 then
+				if core.get_mapgen_setting("mg_name") == "flat" then
+					if city.building then
+						if city.show_generation_screen then
+							city.show_generation_screen(name)
+						end
+					else
+						city.create(name, current:get_pos())
+					end
+					return
+				end
 				city.request_build_confirmation(name)
 				return
 			end
 			for _, site in ipairs(city.sites) do
 				site.blocks = site.blocks or {site.origin}
 				ensure_mayor(site)
+				if site.public_buildings and #site.public_buildings > 0 then
+					local service_min = V(site.origin.x + 120,
+						site.origin.y - 2, site.origin.z)
+					local service_max = V(site.origin.x + city.plot_width + 1,
+						site.origin.y + 4, site.origin.z + city.plot_depth - 1)
+					local service_ok, service_err = pcall(core.emerge_area,
+						service_min, service_max, function(_, _, remaining)
+							if remaining == 0 then
+								core.after(0, function()
+									label_site_buildings(site)
+									city.spawn_service_vehicles(site, true)
+								end)
+							end
+						end)
+					if not service_ok then
+						city.log("warning", "Could not load service vehicle parking: "
+							.. tostring(service_err))
+					end
+				end
 				for block_index = 1, #site.blocks do
 					city.spawn_cars(site, block_index, true)
 					local current_block = block_index
@@ -525,16 +631,34 @@ return function(city)
 				end
 				site.blocks = site.blocks or {site.origin}
 				local block_index = tonumber(d.block_index) or 1
+				local valid_color = d.color == "red" or d.color == "blue"
+					or d.color == "white" or d.color == "yellow"
+				local service_valid = false
+				for _, building in ipairs(site.public_buildings or {}) do
+					if building.key == d.service
+							and building.vehicle_color == d.color then
+						service_valid = true
+						break
+					end
+				end
 				if not site.blocks[block_index]
-						or (d.color ~= "red" and d.color ~= "blue")
-						or (d.step ~= 1 and d.step ~= 2 and d.step ~= 3 and d.step ~= 4) then
+						or not valid_color
+						or (d.parked and not service_valid)
+						or (not d.parked and d.step ~= 1 and d.step ~= 2
+							and d.step ~= 3 and d.step ~= 4) then
 					self.object:remove()
 					return
 				end
 				self.city_id, self.block_index, self.color, self.step =
 					d.city_id, block_index, d.color, d.step
+				self.parked, self.service = d.parked == true, d.service
 				self.object:set_properties({textures = {car_texture(self.color)}})
 				self.object:set_armor_groups({immortal = 1})
+				if self.parked then
+					self.object:set_rotation(V(0, core.dir_to_yaw(V(-1, 0, 0)), 0))
+				else
+					self.sound_timer = math.random(4, 12)
+				end
 			end,
 			get_staticdata = function(self)
 				return core.serialize({
@@ -542,11 +666,14 @@ return function(city)
 					block_index = self.block_index,
 					color = self.color,
 					step = self.step,
+					parked = self.parked,
+					service = self.service,
 				})
 			end,
 			on_step = function(self, dtime)
 				local site = city.get_site(self.city_id)
 				if not site then self.object:remove() return end
+				if self.parked then return end
 				local o = site.blocks[self.block_index]
 				if not o then self.object:remove() return end
 				local y = o.y + 0.25
@@ -562,6 +689,20 @@ return function(city)
 				local p = self.object:get_pos()
 				local v = vector.subtract(goal, p)
 				local distance, length = vector.length(v), 5 * dtime
+				self.sound_timer = self.sound_timer - dtime
+				if self.sound_timer <= 0 then
+					self.sound_timer = math.random(10, 18)
+					for _, player in ipairs(core.get_connected_players()) do
+						if vector.distance(player:get_pos(), p) <= 18 then
+							core.sound_play("city_car_pass", {
+								object = self.object,
+								gain = 0.08,
+								max_hear_distance = 18,
+							})
+							break
+						end
+					end
+				end
 				if distance <= length then
 					self.object:set_pos(goal)
 					self.step = self.step % #loop + 1

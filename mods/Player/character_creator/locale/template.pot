@@ -9,7 +9,10 @@ msgstr ""
 msgid "Choose your character"
 msgstr ""
 
-msgid "Gender"
+msgid "Model"
+msgstr ""
+
+msgid "Original"
 msgstr ""
 
 msgid "Male"

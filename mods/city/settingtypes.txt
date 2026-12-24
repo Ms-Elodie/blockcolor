@@ -1,0 +1,2 @@
+blockcolor_city_weather (Enable BlockColor city weather) bool true
+blockcolor_city_ambience_gain (BlockColor city ambience volume) float 0.18 0 0.4

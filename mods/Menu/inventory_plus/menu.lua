@@ -84,19 +84,8 @@ inventory_plus.get_formspec = function(player, page)
 		return
 	end
 
-	-- default inventory page
-	local formspec = "size[8,7.5]"
-		.. bc_core.gui_bg
-		.. bc_core.gui_bg_img
-		.. "style_type[label;textcolor=#F5F7FA]"
-
-	if page ~= "main" then
-		local title = minetest.formspec_escape(page_titles[page] or "Blockcolor")
-		formspec = formspec
-			.. "box[0,0.05;8,0.35;#243449]"
-			.. "box[0.25,0.14;0.08,0.16;#00BCD4]"
-			.. "label[0.48,0.07;" .. title .. "]"
-	end
+	local title = page ~= "main" and (page_titles[page] or "Blockcolor") or nil
+	local formspec = bc_core.gui_base(8, 7.5, title)
 
 	-- nodes page
 	if page == "nodes" then

@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Toggle BlockColor's quiet background music."
+msgstr ""
+
+msgid "You must be in the game to change music."
+msgstr ""
+
+msgid "Background music is disabled by the server."
+msgstr ""
+
+msgid "Usage: /music [on|off]"
+msgstr ""
+
+msgid "Music could not be started; check the server log."
+msgstr ""
+
+msgid "Background music enabled."
+msgstr ""
+
+msgid "Background music disabled."
+msgstr ""
