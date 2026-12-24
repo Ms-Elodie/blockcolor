@@ -1,19 +1,24 @@
 return function(city)
 	local core, V = core, city.V
-	local MARGIN, CLEAR_MARGIN, RING = 8, 12, 26
+	local MARGIN, CLEAR_MARGIN = 8, 12
 	city.terrain_clearance = 128
-	city.terrain_padding = CLEAR_MARGIN + RING
+	city.terrain_padding = CLEAR_MARGIN + MARGIN
 
-	local function ground_level(cx, cz, start)
+	local function ground_level(cx, cz, start, width, depth)
 		local heights = {}
-		for x = 0, city.plot_width, 8 do
-			for z = 0, city.plot_depth, 8 do
-				for y = start + 40, start - 40, -1 do
+		local vertical_range = width and 160 or 40
+		for x = 0, width or city.plot_width, 8 do
+			for z = 0, depth or city.plot_depth, 8 do
+				for y = start + vertical_range, start - vertical_range, -1 do
 					local pos = V(cx + x, y, cz + z)
 					local name = core.get_node(pos).name
 					local def = core.registered_nodes[name]
 					local is_liquid = def and def.liquidtype and def.liquidtype ~= "none"
-					local is_ground = def and def.walkable and name ~= "color:orange" and name ~= "color:green"
+					local groups = def and def.groups or {}
+					local vegetation = groups.tree or groups.leaves
+						or groups.sapling or groups.flora
+					local is_ground = def and def.walkable and not vegetation
+						and name ~= "color:orange" and name ~= "color:green"
 					local green_over_cave = name == "color:green"
 						and core.get_node(V(pos.x, y - 4, pos.z)).name ~= "air"
 					if is_ground or is_liquid or green_over_cave then
@@ -43,6 +48,17 @@ return function(city)
 					max_z = math.max(house.z, other_z) + 2,
 				}
 			end
+			for _, house in ipairs(site.rural_homes or {}) do
+				local other_z = house.z + (house.s or 1) * (house.depth or 10)
+				houses[#houses + 1] = {
+					min_x = house.x - 2,
+					max_x = house.x + (house.width or 12) + 2,
+					min_y = house.y - 2,
+					max_y = house.y + 12,
+					min_z = math.min(house.z, other_z) - 2,
+					max_z = math.max(house.z, other_z) + 2,
+				}
+			end
 		end
 		return houses
 	end
@@ -66,7 +82,7 @@ return function(city)
 	end
 
 	local function shape_terrain(o)
-		local pad = MARGIN + RING
+		local pad = MARGIN
 		local protected_houses = house_bounds()
 		local minp = V(o.x - pad, o.y - 12, o.z - pad)
 		local maxp = V(o.x + city.plot_width + pad, o.y + 48,
@@ -74,7 +90,6 @@ return function(city)
 		local air = core.CONTENT_AIR
 		local grass = core.get_content_id("color:green")
 		local rock = core.get_content_id("color:black")
-		local snow = core.get_content_id("color:white")
 		local chunk_size = 16
 		local first_x = math.floor(minp.x / chunk_size) * chunk_size
 		local first_z = math.floor(minp.z / chunk_size) * chunk_size
@@ -106,23 +121,6 @@ return function(city)
 										data[i] = grass
 									elseif data[i] == air or y > o.y - 5 then
 										data[i] = rock
-									end
-								end
-							end
-						elseif distance <= RING then
-							local noise = 3 * math.sin(x * 0.17) + 2 * math.cos(z * 0.21)
-							local height = distance <= RING - 5
-								and 38 + noise
-								or (38 + noise) * (RING - distance) / 5
-							local top = o.y - 1 + math.max(1, math.floor(height))
-							for y = minp.y, top do
-								local i = area:index(x, y, z)
-								if not protected_y(protected, y) then
-									if data[i] == air or y >= o.y - 1 then
-										if data[i] == air or y == top then
-											data[i] = y >= o.y + 28 and snow
-												or (y >= top - 2 and grass or rock)
-										end
 									end
 								end
 							end
@@ -435,7 +433,7 @@ return function(city)
 		return region_is_natural(ring_min, ring_max, allowed_content)
 	end
 
-	function city.get_ground_level(x, z, start)
-		return ground_level(x, z, start)
+	function city.get_ground_level(x, z, start, width, depth)
+		return ground_level(x, z, start, width, depth)
 	end
 end

@@ -23,11 +23,12 @@ local city = {
 	},
 }
 
-function city.put_letters(pos, text, color)
+function city.put_letters(pos, text, color, direction)
+	direction = direction or 1
 	for index = 1, #text do
 		local letter = text:sub(index, index)
 		if letter ~= " " then
-			city.put(vector.new(pos.x + index - 1, pos.y, pos.z),
+			city.put(vector.new(pos.x + (index - 1) * direction, pos.y, pos.z),
 				"letterscolors:" .. letter:lower() .. "_" .. color)
 		end
 	end
@@ -60,6 +61,8 @@ if type(saved) == "table" then
 		city.sites[1] = saved
 	end
 end
+city.island_world = type(saved) ~= "table" or saved.island_world == true
+bc_core.island_worldgen_enabled = city.island_world
 local saved_bonds = core.deserialize(storage:get_string("bonds"))
 if type(saved_bonds) == "table" then
 	for key, value in pairs(saved_bonds) do
@@ -70,7 +73,10 @@ if type(saved_bonds) == "table" then
 end
 
 function city.save()
-	storage:set_string("city", core.serialize({sites = city.sites}))
+	storage:set_string("city", core.serialize({
+		sites = city.sites,
+		island_world = city.island_world,
+	}))
 	storage:set_string("bonds", core.serialize(city.bonds))
 end
 

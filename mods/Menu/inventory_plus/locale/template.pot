@@ -53,3 +53,9 @@ msgstr ""
 
 msgid "Back to game"
 msgstr ""
+
+msgid "First person"
+msgstr ""
+
+msgid "Third person"
+msgstr ""

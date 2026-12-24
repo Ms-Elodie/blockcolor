@@ -6,6 +6,9 @@ msgstr ""
 msgid "City management"
 msgstr ""
 
+msgid "Village and weather"
+msgstr ""
+
 msgid "City menu, traffic, animals, or weather."
 msgstr ""
 
@@ -70,6 +73,21 @@ msgid "Set morning"
 msgstr ""
 
 msgid "Set night"
+msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Night"
+msgstr ""
+
+msgid "Sunny"
+msgstr ""
+
+msgid "Rain"
+msgstr ""
+
+msgid "Current: @1 weather, @2"
 msgstr ""
 
 msgid "Create the first BlockColor village?"

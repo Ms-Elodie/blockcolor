@@ -1,8 +1,8 @@
 local S = minetest.get_translator("music")
 local music_handles = {}
 local music_enabled = minetest.settings:get_bool("blockcolor_music_enabled") ~= false
-local music_gain = tonumber(minetest.settings:get("blockcolor_music_gain")) or 0.15
-music_gain = math.max(0, math.min(0.35, music_gain))
+local music_gain = tonumber(minetest.settings:get("blockcolor_music_gain")) or 0.8
+music_gain = math.max(0, math.min(1, music_gain))
 
 local function stop_music(name)
 	local handle = music_handles[name]
