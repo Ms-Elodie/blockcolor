@@ -43,13 +43,15 @@ return function(city)
 			city.roof(house, site.roofs ~= false)
 			city.save()
 		end
-		if site.mayor_spawned == true or mayors_pending[site.id] then return end
+		if site.mayor_home_version == 1 or mayors_pending[site.id] then return end
 		if not house then
 			city.log("warning", "Could not assign a home to mayor Elodie for city " .. site.id)
 			return
 		end
 		local origin = (site.blocks or {site.origin})[1]
-		local pos = V(origin.x + 28, origin.y + 0.5, origin.z + 32)
+		local house_center = city.at(house,
+			math.floor(house.width / 2), math.floor(house.depth / 2))
+		local pos = V(house_center.x, house_center.y + 0.5, house_center.z)
 		mayors_pending[site.id] = true
 
 		local function spawn()
@@ -58,7 +60,9 @@ return function(city)
 				local entity = object:get_luaentity()
 				if entity and entity.name == "city:resident" and entity.city_id == site.id
 						and entity.role == 4 then
-					site.mayor_spawned = true
+					city.stop_resident(entity)
+					object:set_pos(pos)
+					site.mayor_spawned, site.mayor_home_version = true, 1
 					city.save()
 					return
 				end
@@ -71,7 +75,7 @@ return function(city)
 				texture = outfit("pink", "white", "black", "green"),
 			}))
 			if object then
-				site.mayor_spawned = true
+				site.mayor_spawned, site.mayor_home_version = true, 1
 				city.save()
 			else
 				city.log("warning", "Could not spawn mayor Elodie for city " .. site.id)
@@ -94,7 +98,6 @@ return function(city)
 		if not core.registered_entities["city:car"] then return end
 		local block = site.blocks[block_index]
 		site.traffic = site.traffic or {}
-		if automatic and site.traffic[block_index] then return true end
 		local found = {}
 		if automatic then
 			for _, object in ipairs(core.get_objects_inside_radius(block, 110)) do
@@ -104,6 +107,9 @@ return function(city)
 					found[entity.color] = true
 				end
 			end
+		end
+		if automatic and site.traffic[block_index] and found.red and found.blue then
+			return true
 		end
 		local first = found.red or core.add_entity(V(block.x + 4,
 			block.y + 0.25, block.z + 22), "city:car", core.serialize({

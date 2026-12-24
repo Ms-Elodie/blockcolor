@@ -114,8 +114,14 @@ return function(city)
 		if task.floor then
 			goals[1] = task.pos
 		else
+			local house = site.houses[self.house]
+			local floor_y = from.y
+			if house and house.plan == "standard" and task.pos.y >= house.y + 3 then
+				floor_y = house.y + 3
+			end
 			for _, offset in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
-				goals[#goals + 1] = V(task.pos.x + offset[1], from.y, task.pos.z + offset[2])
+				goals[#goals + 1] = V(
+					task.pos.x + offset[1], floor_y, task.pos.z + offset[2])
 			end
 			table.sort(goals, function(a, b)
 				return vector.distance(from, a) < vector.distance(from, b)
