@@ -1,7 +1,7 @@
 return function(city)
 	local core, V = core, city.V
 	local MARGIN, RING = 8, 26
-	city.terrain_clearance = 128
+	city.terrain_clearance = 512
 	city.terrain_padding = MARGIN + RING
 
 	local function ground_level(cx, cz, start)
@@ -32,8 +32,7 @@ return function(city)
 	local function shape_terrain(o)
 		local pad = MARGIN + RING
 		local minp = V(o.x - pad, o.y - 12, o.z - pad)
-		local maxp = V(o.x + city.width + pad, o.y + city.terrain_clearance,
-			o.z + city.depth + pad)
+		local maxp = V(o.x + city.width + pad, o.y + 30, o.z + city.depth + pad)
 		local vm = core.get_voxel_manip()
 		local emin, emax = vm:read_from_map(minp, maxp)
 		local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
@@ -77,6 +76,23 @@ return function(city)
 		end
 		vm:set_data(data)
 		vm:write_to_map(true)
+
+		local clear_min = V(o.x, o.y, o.z)
+		local clear_max = V(o.x + city.width, o.y + city.terrain_clearance,
+			o.z + city.depth)
+		local clear_vm = core.get_voxel_manip()
+		local clear_emin, clear_emax = clear_vm:read_from_map(clear_min, clear_max)
+		local clear_area = VoxelArea:new({MinEdge = clear_emin, MaxEdge = clear_emax})
+		local clear_data = clear_vm:get_data()
+		for x = clear_min.x, clear_max.x do
+			for z = clear_min.z, clear_max.z do
+				for y = clear_min.y, clear_max.y do
+					clear_data[clear_area:index(x, y, z)] = air
+				end
+			end
+		end
+		clear_vm:set_data(clear_data)
+		clear_vm:write_to_map(true)
 	end
 
 	local function pave_road(o)
