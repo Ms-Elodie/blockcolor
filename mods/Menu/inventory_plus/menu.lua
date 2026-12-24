@@ -25,16 +25,215 @@ inventory_plus.default = "main"
 local page_titles = {
 	nodes = S("Build"),
 	nodes2 = S("Build / page 2"),
+	nodes3 = S("Build / page 3"),
 	animals = S("Animals and tools"),
 	furnitures = S("Decorations"),
 	furnitures2 = S("Decorations / page 2"),
+	furnitures3 = S("Decorations / page 3"),
 	vehicules = S("Vehicles"),
 	planets = S("Planets"),
 	trees = S("Trees"),
 	mathmenu = S("Maths"),
+	mathmenu2 = S("Maths / page 2"),
 	lettermenu = S("Letters"),
 	lettermenu2 = S("Letters / page 2"),
+	lettermenu3 = S("Letters / page 3"),
 }
+
+local function cards(...)
+	return {...}
+end
+
+local collection_pages = {
+	trees = {items = cards(
+		{field = "smalltrees", icon = "smalltrees.png", label = "Small tree"},
+		{field = "normaltrees", icon = "normaltrees.png", label = "Tree"},
+		{field = "bigtrees", icon = "bigtrees.png", label = "Big tree"}
+	)},
+	animals = {items = cards(
+		{field = "panda", icon = "mobs.png",
+			label = "Animals and tools"}
+	)},
+	nodes = {items = cards(
+		{field = "blocks", icon = "blocks.png", label = "Blocks"},
+		{field = "stairs", icon = "stairs.png", label = "Stairs"},
+		{field = "slabs", icon = "slabs.png", label = "Slabs"},
+		{field = "windows", icon = "windows.png", label = "Windows"},
+		{field = "lights", icon = "lights.png", label = "Lights"},
+		{field = "waters", icon = "waters.png", label = "Water"},
+		{field = "doors", icon = "doors.png", label = "Doors"},
+		{field = "carpets", icon = "carpets.png", label = "Carpets"},
+		{field = "trapdoor", icon = "trapdoor.png", label = "Trapdoors"},
+		{field = "fence", icon = "fence.png", label = "Fences"},
+		{field = "cylinder", icon = "cylinder.png", label = "Cylinders"},
+		{field = "triangle", icon = "triangle.png", label = "Triangles"}
+	), next = "nodes2"},
+	nodes2 = {items = cards(
+		{field = "long", icon = "long.png", label = "Long triangles"},
+		{field = "cone", icon = "cone.png", label = "Cones"},
+		{field = "sphere", icon = "sphere.png", label = "Spheres"},
+		{field = "outcorner", icon = "cornera.png", label = "Outer corners"},
+		{field = "incorner", icon = "cornerb.png", label = "Inner corners"},
+		{field = "arc", icon = "arc.png", label = "Arches"},
+		{field = "inarc", icon = "arcin.png", label = "Inner arches"},
+		{field = "outarc", icon = "arcout.png", label = "Outer arches"},
+		{field = "fullpipe", icon = "fullpipe.png", label = "Full pipes"},
+		{field = "fullpipeborder", icon = "fullpipeborder.png", label = "Pipe borders"},
+		{field = "edge", icon = "edge.png", label = "Edges"}
+	), previous = "nodes", next = "nodes3"},
+	nodes3 = {items = cards(
+		{field = "edgecorner", icon = "edgecorner.png", label = "Edge corners"}
+	), previous = "nodes2"},
+	furnitures = {items = cards(
+		{field = "chair", icon = "chair.png", label = "Chair"},
+		{field = "sofas", icon = "sofas.png", label = "Armchair"},
+		{field = "table", icon = "table.png", label = "Table"},
+		{field = "signs", icon = "signs.png", label = "Signs"},
+		{field = "beds", icon = "beds.png", label = "Beds"},
+		{field = "flowers", icon = "flowers.png", label = "Flowers"},
+		{field = "flags", icon = "flag.png", label = "Flags"},
+		{field = "computers", icon = "computer.png", label = "Computers"},
+		{field = "desks", icon = "desk.png", label = "Desks"},
+		{field = "bench", icon = "bench.png", label = "Benches"},
+		{field = "armoire", icon = "armoire.png", label = "Cabinets"},
+		{field = "frigo", icon = "frigo.png", label = "Fridges"}
+	), next = "furnitures2"},
+	furnitures2 = {items = cards(
+		{field = "fbtrap", icon = "fbtrap.png", label = "Factory traps"},
+		{field = "fbstair", icon = "fbstair.png", label = "Factory stairs"},
+		{field = "fbladder", icon = "fbladder.png", label = "Factory ladders"},
+		{field = "cgherse", icon = "cgherse.png", label = "Castle portcullises"},
+		{field = "cgborder", icon = "cgborder.png", label = "Castle borders"},
+		{field = "cgdoor", icon = "cgdoor.png", label = "Castle doors"},
+		{field = "torch", icon = "torch.png", label = "Torches"},
+		{field = "shieldcross", icon = "invcross.png", label = "Cross shields"},
+		{field = "shieldslash", icon = "invslash.png", label = "Slashed shields"},
+		{field = "shieldchevron", icon = "invchevron.png", label = "Chevron shields"},
+		{field = "trampoline", icon = "trampo.png", label = "Trampolines"},
+		{field = "beacon", icon = "beaconon.png", label = "Beacons"}
+	), previous = "furnitures", next = "furnitures3"},
+	furnitures3 = {items = cards(
+		{field = "beaconoff", icon = "beaconoff.png", label = "Inactive beacons"}
+	), previous = "furnitures2"},
+	lettermenu = {items = cards(
+		{field = "lettera", icon = "bc_ui_lettermenu.png", symbol = "A", label = "A"},
+		{field = "letterb", icon = "bc_ui_lettermenu.png", symbol = "B", label = "B"},
+		{field = "letterc", icon = "bc_ui_lettermenu.png", symbol = "C", label = "C"},
+		{field = "letterd", icon = "bc_ui_lettermenu.png", symbol = "D", label = "D"},
+		{field = "lettere", icon = "bc_ui_lettermenu.png", symbol = "E", label = "E"},
+		{field = "letterf", icon = "bc_ui_lettermenu.png", symbol = "F", label = "F"},
+		{field = "letterg", icon = "bc_ui_lettermenu.png", symbol = "G", label = "G"},
+		{field = "letterh", icon = "bc_ui_lettermenu.png", symbol = "H", label = "H"},
+		{field = "letteri", icon = "bc_ui_lettermenu.png", symbol = "I", label = "I"},
+		{field = "letterj", icon = "bc_ui_lettermenu.png", symbol = "J", label = "J"},
+		{field = "letterk", icon = "bc_ui_lettermenu.png", symbol = "K", label = "K"},
+		{field = "letterl", icon = "bc_ui_lettermenu.png", symbol = "L", label = "L"}
+	), next = "lettermenu2"},
+	lettermenu2 = {items = cards(
+		{field = "letterm", icon = "bc_ui_lettermenu.png", symbol = "M", label = "M"},
+		{field = "lettern", icon = "bc_ui_lettermenu.png", symbol = "N", label = "N"},
+		{field = "lettero", icon = "bc_ui_lettermenu.png", symbol = "O", label = "O"},
+		{field = "letterp", icon = "bc_ui_lettermenu.png", symbol = "P", label = "P"},
+		{field = "letterq", icon = "bc_ui_lettermenu.png", symbol = "Q", label = "Q"},
+		{field = "letterr", icon = "bc_ui_lettermenu.png", symbol = "R", label = "R"},
+		{field = "letters", icon = "bc_ui_lettermenu.png", symbol = "S", label = "S"},
+		{field = "lettert", icon = "bc_ui_lettermenu.png", symbol = "T", label = "T"},
+		{field = "letteru", icon = "bc_ui_lettermenu.png", symbol = "U", label = "U"},
+		{field = "letterv", icon = "bc_ui_lettermenu.png", symbol = "V", label = "V"},
+		{field = "letterw", icon = "bc_ui_lettermenu.png", symbol = "W", label = "W"},
+		{field = "letterx", icon = "bc_ui_lettermenu.png", symbol = "X", label = "X"}
+	), previous = "lettermenu", next = "lettermenu3"},
+	lettermenu3 = {items = cards(
+		{field = "lettery", icon = "bc_ui_lettermenu.png", symbol = "Y", label = "Y"},
+		{field = "letterz", icon = "bc_ui_lettermenu.png", symbol = "Z", label = "Z"}
+	), previous = "lettermenu2"},
+	mathmenu = {items = cards(
+		{field = "math0", icon = "bc_ui_mathmenu.png", symbol = "0", label = "0"},
+		{field = "math1", icon = "bc_ui_mathmenu.png", symbol = "1", label = "1"},
+		{field = "math2", icon = "bc_ui_mathmenu.png", symbol = "2", label = "2"},
+		{field = "math3", icon = "bc_ui_mathmenu.png", symbol = "3", label = "3"},
+		{field = "math4", icon = "bc_ui_mathmenu.png", symbol = "4", label = "4"},
+		{field = "math5", icon = "bc_ui_mathmenu.png", symbol = "5", label = "5"},
+		{field = "math6", icon = "bc_ui_mathmenu.png", symbol = "6", label = "6"},
+		{field = "math7", icon = "bc_ui_mathmenu.png", symbol = "7", label = "7"},
+		{field = "math8", icon = "bc_ui_mathmenu.png", symbol = "8", label = "8"},
+		{field = "math9", icon = "bc_ui_mathmenu.png", symbol = "9", label = "9"},
+		{field = "mathegale", icon = "bc_ui_mathmenu.png", symbol = "=", label = "Equal"},
+		{field = "mathinferieure", icon = "bc_ui_mathmenu.png", symbol = "<", label = "Less than"}
+	), next = "mathmenu2"},
+	mathmenu2 = {items = cards(
+		{field = "mathsuperieure", icon = "bc_ui_mathmenu.png", symbol = ">", label = "Greater than"},
+		{field = "mathdiviser", icon = "bc_ui_mathmenu.png", symbol = "/", label = "Divide"},
+		{field = "mathplus", icon = "bc_ui_mathmenu.png", symbol = "+", label = "Plus"},
+		{field = "mathmoins", icon = "bc_ui_mathmenu.png", symbol = "-", label = "Minus"},
+		{field = "mathmultiplier", icon = "bc_ui_mathmenu.png", symbol = "x", label = "Multiply"},
+		{field = "mathvirgule", icon = "bc_ui_mathmenu.png", symbol = ",", label = "Comma"}
+	), previous = "mathmenu"},
+}
+
+local function draw_collection(formspec, page)
+	local collection = collection_pages[page]
+	if not collection then return formspec end
+
+	formspec = formspec
+		.. "box[0.12,0.65;7.76,6.7;#121B2B]"
+		.. "box[0.3,6.15;7.4,0.92;#1B2738]"
+
+	for index, card in ipairs(collection.items) do
+		local column = (index - 1) % 4
+		local row = math.floor((index - 1) / 4)
+		local x = 0.4 + column * 1.85
+		local y = 0.85 + row * 1.68
+		local field = minetest.formspec_escape(card.field)
+		local label = minetest.formspec_escape(S(card.label))
+		formspec = formspec
+			.. "box[" .. x .. "," .. y .. ";1.65,1.55;#26364C]"
+			.. "box[" .. x .. "," .. y .. ";0.07,1.55;"
+			.. bc_core.gui_accent_color .. "]"
+			.. "style[" .. field .. ";bgcolor=#31455F;border=false]"
+			.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.08)
+			.. ";0.95,0.95;" .. card.icon .. ";" .. field .. ";]"
+		if card.symbol then
+			local symbol = minetest.formspec_escape(card.symbol)
+				:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+			formspec = formspec
+				.. "hypertext[" .. (x + 0.35) .. "," .. (y + 0.08)
+				.. ";0.95,0.95;" .. field .. "_symbol;"
+				.. "<global color=\"#FFFFFF\" halign=\"center\" valign=\"middle\">"
+				.. "<center><big><big>" .. symbol
+				.. "</big></big></center></global>]"
+		end
+		formspec = formspec
+			.. "hypertext[" .. x .. "," .. (y + 1.08)
+			.. ";1.65,0.38;" .. field .. "_label;"
+			.. "<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
+			.. "<center>" .. label .. "</center></global>]"
+			.. "tooltip[" .. field .. ";" .. label .. "]"
+	end
+
+	formspec = formspec
+		.. "style[main;bgcolor=#31455F;border=false]"
+		.. "style[rotate;bgcolor=#31455F;border=false]"
+		.. "style[none;bgcolor=#31455F;border=false]"
+		.. "image_button[0.45,6.27;0.68,0.68;gauche.png;main;]"
+		.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
+		.. "image_button_exit[1.32,6.27;0.68,0.68;rotate.png;rotate;]"
+		.. "tooltip[rotate;" .. minetest.formspec_escape(S("Rotate")) .. "]"
+		.. "image_button_exit[2.19,6.27;0.68,0.68;nones.png;none;]"
+		.. "tooltip[none;" .. minetest.formspec_escape(S("None")) .. "]"
+
+	if collection.previous then
+		formspec = formspec
+			.. "image_button[5.6,6.27;0.68,0.68;gauche.png;"
+			.. collection.previous .. ";]"
+	end
+	if collection.next then
+		formspec = formspec
+			.. "image_button[6.75,6.27;0.68,0.68;droite.png;"
+			.. collection.next .. ";]"
+	end
+	return formspec
+end
 
 -- register_button
 inventory_plus.register_button = function(player, name, label)
@@ -86,6 +285,9 @@ inventory_plus.get_formspec = function(player, page)
 
 	local title = page ~= "main" and (page_titles[page] or "Blockcolor") or nil
 	local formspec = bc_core.gui_base(8, 7.5, title)
+	if collection_pages[page] then
+		return draw_collection(formspec, page)
+	end
 
 	-- nodes page
 	if page == "nodes" then
@@ -815,86 +1017,19 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return
 	end
 
-	-- craft
-	if fields.nodes then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "nodes"))
-
-		return
+	for _, page in ipairs({
+		"nodes", "nodes2", "nodes3",
+		"furnitures", "furnitures2", "furnitures3",
+		"vehicules", "trees", "animals",
+		"lettermenu", "lettermenu2", "lettermenu3",
+		"mathmenu", "mathmenu2",
+	}) do
+		if fields[page] then
+			inventory_plus.set_inventory_formspec(player,
+				inventory_plus.get_formspec(player, page))
+			return
+		end
 	end
-
-	if fields.lettermenu then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "lettermenu"))
-
-		return
-	end
-
-	if fields.lettermenu2 then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "lettermenu2"))
-
-		return
-	end
-
-	if fields.mathmenu then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "mathmenu"))
-
-		return
-	end
-
-if fields.nodes2 then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "nodes2"))
-
-		return
-	end
-
-	if fields.furnitures then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "furnitures"))
-
-		return
-	end
-
-if fields.furnitures2 then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "furnitures2"))
-
-		return
-	end
-
-if fields.vehicules then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "vehicules"))
-
-		return
-	end
-
-if fields.trees then
-
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "trees"))
-
-		return
-	end
-
-if fields.animals then
-
-inventory_plus.set_inventory_formspec(player,
-inventory_plus.get_formspec(player, "animals"))
-
-return
-end
 
 
 	-- creative

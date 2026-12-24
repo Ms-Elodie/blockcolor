@@ -18,23 +18,29 @@ return function(city)
 		local weather_label = city.weather == "rain" and S("Rain") or S("Sunny")
 		local form = bc_core.gui_base(6.5, 7.5, S("Village and weather"))
 			.. "box[0.25,0.65;6,6.65;" .. bc_core.gui_panel_color .. "]"
-		local function button(x, y, width, field, label, exits)
-			return ("%s[%f,%f;%f,0.68;%s;%s]"):format(
-				exits and "button_exit" or "button", x, y, width, field,
-				core.formspec_escape(S(label)))
+		local function card(x, y, field, icon, label)
+			local escaped_label = core.formspec_escape(S(label))
+			return ("box[%f,%f;2.65,2.1;#26364C]"
+				.. "box[%f,%f;0.07,2.1;%s]"
+				.. "image_button[%f,%f;1,1;%s;%s;]"
+				.. "label[%f,%f;%s]"
+				.. "tooltip[%s;%s]"):format(
+					x, y, x, y, bc_core.gui_accent_color,
+					x + 0.82, y + 0.12, icon, field,
+					x + 0.35, y + 1.48, escaped_label,
+					field, escaped_label)
 		end
+		local close_button = ("button_exit[0.5,6.25;5.5,0.68;close;%s]")
+			:format(core.formspec_escape(S("Close")))
 		core.show_formspec(name, "city:menu",
 			form
-			.. button(0.5, 1.15, 5.5, "roofs", "Show / hide roofs")
-			.. button(0.5, 2.0, 2.65, "low", "Low walls")
-			.. button(3.35, 2.0, 2.65, "high", "High walls")
-			.. button(0.5, 2.9, 2.65, "day", "Day")
-			.. button(3.35, 2.9, 2.65, "night", "Night")
-			.. button(0.5, 3.8, 2.65, "sunny", "Sunny")
-			.. button(3.35, 3.8, 2.65, "rain", "Rain")
-			.. "label[0.55,4.85;" .. core.formspec_escape(
+			.. card(0.5, 1.0, "day", "city_weather_day.png", "Day")
+			.. card(3.35, 1.0, "night", "city_weather_night.png", "Night")
+			.. card(0.5, 3.35, "sunny", "city_weather_sunny.png", "Sunny")
+			.. card(3.35, 3.35, "rain", "city_weather_rain.png", "Rain")
+			.. "label[0.55,5.75;" .. core.formspec_escape(
 				S("Current: @1 weather, @2", weather_label, time_label)) .. "]"
-			.. button(0.5, 6.2, 5.5, "close", "Close", true))
+			.. close_button)
 	end
 
 	function city.show_generation_screen(player_or_name)
@@ -189,34 +195,6 @@ return function(city)
 				if not city.set_weather or not city.set_weather(weather) then
 					core.chat_send_player(name, S("The weather could not be changed."))
 				end
-				refresh_menu = true
-			end
-			if fields.low or fields.high then
-				for _, site in ipairs(city.sites) do
-					for _, house in ipairs(site.houses) do
-						city.set_walls(house, fields.high ~= nil)
-					end
-					for _, house in ipairs(site.rural_homes or {}) do
-						city.set_walls(house, fields.high ~= nil)
-					end
-					for _, building in ipairs(site.public_buildings or {}) do
-						city.set_walls(building, fields.high ~= nil)
-					end
-				end
-				refresh_menu = true
-			end
-			if fields.roofs then
-				for _, site in ipairs(city.sites) do
-					site.roofs = not site.roofs
-					for _, house in ipairs(site.houses) do city.roof(house, site.roofs) end
-					for _, house in ipairs(site.rural_homes or {}) do
-						city.roof(house, site.roofs)
-					end
-					for _, building in ipairs(site.public_buildings or {}) do
-						city.roof(building, site.roofs)
-					end
-				end
-				city.save()
 				refresh_menu = true
 			end
 			if refresh_menu then
