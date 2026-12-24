@@ -2,7 +2,9 @@
 
 BlockColor is a creative sandbox game for the [Luanti](https://luanti.org/) voxel engine (formerly Minetest).
 
-![BlockColor's colorful cube icon](menu/icon.png)
+![BlockColor logo](menu/header.png)
+
+*Logo artwork credited to LMD, azekill_DIABLO, and MrChiantos; see [LICENSE.txt](LICENSE.txt).*
 
 ## Project purpose
 
