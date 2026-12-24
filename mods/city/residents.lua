@@ -299,7 +299,7 @@ return function(city)
 	core.register_entity("city:resident", {
 		initial_properties = {
 			visual = "mesh", mesh = "character.b3d", textures = {"character.png"},
-			visual_size = {x = 4, y = 4}, physical = false,
+			visual_size = {x = 3.8, y = 3.8}, physical = false,
 			collisionbox = {-0.3, -1, -0.3, 0.3, 1, 0.3},
 		},
 		on_activate = function(self, data)
@@ -318,8 +318,8 @@ return function(city)
 			end
 			self.name_, self.city_id, self.house, self.role, self.texture =
 				info.name, info.city_id, info.house, info.role, info.texture
-			self.half = self.role == 3 and 0.7 or 1
-			local size = self.role == 3 and 2.8 or 4
+			self.half = self.role == 3 and 0.665 or 0.95
+			local size = self.role == 3 and 2.66 or 3.8
 			self.object:set_properties({
 				textures = {self.texture},
 				visual_size = {x = size, y = size},
