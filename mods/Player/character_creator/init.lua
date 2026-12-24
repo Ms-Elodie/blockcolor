@@ -43,7 +43,7 @@ local get_texture
 local function show_formspec(player)
 	local indexes = skin_indexes[player]
 	local model_name = "character.b3d"
-	local textures = table.concat(get_texture(player), ",")
+	local textures = minetest.formspec_escape(table.concat(get_texture(player), ","))
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
 	local formspec = bc_core.gui_base(10.5, 7.5)
