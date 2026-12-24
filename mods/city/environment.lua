@@ -358,6 +358,9 @@ return function(city)
 		"comboblock:slab_white_onc_slab_white",
 		"comboblock:slab_blue_onc_slab_blue",
 		"stairs:stair_white",
+		"trees:big_green", "trees:normal_red", "trees:small_yellow",
+		"trees:big_blue", "trees:normal_pink", "trees:normal_black",
+		"trees:small_white",
 		"water:blue_water_source", "water:blue_water_flowing",
 		"water:red_water_source", "water:red_water_flowing",
 	}
