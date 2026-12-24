@@ -325,7 +325,9 @@ return function(city)
 				city.put(city.at(h, door[1], door[2], 4), "doors:hidden", p2)
 			end
 		end
-		place_furniture(h)
+		if not h.skip_furniture then
+			place_furniture(h)
+		end
 
 		for d = -3, -1 do
 			for x = 11, 13 do city.put(city.at(h, x, d, -1), "color:white") end

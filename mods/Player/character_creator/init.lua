@@ -47,43 +47,61 @@ local function show_formspec(player)
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
 	local formspec = bc_core.gui_base(10.5, 7.5)
-		.. "box[4.72,0.2;5.58,7.05;" .. bc_core.gui_panel_color .. "]"
-		.. "box[0.2,0.2;4.35,7.05;" .. bc_core.gui_panel_color .. "]"
-		.. "label[0.55,0.55;" .. minetest.formspec_escape(S("Character preview")) .. "]"
-		.. "model[0.45,0.9;3.85,5.75;character_preview;" .. model_name .. ";"
+		.. "box[0,0;10.5,7.5;#121B2B]"
+		.. "style_type[button;bgcolor=#31455F;textcolor=#F5F7FA;border=false]"
+		.. "box[0.2,0.16;10.1,0.68;#243449]"
+		.. "box[0.2,0.16;0.12,0.68;" .. bc_core.gui_accent_color .. "]"
+		.. "label[0.52,0.35;" .. minetest.formspec_escape(
+			S("BlockColor")) .. "]"
+		.. "box[0.2,1.02;4.15,6.15;#1B2738]"
+		.. "box[4.55,1.02;5.75,6.15;#1B2738]"
+		.. "label[0.55,1.24;" .. minetest.formspec_escape(S("Character preview")) .. "]"
+		.. "box[0.45,1.62;3.65,5.15;#111A28]"
+		.. "model[0.53,1.7;3.49,4.99;character_preview;" .. model_name .. ";"
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
-		.. "label[5.05,0.55;" .. minetest.formspec_escape(S("Customize your character")) .. "]"
-		.. "label[5.05,1.2;" .. minetest.formspec_escape(S("Skin tone")) .. "]"
-		.. "label[5.05,1.6;" .. minetest.formspec_escape(
-			S(skins_array.skin[indexes.skin])) .. "]"
-		.. "style[skin_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "style[skin_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,1.77;0.8,0.58;skin_back;<]"
-		.. "box[6.1,1.85;0.45,0.4;" .. skins.skin[skins_array.skin[indexes.skin]] .. "]"
-		.. "button[6.8,1.77;0.8,0.58;skin_next;>]"
-		.. "label[7.9,2.0;" .. minetest.formspec_escape(S("Skin color")) .. "]"
-		.. "label[5.05,2.6;" .. minetest.formspec_escape(S("Outfit")) .. "]"
-		.. "label[5.05,3.0;" .. minetest.formspec_escape(
-			S(skins_array.tshirt[indexes.tshirt])) .. "]"
-		.. "style[tshirt_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "style[tshirt_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,3.17;0.8,0.58;tshirt_back;<]"
-		.. "box[6.1,3.25;0.45,0.4;" .. skins.tshirt[skins_array.tshirt[indexes.tshirt]] .. "]"
-		.. "button[6.8,3.17;0.8,0.58;tshirt_next;>]"
-		.. "label[7.9,3.4;" .. minetest.formspec_escape(S("Outfit color")) .. "]"
-		.. "label[5.05,3.8;" .. minetest.formspec_escape(S("Pants")) .. "]"
-		.. "label[5.05,4.2;" .. minetest.formspec_escape(
-			S(skins_array.pants[indexes.pants])) .. "]"
-		.. "style[pants_back;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "style[pants_next;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button[5.05,4.37;0.8,0.58;pants_back;<]"
-		.. "box[6.1,4.45;0.45,0.4;" .. skins.pants[skins_array.pants[indexes.pants]] .. "]"
-		.. "button[6.8,4.37;0.8,0.58;pants_next;>]"
-		.. "label[7.9,4.6;" .. minetest.formspec_escape(S("Pants color")) .. "]"
-		.. "style[save;bgcolor=#2e7d32;textcolor=#ffffff;border=false]"
-		.. "style[cancel;bgcolor=#455a64;textcolor=#ffffff;border=false]"
-		.. "button_exit[6.15,6.88;1.8,0.48;cancel;" .. minetest.formspec_escape(S("Cancel")) .. "]"
-		.. "button_exit[8.15,6.88;1.8,0.48;save;" .. minetest.formspec_escape(S("Save")) .. "]"
+		.. "label[4.92,1.24;" .. minetest.formspec_escape(
+			S("Customize your character")) .. "]"
+		.. "style[skin_back;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[skin_next;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[tshirt_back;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[tshirt_next;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[pants_back;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[pants_next;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[cancel;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
+		.. "style[save;bgcolor=#2E7D32;textcolor=#FFFFFF;border=false]"
+
+	local function add_color_row(y, title, value, color, back_field, next_field)
+		formspec = formspec
+			.. "box[4.82," .. y .. ";5.2,1.15;#26364C]"
+			.. "box[4.82," .. (y + 0.1) .. ";0.08,0.95;" .. color .. "]"
+			.. "label[5.12," .. (y + 0.18) .. ";"
+			.. minetest.formspec_escape(S(title)) .. "]"
+			.. "label[5.12," .. (y + 0.58) .. ";"
+			.. minetest.formspec_escape(S(value)) .. "]"
+			.. "button[7.55," .. (y + 0.28) .. ";0.62,0.58;"
+			.. back_field .. ";<]"
+			.. "box[8.35," .. (y + 0.2) .. ";0.72,0.72;#DCE5F0]"
+			.. "box[8.4," .. (y + 0.25) .. ";0.62,0.62;" .. color .. "]"
+			.. "button[9.22," .. (y + 0.28) .. ";0.62,0.58;"
+			.. next_field .. ";>]"
+	end
+
+	add_color_row(1.75, "Skin tone",
+		skins_array.skin[indexes.skin],
+		skins.skin[skins_array.skin[indexes.skin]], "skin_back", "skin_next")
+	add_color_row(3.15, "Outfit",
+		skins_array.tshirt[indexes.tshirt],
+		skins.tshirt[skins_array.tshirt[indexes.tshirt]], "tshirt_back", "tshirt_next")
+	add_color_row(4.55, "Pants",
+		skins_array.pants[indexes.pants],
+		skins.pants[skins_array.pants[indexes.pants]], "pants_back", "pants_next")
+
+	formspec = formspec
+		.. "box[4.82,6.0;5.2,0.03;#42536B]"
+		.. "button_exit[5.6,6.38;1.75,0.46;cancel;"
+		.. minetest.formspec_escape(S("Cancel")) .. "]"
+		.. "button_exit[7.55,6.38;1.75,0.46;save;"
+		.. minetest.formspec_escape(S("Save")) .. "]"
 
 	minetest.show_formspec(player:get_player_name(), "character_creator", formspec)
 end

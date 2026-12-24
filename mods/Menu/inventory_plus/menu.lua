@@ -383,43 +383,54 @@ if page == "furnitures" then
 			return
 		end
 
-		 formspec = formspec
+		formspec = formspec
+			.. "box[0.12,0.65;7.76,6.7;#121B2B]"
+			.. "box[0.3,6.15;7.4,0.92;#1B2738]"
 
- .. "image_button_exit[0,0.5;1,1;cars.png;cars;]"
- .. "tooltip[cars;Car]"
+		local vehicles = {
+			{field = "cars", icon = "cars.png", label = "Car"},
+			{field = "surfboard", icon = "surfboard.png", label = "Surfboard"},
+			{field = "airboat", icon = "airboat_airboat_inv.png", label = "Airboat"},
+			{field = "spaceship", icon = "spaceship_spaceship_inv.png", label = "Spaceship"},
+			{field = "hovercraft", icon = "hovercraft_inv.png", label = "Hovercraft"},
+			{field = "hotairballoon", icon = "hotair_inv.png",
+				label = "Balloon", tooltip = "Hot Air Balloon"},
+			{field = "carts", icon = "cart.png", label = "Cart"},
+			{field = "rails", icon = "carts_rail_straight_pwr.png", label = "Rail"},
+		}
 
- .. "image_button_exit[1,0.5;1,1;surfboard.png;surfboard;]"
- .. "tooltip[surfboard;Surfboard]"
+		for index, vehicle in ipairs(vehicles) do
+			local column = (index - 1) % 4
+			local row = math.floor((index - 1) / 4)
+			local x = 0.4 + column * 1.85
+			local y = 1.0 + row * 2.05
+			local field = minetest.formspec_escape(vehicle.field)
+			local label = minetest.formspec_escape(S(vehicle.label))
 
-.. "image_button_exit[2,0.5;1,1;airboat_airboat_inv.png;airboat;]"
-.. "tooltip[airboat;AirBoat]"
+			formspec = formspec
+				.. "box[" .. x .. "," .. y .. ";1.65,1.75;#26364C]"
+				.. "box[" .. x .. "," .. y .. ";0.07,1.75;"
+				.. bc_core.gui_accent_color .. "]"
+				.. "style[" .. field .. ";bgcolor=#31455F;border=false]"
+				.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.12)
+				.. ";0.95,0.95;" .. vehicle.icon .. ";" .. field .. ";]"
+				.. "hypertext[" .. field .. "_label;" .. x .. "," .. (y + 1.25)
+				.. ";1.65,0.38;<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
+				.. "<center>" .. label .. "</center></global>]"
+				.. "tooltip[" .. field .. ";"
+				.. minetest.formspec_escape(S(vehicle.tooltip or vehicle.label)) .. "]"
+		end
 
-.. "image_button_exit[3,0.5;1,1;spaceship_spaceship_inv.png;spaceship;]"
-.. "tooltip[spaceship;SpaceShip]"
-
-.. "image_button_exit[4,0.5;1,1;hovercraft_inv.png;hovercraft;]"
-.. "tooltip[hovercraft;Hovercraft]"
-
-.. "image_button_exit[5,0.5;1,1;hotair_inv.png;hotairballoon;]"
-.. "tooltip[hotairballoon;HotairBallon]"
-
-.. "image_button_exit[6,0.5;1,1;cart.png;carts;]"
-.. "tooltip[carts;Cart]"
-
-.. "image_button_exit[7,0.5;1,1;carts_rail_straight_pwr.png;rails;]"
-.. "tooltip[rails;Rail]"
-
-.. "image_button[0,6.5;1,1;gauche.png;main;]"
-.. "tooltip[main;Back to Menu]"
-
-.. "image_button_exit[1,6.5;1,1;rotate.png;rotate;]"
-.. "tooltip[rotate;Rotate]"
-
-.. "image_button_exit[2,6.5;1,1;nones.png;none;]"
-.. "tooltip[none;None]"
-
-
-.. ""
+		formspec = formspec
+			.. "style[main;bgcolor=#31455F;border=false]"
+			.. "style[rotate;bgcolor=#31455F;border=false]"
+			.. "style[none;bgcolor=#31455F;border=false]"
+			.. "image_button[0.45,6.27;0.68,0.68;gauche.png;main;]"
+			.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
+			.. "image_button_exit[1.32,6.27;0.68,0.68;rotate.png;rotate;]"
+			.. "tooltip[rotate;" .. minetest.formspec_escape(S("Rotate")) .. "]"
+			.. "image_button_exit[2.19,6.27;0.68,0.68;nones.png;none;]"
+			.. "tooltip[none;" .. minetest.formspec_escape(S("None")) .. "]"
 
 	end
 
@@ -736,7 +747,9 @@ if page == "trees" then
 				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
 				.. "image_button[" .. (x + 0.8) .. "," .. (y + 0.06)
 				.. ";0.8,0.8;" .. card.icon .. ";" .. field .. ";]"
-				.. "label[" .. (x + 0.15) .. "," .. (y + 0.95) .. ";" .. label .. "]"
+				.. "hypertext[" .. field .. "_label;" .. x .. "," .. (y + 0.93)
+				.. ";2.4,0.4;<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
+				.. "<center>" .. label .. "</center></global>]"
 				.. "tooltip[" .. field .. ";" .. label .. "]"
 		end
 

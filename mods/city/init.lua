@@ -63,6 +63,15 @@ if type(saved) == "table" then
 end
 city.island_world = type(saved) ~= "table" or saved.island_world == true
 bc_core.island_worldgen_enabled = city.island_world
+if city.island_world then
+	city.player_lot = {x = 128, z = 148, width = 28, depth = 28}
+	city.neighborhood_offsets = {
+		{x = 0, z = 90},
+		{x = 60, z = 90},
+		{x = 0, z = 131},
+		{x = 60, z = 131},
+	}
+end
 local saved_bonds = core.deserialize(storage:get_string("bonds"))
 if type(saved_bonds) == "table" then
 	for key, value in pairs(saved_bonds) do

@@ -239,7 +239,126 @@ return function(city)
 		end
 	end
 
+	local function pave_city_grid_x(o, first_x, last_x, first_z, width)
+		local middle = math.floor((width - 1) / 2)
+		for x = first_x, last_x do
+			for lane = 0, width - 1 do
+				local edge = lane == 0 or lane == width - 1
+				local marking = lane == middle and x % 8 < 3
+				city.put(V(o.x + x, o.y - 1, o.z + first_z + lane),
+					(edge or marking) and "color:white" or "color:black")
+				city.put(V(o.x + x, o.y, o.z + first_z + lane), "air")
+				city.put(V(o.x + x, o.y + 1, o.z + first_z + lane), "air")
+			end
+		end
+	end
+
+	local function pave_city_grid_z(o, first_x, first_z, last_z, width)
+		local middle = math.floor((width - 1) / 2)
+		for z = first_z, last_z do
+			for lane = 0, width - 1 do
+				local edge = lane == 0 or lane == width - 1
+				local marking = lane == middle and z % 8 < 3
+				city.put(V(o.x + first_x + lane, o.y - 1, o.z + z),
+					(edge or marking) and "color:white" or "color:black")
+				city.put(V(o.x + first_x + lane, o.y, o.z + z), "air")
+				city.put(V(o.x + first_x + lane, o.y + 1, o.z + z), "air")
+			end
+		end
+	end
+
+	local function decorate_player_lot(o)
+		local lot = city.player_lot
+		local left, right = lot.x, lot.x + lot.width - 1
+		local front, back = lot.z, lot.z + lot.depth - 1
+		for x = left, right do
+			if x < left + 11 or x > left + 16 then
+				city.put(V(o.x + x, o.y - 1, o.z + front), "color:white")
+			end
+			city.put(V(o.x + x, o.y - 1, o.z + back), "color:white")
+		end
+		for z = front + 1, back - 1 do
+			city.put(V(o.x + left, o.y - 1, o.z + z), "color:white")
+			city.put(V(o.x + right, o.y - 1, o.z + z), "color:white")
+		end
+		for x = left + 11, left + 16 do
+			for z = front - 4, front - 1 do
+				local shoulder = z == front - 4 or z == front - 1
+				city.put(V(o.x + x, o.y - 1, o.z + z),
+					shoulder and "color:white" or "color:black")
+			end
+		end
+		local label = "YOUR HOME"
+		local label_x = left + math.floor((lot.width - #label) / 2)
+		city.put_letters(V(o.x + label_x, o.y - 1, o.z + front + 5),
+			label, "white")
+	end
+
+	local function decorate_island_services(o)
+		pave_city_grid_x(o, 0, city.plot_width - 1, 85, 7)
+		pave_city_grid_z(o, 120, 0, city.plot_depth - 1, 6)
+		for _, x in ipairs({27, 57, 87}) do
+			pave_city_grid_z(o, x, 87, city.plot_depth - 1, 5)
+		end
+		for _, z in ipairs({111, 152}) do
+			pave_city_grid_x(o, 0, 125, z, 7)
+		end
+		for _, z in ipairs({18, 42, 66, 104, 122, 136}) do
+			pave_city_grid_x(o, 120, 151, z, 7)
+		end
+		pave_city_grid_x(o, 78, 118, 71, 7)
+		pave_city_grid_x(o, 112, 119, 52, 5)
+		pave_city_grid_x(o, 112, 119, 66, 5)
+		pave_city_grid_x(o, 126, 138, 142, 6)
+		pave_city_grid_z(o, 139, 142, 148, 6)
+
+		for z = 86, 90, 2 do
+			for x = 120, 125 do
+				city.put(V(o.x + x, o.y - 1, o.z + z), "color:white")
+			end
+		end
+
+		for x = 152, 179 do
+			for z = 10, 73 do
+				city.put(V(o.x + x, o.y - 1, o.z + z), "color:green")
+			end
+		end
+		for x = 164, 168 do
+			for z = 74, 84 do
+				city.put(V(o.x + x, o.y - 1, o.z + z), "color:white")
+			end
+		end
+		pave_city_grid_z(o, 164, 10, 73, 5)
+		pave_city_grid_x(o, 152, 179, 39, 5)
+		for x = 170, 176 do
+			for z = 23, 30 do
+				local edge = x == 170 or x == 176 or z == 23 or z == 30
+				local water = core.registered_nodes["water:blue_water_source"]
+				city.put(V(o.x + x, o.y - 1, o.z + z),
+					edge and "color:white" or water and "water:blue_water_source"
+						or "color:blue")
+			end
+		end
+		local tree = core.registered_nodes["trees:normal_green"]
+				and "trees:normal_green" or "flowers:yellow"
+		for _, pos in ipairs({{155, 15}, {176, 15}, {155, 68}, {176, 68}}) do
+			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), tree)
+		end
+		for _, pos in ipairs({{160, 33}, {172, 33}, {160, 55}, {172, 55}}) do
+			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), "hdb:benchorange")
+		end
+		for _, pos in ipairs({{154, 22}, {177, 22}, {154, 61}, {177, 61}}) do
+			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), "light:yellow")
+		end
+	end
+
 	local function decorate_services(o)
+		if city.island_world then
+			decorate_island_services(o)
+			decorate_player_lot(o)
+			return
+		end
+
 		for z = 0, 103 do
 			for x = 120, 125 do
 				local shoulder = x == 120 or x == 125
@@ -294,34 +413,16 @@ return function(city)
 			city.put(V(o.x + x, o.y, o.z + 173), "flowers:yellow")
 		end
 
-		local lot = city.player_lot
-		local left, right = lot.x, lot.x + lot.width - 1
-		local front, back = lot.z, lot.z + lot.depth - 1
-		for x = left, right do
-			if x < left + 11 or x > left + 16 then
-				city.put(V(o.x + x, o.y - 1, o.z + front), "color:white")
-			end
-			city.put(V(o.x + x, o.y - 1, o.z + back), "color:white")
-		end
-		for z = front + 1, back - 1 do
-			city.put(V(o.x + left, o.y - 1, o.z + z), "color:white")
-			city.put(V(o.x + right, o.y - 1, o.z + z), "color:white")
-		end
-		for x = left + 11, left + 16 do
-			for z = front - 4, front - 1 do
-				local shoulder = z == front - 4 or z == front - 1
-				city.put(V(o.x + x, o.y - 1, o.z + z),
-					shoulder and "color:white" or "color:black")
-			end
-		end
-		local label = "YOUR HOME"
-		local label_x = left + math.floor((lot.width - #label) / 2)
-		city.put_letters(V(o.x + label_x, o.y - 1, o.z + front + 5),
-			label, "white")
+		decorate_player_lot(o)
 	end
 
 	function city.build_environment(o)
 		shape_terrain(o)
+		if city.island_world then
+			decorate_island_services(o)
+			decorate_player_lot(o)
+			return
+		end
 		for _, offset in ipairs(city.neighborhood_offsets) do
 			decorate_neighborhood(V(o.x + offset.x, o.y, o.z + offset.z))
 		end
@@ -435,5 +536,205 @@ return function(city)
 
 	function city.get_ground_level(x, z, start, width, depth)
 		return ground_level(x, z, start, width, depth)
+	end
+
+	local rural_routes = {
+		{
+			{x = 34, z = 88}, {x = 22, z = 120}, {x = 8, z = 154},
+			{x = 0, z = 173},
+		},
+		{
+			{x = -90, z = 0}, {x = -104, z = 24}, {x = -130, z = 62},
+			{x = -150, z = 100}, {x = -175, z = 130},
+		},
+		{
+			{x = 34, z = 88}, {x = 70, z = 103}, {x = 108, z = 125},
+			{x = 140, z = 150}, {x = 150, z = 163},
+		},
+		{
+			{x = 90, z = 0}, {x = 145, z = 0}, {x = 210, z = 0},
+			{x = 268, z = 0},
+		},
+		{
+			{x = -90, z = 0}, {x = -120, z = -45}, {x = -175, z = -55},
+			{x = -225, z = -35}, {x = -268, z = 0},
+		},
+		{
+			{x = 34, z = -88}, {x = 34, z = -135}, {x = 34, z = -200},
+			{x = 34, z = -268},
+		},
+		{
+			{x = 34, z = 88}, {x = 34, z = 135}, {x = 34, z = 200},
+			{x = 34, z = 268},
+		},
+	}
+	local groves = {
+		{x = -125, z = 140},
+		{x = -135, z = -45},
+		{x = 210, z = 30},
+	}
+	local grove_offsets = {
+		{-18, -7}, {-12, -15}, {-4, -19}, {5, -16}, {14, -12},
+		{19, -4}, {12, 4}, {4, 9}, {-5, 14}, {-14, 10},
+		{-21, 2}, {-8, -3}, {5, -6}, {13, 14},
+	}
+	local tree_species = {
+		"trees:big_green", "trees:normal_red", "trees:small_yellow",
+		"trees:big_blue", "trees:normal_pink", "trees:normal_black",
+		"trees:small_white",
+	}
+	local ponds = {
+		{x = 55, z = 145, radius_x = 8, radius_z = 6},
+		{x = -200, z = 60, radius_x = 7, radius_z = 5},
+		{x = 175, z = 70, radius_x = 7, radius_z = 5},
+	}
+
+	local function round(value)
+		return math.floor(value + 0.5)
+	end
+
+	local function rural_put(x, y, z, node)
+		local pos = V(x, y, z)
+		if core.is_protected and core.is_protected(pos, "") then return end
+		city.put(pos, node)
+	end
+
+	local function build_rural_road(site, points)
+		local center_x = site.origin.x + math.floor(city.plot_width / 2)
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+		local route_step = 0
+		for segment = 1, #points - 1 do
+			local first, last = points[segment], points[segment + 1]
+			local dx, dz = last.x - first.x, last.z - first.z
+			local length = math.sqrt(dx * dx + dz * dz)
+			local steps = math.max(math.abs(dx), math.abs(dz))
+			if steps > 0 then
+				local side_x, side_z = -dz / length, dx / length
+				local first_step = segment == 1 and 0 or 1
+				for step = first_step, steps do
+					local x = center_x + round(first.x + dx * step / steps)
+					local z = center_z + round(first.z + dz * step / steps)
+					local surface = city.get_ground_level(x, z, site.origin.y, 0, 0)
+					route_step = route_step + 1
+					for lane = -3, 3 do
+						local road_x = x + round(side_x * lane)
+						local road_z = z + round(side_z * lane)
+						local edge = math.abs(lane) == 3
+						local marking = lane == 0 and route_step % 10 < 4
+						rural_put(road_x, surface - 1, road_z,
+							(edge or marking) and "color:white" or "color:black")
+						for height = 0, 5 do
+							rural_put(road_x, surface + height, road_z, "air")
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local function build_rural_pond(site, pond, water_node, beach_node)
+		local center_x = site.origin.x + math.floor(city.plot_width / 2) + pond.x
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2) + pond.z
+		local surface = city.get_ground_level(center_x, center_z, site.origin.y, 0, 0)
+		local water_level = tonumber(core.get_mapgen_setting("water_level")) or 1
+		local water_y = math.max(water_level + 1, surface - 3)
+
+		for dx = -pond.radius_x, pond.radius_x do
+			for dz = -pond.radius_z, pond.radius_z do
+				local distance = (dx / pond.radius_x) ^ 2
+					+ (dz / pond.radius_z) ^ 2
+				if distance <= 1 then
+					local x, z = center_x + dx, center_z + dz
+					local ground = city.get_ground_level(x, z, site.origin.y, 0, 0)
+					local top = ground - 1
+					if distance <= 0.62 then
+						local bottom = math.min(top, water_y) - 2
+						rural_put(x, bottom, z, "color:black")
+						for y = bottom + 1, water_y do
+							rural_put(x, y, z, water_node)
+						end
+						for y = water_y + 1, math.max(water_y + 4, top + 5) do
+							rural_put(x, y, z, "air")
+						end
+					else
+						rural_put(x, top, z, beach_node)
+						for y = top + 1, top + 5 do
+							rural_put(x, y, z, "air")
+						end
+					end
+				end
+			end
+		end
+
+		local bench = core.registered_nodes["hdb:benchorange"] and "hdb:benchorange"
+		if bench then
+			local bench_x = center_x + pond.radius_x + 2
+			local bench_z = center_z
+			local bench_y = city.get_ground_level(bench_x, bench_z, site.origin.y, 0, 0)
+			rural_put(bench_x, bench_y, bench_z, bench)
+		end
+	end
+
+	local function build_western_mountain(site)
+		local center_x = site.origin.x + math.floor(city.plot_width / 2) - 190
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+		local radius = 38
+		for dx = -radius, radius do
+			for dz = -radius, radius do
+				local distance = math.sqrt(dx * dx + dz * dz)
+				if distance <= radius then
+					local slope = 1 - distance / radius
+					local roughness = math.sin((dx * 11 + dz * 7) * 0.13) * 2
+						+ math.cos((dx * 5 - dz * 13) * 0.09) * 1.5
+					local height = math.max(0, math.floor(28 * slope
+						+ roughness * slope))
+					if height > 0 then
+						local x, z = center_x + dx, center_z + dz
+						local base = city.get_ground_level(x, z,
+							site.origin.y, 0, 0) - 1
+						for y = 0, height do
+							local snow = height >= 22 and y >= height - 2
+							rural_put(x, base + y, z,
+								snow and "color:white" or "color:black")
+						end
+					end
+				end
+			end
+		end
+	end
+
+	function city.build_rural_landscape(site)
+		local water_node = core.registered_nodes["water:blue_water_source"]
+				and "water:blue_water_source" or nil
+		if not water_node then return false end
+		local beach_node = core.registered_nodes["comboblock:slab_yellow_onc_slab_yellow"]
+				and "comboblock:slab_yellow_onc_slab_yellow" or "color:yellow"
+
+		for _, route in ipairs(rural_routes) do
+			build_rural_road(site, route)
+		end
+		build_western_mountain(site)
+
+		local center_x = site.origin.x + math.floor(city.plot_width / 2)
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+		for grove_index, grove in ipairs(groves) do
+			for tree_index, offset in ipairs(grove_offsets) do
+				local x = center_x + grove.x + offset[1]
+				local z = center_z + grove.z + offset[2]
+				local surface = city.get_ground_level(x, z, site.origin.y, 0, 0)
+				local species = tree_species[(tree_index + grove_index - 2)
+					% #tree_species + 1]
+				if not core.registered_nodes[species] then
+					species = core.registered_nodes["trees:normal_green"]
+							and "trees:normal_green" or "flowers:yellow"
+				end
+				rural_put(x, surface, z, species)
+			end
+		end
+
+		for _, pond in ipairs(ponds) do
+			build_rural_pond(site, pond, water_node, beach_node)
+		end
+		return true
 	end
 end

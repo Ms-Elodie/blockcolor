@@ -352,12 +352,17 @@ else
 	register_decorations()
 end
 
-local island_radius = 300
-local shore_width = 64
 local water_level = tonumber(minetest.get_mapgen_setting("water_level")) or 1
 local sea_floor = water_level - 12
 local air = minetest.CONTENT_AIR
 local island_nodes
+local islands = {
+	{x = 0, z = 0, radius = 300, shore = 64, peak = 18, drop = 12, main = true},
+	{x = 340, z = 0, radius = 30, shore = 12, peak = 12, drop = 8},
+	{x = -340, z = 0, radius = 30, shore = 12, peak = 12, drop = 8},
+	{x = 34, z = -340, radius = 30, shore = 12, peak = 12, drop = 8},
+	{x = 34, z = 340, radius = 30, shore = 12, peak = 12, drop = 8},
+}
 
 bc_core.island_worldgen_enabled = true
 minetest.register_on_mods_loaded(function()
@@ -366,6 +371,8 @@ minetest.register_on_mods_loaded(function()
 		grass = minetest.get_content_id("color:green"),
 		rock = minetest.get_content_id("color:black"),
 		water = minetest.get_content_id("water:blue_water_source"),
+		road = minetest.get_content_id("color:black"),
+		road_edge = minetest.get_content_id("color:white"),
 	}
 end)
 
@@ -375,10 +382,22 @@ minetest.register_on_generated(function(minp, maxp)
 		return
 	end
 
-	local inner_radius = island_radius - shore_width
-	local farthest_x = math.max(math.abs(minp.x), math.abs(maxp.x))
-	local farthest_z = math.max(math.abs(minp.z), math.abs(maxp.z))
-	if math.sqrt(farthest_x * farthest_x + farthest_z * farthest_z) < inner_radius then
+	local relevant = false
+	for _, island in ipairs(islands) do
+		local nearest_x = math.max(island.x - maxp.x, minp.x - island.x, 0)
+		local nearest_z = math.max(island.z - maxp.z, minp.z - island.z, 0)
+		local farthest_x = math.max(math.abs(minp.x - island.x),
+			math.abs(maxp.x - island.x))
+		local farthest_z = math.max(math.abs(minp.z - island.z),
+			math.abs(maxp.z - island.z))
+		if math.sqrt(nearest_x * nearest_x + nearest_z * nearest_z) < island.radius
+				and (not island.main or math.sqrt(farthest_x * farthest_x
+					+ farthest_z * farthest_z) >= island.radius - island.shore) then
+			relevant = true
+			break
+		end
+	end
+	if not relevant then
 		return
 	end
 
@@ -389,24 +408,43 @@ minetest.register_on_generated(function(minp, maxp)
 	local changed = false
 	for x = math.max(minp.x, emin.x), math.min(maxp.x, emax.x) do
 		for z = math.max(minp.z, emin.z), math.min(maxp.z, emax.z) do
-			local radius = math.sqrt(x * x + z * z)
-			if radius >= inner_radius then
-				local top = sea_floor
-				if radius < island_radius then
-					local progress = (radius - inner_radius) / shore_width
+			local top, grassy = nil, false
+			for _, island in ipairs(islands) do
+				local dx, dz = x - island.x, z - island.z
+				local radius = math.sqrt(dx * dx + dz * dz)
+				local inner_radius = island.radius - island.shore
+				if island.main and radius >= inner_radius then
+					top = sea_floor
+				elseif not island.main and radius < island.radius then
+					local progress = math.max(0, (radius - inner_radius) / island.shore)
 					progress = progress * progress * (3 - 2 * progress)
 					local noise = 2 * math.sin(x * 0.02) + 2 * math.cos(z * 0.02)
-					top = math.floor(water_level + 18 * (1 - progress)
+					local candidate = math.floor(water_level
+						+ island.peak * (1 - progress)
+						- island.drop * progress + noise * (1 - progress))
+					if not top or candidate > top then
+						top = candidate
+						grassy = candidate > water_level + 4
+					end
+				elseif island.main and radius < island.radius then
+					local progress = (radius - inner_radius) / island.shore
+					progress = progress * progress * (3 - 2 * progress)
+					local noise = 2 * math.sin(x * 0.02) + 2 * math.cos(z * 0.02)
+					local candidate = math.floor(water_level + 18 * (1 - progress)
 						- 12 * progress + noise * (1 - progress))
+					if not top or candidate > top then
+						top = candidate
+						grassy = candidate > water_level + 4
+					end
 				end
-
+			end
+			if top then
 				for y = minp.y, maxp.y do
 					local index = area:index(x, y, z)
 					local content
 					if y <= top then
 						if y >= top - 2 then
-							content = radius < island_radius and top > water_level + 4
-								and island_nodes.grass or island_nodes.beach
+							content = grassy and island_nodes.grass or island_nodes.beach
 						elseif y >= sea_floor - 8 then
 							content = island_nodes.rock
 						end
@@ -416,6 +454,38 @@ minetest.register_on_generated(function(minp, maxp)
 						content = air
 					end
 
+					if content and data[index] ~= content then
+						data[index] = content
+						changed = true
+					end
+				end
+			end
+		end
+	end
+
+	for x = math.max(minp.x, emin.x), math.min(maxp.x, emax.x) do
+		for z = math.max(minp.z, emin.z), math.min(maxp.z, emax.z) do
+			local bridge_offset, bridge_axis
+			if math.abs(z) <= 3 and math.abs(x) >= 268 and math.abs(x) <= 316 then
+				bridge_offset, bridge_axis = math.abs(z), "x"
+			elseif math.abs(x - 34) <= 3
+					and math.abs(z) >= 268 and math.abs(z) <= 316 then
+				bridge_offset, bridge_axis = math.abs(x - 34), "z"
+			end
+			if bridge_offset then
+				for y = math.max(minp.y, water_level - 12),
+						math.min(maxp.y, water_level + 3) do
+					local index = area:index(x, y, z)
+					local content
+					if y == water_level + 2 then
+						content = bridge_offset == 3 and island_nodes.road_edge
+							or island_nodes.road
+					elseif y == water_level + 3 and bridge_offset == 3 then
+						content = island_nodes.road_edge
+					elseif bridge_offset == 3 and y <= water_level + 1
+							and math.abs((bridge_axis == "x" and x or z) % 8) <= 1 then
+						content = island_nodes.rock
+					end
 					if content and data[index] ~= content then
 						data[index] = content
 						changed = true
