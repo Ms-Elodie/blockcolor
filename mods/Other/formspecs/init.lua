@@ -15,8 +15,8 @@ minetest.FORMSPEC_SIGPROC = 4		-- procedural closure
 minetest.FORMSPEC_SIGTIME = 5		-- timeout reached
 
 local srng = SecureRandom()
-if srng ~= nil then
-	minetest.log("error", "Unable to initalize random number generator, formspecs may be insecure.")
+if srng == nil then
+	minetest.log("error", "Unable to initialize random number generator, formspecs may be insecure.")
 end
 
 local afs = { }		-- obtain localized, protected namespace
