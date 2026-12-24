@@ -190,24 +190,19 @@ local function draw_collection(formspec, page)
 			.. "box[" .. x .. "," .. y .. ";1.65,1.55;#26364C]"
 			.. "box[" .. x .. "," .. y .. ";0.07,1.55;"
 			.. bc_core.gui_accent_color .. "]"
-			.. "style[" .. field .. ";bgcolor=#31455F;border=false]"
+			.. "style[" .. field
+			.. ";bgcolor=#00000000;border=false;textcolor=#F5F7FA]"
 			.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.08)
 			.. ";0.95,0.95;" .. card.icon .. ";" .. field .. ";]"
 		if card.symbol then
 			local symbol = minetest.formspec_escape(card.symbol)
-				:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
 			formspec = formspec
-				.. "hypertext[" .. (x + 0.35) .. "," .. (y + 0.08)
-				.. ";0.95,0.95;" .. field .. "_symbol;"
-				.. "<global color=\"#FFFFFF\" halign=\"center\" valign=\"middle\">"
-				.. "<center><big><big>" .. symbol
-				.. "</big></big></center></global>]"
+				.. "button[" .. (x + 0.35) .. "," .. (y + 0.08)
+				.. ";0.95,0.95;" .. field .. ";" .. symbol .. "]"
 		end
 		formspec = formspec
-			.. "hypertext[" .. x .. "," .. (y + 1.08)
-			.. ";1.65,0.38;" .. field .. "_label;"
-			.. "<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
-			.. "<center>" .. label .. "</center></global>]"
+			.. "button[" .. x .. "," .. (y + 1.08)
+			.. ";1.65,0.38;" .. field .. ";" .. label .. "]"
 			.. "tooltip[" .. field .. ";" .. label .. "]"
 	end
 
@@ -613,13 +608,12 @@ if page == "furnitures" then
 				.. "box[" .. x .. "," .. y .. ";1.65,1.75;#26364C]"
 				.. "box[" .. x .. "," .. y .. ";0.07,1.75;"
 				.. bc_core.gui_accent_color .. "]"
-				.. "style[" .. field .. ";bgcolor=#31455F;border=false]"
+				.. "style[" .. field
+				.. ";bgcolor=#00000000;border=false;textcolor=#F5F7FA]"
 				.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.12)
 				.. ";0.95,0.95;" .. vehicle.icon .. ";" .. field .. ";]"
-				.. "hypertext[" .. x .. "," .. (y + 1.25)
-				.. ";1.65,0.38;" .. field .. "_label;"
-				.. "<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
-				.. "<center>" .. label .. "</center></global>]"
+				.. "button_exit[" .. x .. "," .. (y + 1.25)
+				.. ";1.65,0.38;" .. field .. ";" .. label .. "]"
 				.. "tooltip[" .. field .. ";"
 				.. minetest.formspec_escape(S(vehicle.tooltip or vehicle.label)) .. "]"
 		end
@@ -950,10 +944,8 @@ if page == "trees" then
 				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
 				.. "image_button[" .. (x + 0.8) .. "," .. (y + 0.06)
 				.. ";0.8,0.8;" .. card.icon .. ";" .. field .. ";]"
-				.. "hypertext[" .. x .. "," .. (y + 0.93)
-				.. ";2.4,0.4;" .. field .. "_label;"
-				.. "<global color=\"#F5F7FA\" halign=\"center\" valign=\"middle\">"
-				.. "<center>" .. label .. "</center></global>]"
+				.. "button[" .. x .. "," .. (y + 0.93)
+				.. ";2.4,0.4;" .. field .. ";" .. label .. "]"
 				.. "tooltip[" .. field .. ";" .. label .. "]"
 		end
 
