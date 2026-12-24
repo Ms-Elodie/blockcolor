@@ -8,8 +8,8 @@ if minetest.get_modpath("skinsdb") and minetest.global_exists("skins") then
 end
 
 local skin_default = {
-	height = 0.48,
-	width  = 0.48,
+	height = 1,
+	width  = 1,
 	skin   = "light",
 	tshirt = "blue",
 	pants  = "blue",
@@ -101,6 +101,15 @@ end
 
 local function load_skin(player)
 	skin_indexes[player] = {}
+	if player:get_attribute("character_creator:size_version") ~= "1" then
+		for _, name in ipairs({"width", "height"}) do
+			local key = "character_creator:" .. name
+			if tonumber(player:get_attribute(key)) == 0.48 then
+				player:set_attribute(key, 1)
+			end
+		end
+		player:set_attribute("character_creator:size_version", "1")
+	end
 	player:set_attribute("character_creator:gender", "Original")
 	player:set_attribute("character_creator:width", get_size(player, "width"))
 	player:set_attribute("character_creator:height", get_size(player, "height"))
