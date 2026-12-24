@@ -347,14 +347,19 @@ return function(city)
 		decorate_services(o)
 	end
 
-	local natural_groups = {
-		"soil", "stone", "sand", "tree", "leaves", "flora", "water",
-		"liquid", "falling_node", "attached_node", "sapling", "flower",
-	}
 	local mapgen_terrain_nodes = {
-		"color:black", "color:blue", "color:red", "color:white", "color:yellow",
+		"color:black", "color:blue", "color:green", "color:orange",
+		"color:red", "color:white", "color:yellow",
+		"comboblock:slab_orange_onc_slab_orange",
 		"comboblock:slab_green_onc_slab_orange",
+		"comboblock:slab_yellow_onc_slab_yellow",
+		"comboblock:slab_black_onc_slab_black",
 		"comboblock:slab_white_onc_slab_orange",
+		"comboblock:slab_white_onc_slab_white",
+		"comboblock:slab_blue_onc_slab_blue",
+		"stairs:stair_white",
+		"water:blue_water_source", "water:blue_water_flowing",
+		"water:red_water_source", "water:red_water_flowing",
 	}
 	local function natural_content_ids()
 		local ids = {[core.get_content_id("air")] = true}
@@ -363,19 +368,6 @@ return function(city)
 		end
 		for _, name in ipairs(mapgen_terrain_nodes) do
 			if core.registered_nodes[name] then
-				ids[core.get_content_id(name)] = true
-			end
-		end
-		for name, def in pairs(core.registered_nodes) do
-			local groups = def.groups or {}
-			local natural = name == "color:green" or name == "color:orange"
-			for _, group in ipairs(natural_groups) do
-				if (groups[group] or 0) > 0 then
-					natural = true
-					break
-				end
-			end
-			if natural then
 				ids[core.get_content_id(name)] = true
 			end
 		end
