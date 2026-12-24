@@ -142,7 +142,7 @@ return function(city)
 		local name = player:get_player_name()
 		core.after(3, function()
 			local current = core.get_player_by_name(name)
-			if current and #city.sites == 0 then city.create(name, current:get_pos()) end
+			if current and #city.sites == 0 then city.request_build_confirmation(name) end
 		end)
 	end)
 
