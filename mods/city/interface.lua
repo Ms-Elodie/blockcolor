@@ -40,9 +40,10 @@ return function(city)
 			"formspec_version[4]size[8,4]"
 			.. "label[0.5,0.5;" .. title .. "]"
 			.. "label[0.5,1.4;Creation reshapes terrain and replaces blocks in its footprint.]"
-			.. "label[0.5,1.9;Choose an open area before confirming.]"
-			.. "button_exit[1,2.8;2.5,0.8;build;Create village]"
-			.. "button_exit[4.5,2.8;2.5,0.8;cancel;Not now]")
+			.. "label[0.5,1.9;Near a village, this adds a connected neighborhood there.]"
+			.. "label[0.5,2.4;Choose open space; nearby player builds are replaced.]"
+			.. "button_exit[1,3;2.5,0.8;build;Create village]"
+			.. "button_exit[4.5,3;2.5,0.8;cancel;Not now]")
 		return true
 	end
 
@@ -102,15 +103,9 @@ return function(city)
 			if param == "cars" and core.registered_entities["city:car"] then
 				local site = city.sites[#city.sites]
 				if not site then return false, "Build a city first." end
-				local first = core.add_entity(V(site.origin.x + 4, site.origin.y + 0.25, site.origin.z + 22),
-					"city:car", core.serialize({city_id = site.id, color = "red", step = 2}))
-				local second = core.add_entity(V(site.origin.x + 50, site.origin.y + 0.25, site.origin.z + 26),
-					"city:car", core.serialize({city_id = site.id, color = "blue", step = 4}))
-				if not first or not second then
-					if first then first:remove() end
-					if second then second:remove() end
-					return false, "Could not add cars in this area."
-				end
+				site.blocks = site.blocks or {site.origin}
+				local block_index = #site.blocks
+				city.spawn_cars(site, block_index)
 				return true, "Cars added to the latest city."
 			end
 			return false, "Use: /city, /city build yes, /city cars"

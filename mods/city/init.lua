@@ -28,11 +28,15 @@ if type(saved) == "table" then
 		for _, site in ipairs(saved.sites) do
 			if valid_site(site) then
 				site.id = tonumber(site.id) or (#city.sites + 1)
+				site.blocks = type(site.blocks) == "table" and site.blocks or {site.origin}
+				site.traffic = type(site.traffic) == "table" and site.traffic or {}
 				city.sites[#city.sites + 1] = site
 			end
 		end
 	elseif valid_site(saved) then
 		saved.id = 1
+		saved.blocks = {saved.origin}
+		saved.traffic = {}
 		city.sites[1] = saved
 	end
 end

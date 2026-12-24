@@ -53,8 +53,27 @@ return function(city)
 		{20, 14, 3, "light:yellow"}, {22, 14, 3, "flowers:pink"},
 		{23, 9, 0, "flowers:red"}, {1, 9, 0, "light:white"},
 	}
+	local compact_furniture = {
+		{2, 7, 0, "beds:bed_bottom_red"},
+		{2, 8, 0, "beds:bed_top_red"},
+		{8, 3, 0, "ma_pops_furniture:table_orange", nil, "Eat", "eat"},
+		{7, 3, 0, "ma_pops_furniture:chair_orange", "left", "Sit down", "sit"},
+		{9, 3, 0, "city:sink", "right", "Wash hands", "wash"},
+	}
+	local bungalow_furniture = {
+		{2, 10, 0, "beds:bed_bottom_red"},
+		{2, 11, 0, "beds:bed_top_red"},
+		{8, 4, 0, "ma_pops_furniture:table_orange", nil, "Eat", "eat"},
+		{7, 4, 0, "ma_pops_furniture:chair_orange", "left", "Sit down", "sit"},
+		{9, 4, 0, "ma_pops_furniture:chair_orange", "right", "Sit down", "sit"},
+		{15, 4, 0, "city:sink", "right", "Wash hands", "wash"},
+		{15, 3, 0, "city:cooktop", "right", "Cook a meal", "cook"},
+		{14, 10, 0, "hdb:deskwhite"},
+		{14, 10, 1, "hdb:computerwhite", "right", "Study on the computer", "computer"},
+		{13, 10, 0, "ma_pops_furniture:chair_blue", "right", "Sit down", "sit"},
+	}
 
-	local function wall(x, d)
+	local function wall(x, d, h)
 		if d == 0 or d == 7 or d == 10 or d == 16 or x == 0 or x == 24 then
 			return true
 		end
@@ -113,11 +132,48 @@ return function(city)
 	end
 
 	function city.set_walls(h, high)
+		if h.plan == "cabin" or h.plan == "bungalow" then
+			for x = 0, h.width do
+				for d = 0, h.depth do
+					if x == 0 or x == h.width or d == 0 or d == h.depth then
+						for y = 1, 2 do
+							local base = core.get_node(city.at(h, x, d, 0)).name
+							if base == "color:" .. h.color then
+								local window = y == 1 and (x == 0 or x == h.width)
+									and (d == math.floor(h.depth / 2)
+										or d == math.floor(h.depth / 2) + 1)
+								city.put(city.at(h, x, d, y), high and window
+									and "glass:blue" or high and "color:" .. h.color or "air")
+							end
+						end
+					end
+				end
+			end
+			return
+		end
 		make_walls(h, 0, high)
 		make_walls(h, 1, high)
 	end
 
 	function city.roof(h, on)
+		if h.plan == "cabin" or h.plan == "bungalow" then
+			h.roofs = on
+			for x = -1, h.width + 1 do
+				for d = -1, h.depth + 1 do
+					local rise = math.min(d + 1, h.depth + 1 - d)
+					local y = 3 + math.floor(rise / 2)
+					local roof = rise % 2 == 0 and "stairs:slab_" .. h.roof
+						or "color:" .. h.roof
+					city.put(city.at(h, x, d, y), on and roof or "air")
+					if x == 0 or x == h.width then
+						for yy = 3, y - 1 do
+							city.put(city.at(h, x, d, yy), on and "color:" .. h.color or "air")
+						end
+					end
+				end
+			end
+			return
+		end
 		for x = -1, 25 do
 			for d = -1, 17 do
 				local rise = math.min(d + 1, 17 - d)
@@ -164,7 +220,58 @@ return function(city)
 		end
 	end
 
+	local function place_compact_house(h)
+		local furniture_set = h.plan == "cabin" and compact_furniture or bungalow_furniture
+		for x = 0, h.width do
+			for d = 0, h.depth do
+				city.put(city.at(h, x, d, -1), "color:" .. floor_color(x, d))
+				if x == 0 or x == h.width or d == 0 or d == h.depth then
+					for y = 0, 2 do
+						local window = y == 1 and (x == 0 or x == h.width)
+							and (d == math.floor(h.depth / 2) or d == math.floor(h.depth / 2) + 1)
+						city.put(city.at(h, x, d, y),
+							window and "glass:blue" or "color:" .. h.color)
+					end
+				end
+			end
+		end
+
+		local door_x = math.floor(h.width / 2)
+		city.put(city.at(h, door_x, 0, 0), "doors:door_" .. h.door .. "_a",
+			city.face(h, "back"))
+		city.put(city.at(h, door_x, 0, 1), "doors:hidden", city.face(h, "back"))
+		for _, item in ipairs(furniture_set) do
+			if item[1] < h.width and item[2] < h.depth
+					and not (math.abs(item[1] - door_x) <= 1 and item[2] <= 1) then
+				local facing = item[5] and city.face(h, item[5]) or 0
+				city.put(city.at(h, item[1], item[2], item[3]), item[4], facing)
+			end
+		end
+
+		for x = -1, h.width + 1 do
+			for d = -1, h.depth + 1 do
+				local rise = math.min(d + 1, h.depth + 1 - d)
+				local y = 3 + math.floor(rise / 2)
+				local roof = rise % 2 == 0 and "stairs:slab_" .. h.roof
+					or "color:" .. h.roof
+				city.put(city.at(h, x, d, y), h.roofs == false and "air" or roof)
+				if x == 0 or x == h.width then
+					for yy = 3, y - 1 do
+						city.put(city.at(h, x, d, yy),
+							h.roofs == false and "air" or "color:" .. h.color)
+					end
+				end
+			end
+		end
+	end
+
 	function city.build_house(h, roofs)
+		h.roofs = roofs
+		if h.plan == "cabin" or h.plan == "bungalow" then
+			place_compact_house(h)
+			return
+		end
+
 		for x = 0, 24 do
 			for d = 0, 16 do
 				local base = "color:" .. (wall(x, d) and "black" or floor_color(x, d))
@@ -251,14 +358,17 @@ return function(city)
 
 	function city.house_objects(h)
 		local result = {}
-		for _, level in ipairs({0, 3}) do
-			for x = 1, 23 do
-				for d = 1, 15 do
+		local levels = (h.plan == "cabin" or h.plan == "bungalow") and {0} or {0, 3}
+		local width, depth = h.width or 24, h.depth or 16
+		for _, level in ipairs(levels) do
+			for x = 1, width - 1 do
+				for d = 1, depth - 1 do
 					for y = level, level + 1 do
 						local pos = city.at(h, x, d, y)
 						local node = core.get_node(pos).name
 						local label, action = label_for(node)
-						local stairwell = level == 0 and x == 7 and d >= 3 and d <= 5
+						local stairwell = h.plan ~= "cabin" and h.plan ~= "bungalow"
+							and level == 0 and x == 7 and d >= 3 and d <= 5
 						if label and not stairwell then
 							result[#result + 1] = {pos = pos, label = label, action = action}
 						end

@@ -76,6 +76,40 @@ return function(city)
 		vm:write_to_map(true)
 	end
 
+	local function shape_extension_plot(o)
+		local minp = V(o.x, o.y - 12, o.z)
+		local maxp = V(o.x + city.width, o.y + 30, o.z + city.depth)
+		local vm = core.get_voxel_manip()
+		local emin, emax = vm:read_from_map(minp, maxp)
+		local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
+		local air = core.CONTENT_AIR
+		local grass = core.get_content_id("color:green")
+		local rock = core.get_content_id("color:black")
+		local data = vm:get_data()
+
+		for x = o.x, o.x + city.width do
+			for z = o.z, o.z + city.depth do
+				for y = minp.y, maxp.y do
+					local i = area:index(x, y, z)
+					data[i] = y >= o.y and air or y == o.y - 1 and grass or rock
+				end
+			end
+		end
+		vm:set_data(data)
+		vm:write_to_map(true)
+	end
+
+	local function pave_road(o)
+		for x = 0, city.width do
+			for z = 21, 27 do
+				local stripe = z == 24 and x % 4 < 2
+				local pavement = z == 21 or z == 27
+				city.put(V(o.x + x, o.y - 1, o.z + z),
+					(pavement or stripe) and "color:white" or "color:black")
+			end
+		end
+	end
+
 	local function decorate(o)
 		for x = -6, city.width + 6 do
 			for z = 21, 27 do
@@ -126,6 +160,35 @@ return function(city)
 	function city.build_environment(o)
 		shape_terrain(o)
 		decorate(o)
+	end
+
+	function city.build_extension_environment(o, anchor)
+		shape_extension_plot(o)
+		pave_road(o)
+
+		if o.z == anchor.z then
+			local first = math.min(o.x, anchor.x) + city.width + 1
+			local last = math.max(o.x, anchor.x) - 1
+			for x = first, last do
+				for z = 21, 27 do
+					city.put(V(x, o.y - 1, o.z + z), (z == 21 or z == 27)
+						and "color:white" or "color:black")
+					city.put(V(x, o.y, o.z + z), "air")
+					city.put(V(x, o.y + 1, o.z + z), "air")
+				end
+			end
+		else
+			local first = math.min(o.z, anchor.z) + city.depth + 1
+			local last = math.max(o.z, anchor.z) - 1
+			for z = first, last do
+				for x = 25, 31 do
+					city.put(V(o.x + x, o.y - 1, z), (x == 25 or x == 31)
+						and "color:white" or "color:black")
+					city.put(V(o.x + x, o.y, z), "air")
+					city.put(V(o.x + x, o.y + 1, z), "air")
+				end
+			end
+		end
 	end
 
 	function city.get_ground_level(x, z, start)
