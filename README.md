@@ -1,5 +1,7 @@
 # Blockcolor
 
+**Version 2.1.1**
+
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
 encouraging players to create with shapes, contrast, and architecture.
@@ -7,9 +9,9 @@ encouraging players to create with shapes, contrast, and architecture.
 ## Features
 
 - Creative building with Blockcolor's eight-color palette and integrated mods.
-- A four-house village generated the first time a world is opened.
-- Two-storey homes with furniture, stairs, doors, roofs, gardens, and a public
-  space.
+- An initial village with small one-storey cabins, medium bungalows, and
+  two-storey homes with stairs, furniture, doors, and gabled roofs.
+- Connected village extensions with streets and automatically spawned traffic.
 - Residents with day/night routines, pathfinding, furniture activities, and
   simple social interactions.
 - A city wand for selecting residents and giving them activity or movement
@@ -22,8 +24,9 @@ encouraging players to create with shapes, contrast, and architecture.
 - Use it on the ground to send the selected resident there.
 - Use the wand in the air or run `/city` to open the village menu.
 - Run `/city build yes` in singleplayer or as a server operator to create
-  another village. Choose a sufficiently distant area to avoid overlap.
-- Run `/city cars` to add cars when the optional `driftcar` mod is enabled.
+  another village. If the requested location is close to an existing one, it
+  expands that village with an adjacent neighborhood and a connecting road.
+- Cars appear automatically in each neighborhood; `/city cars` adds extra cars.
 
 Residents use the animations available in the bundled character model. Their
 sleeping, walking, and generic activity poses are implemented; dedicated seated,

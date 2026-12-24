@@ -1,5 +1,6 @@
 return function(city)
 	local core, V = core, city.V
+	local pending_builds = {}
 
 	local function give_wand(player)
 		local inventory = player:get_inventory()
@@ -29,13 +30,21 @@ return function(city)
 	end
 
 	function city.request_build_confirmation(name)
+		local player = core.get_player_by_name(name)
+		if not player then return false end
+		pending_builds[name] = vector.round(player:get_pos())
+		local title = #city.sites == 0
+			and "Create the first BlockColor village?"
+			or "Create another BlockColor village?"
 		core.show_formspec(name, "city:confirm_build",
 			"formspec_version[4]size[8,4]"
-			.. "label[0.5,0.5;Create the first BlockColor village?]"
+			.. "label[0.5,0.5;" .. title .. "]"
 			.. "label[0.5,1.4;Creation reshapes terrain and replaces blocks in its footprint.]"
-			.. "label[0.5,1.9;Choose an open area before confirming.]"
-			.. "button_exit[1,2.8;2.5,0.8;build;Create village]"
-			.. "button_exit[4.5,2.8;2.5,0.8;cancel;Not now]")
+			.. "label[0.5,1.9;Near a village, this adds a connected neighborhood there.]"
+			.. "label[0.5,2.4;Choose open space; nearby player builds are replaced.]"
+			.. "button_exit[1,3;2.5,0.8;build;Create village]"
+			.. "button_exit[4.5,3;2.5,0.8;cancel;Not now]")
+		return true
 	end
 
 	local function use_wand(stack, player, pointed)
@@ -88,20 +97,15 @@ return function(city)
 				return false, "You need the 'server' privilege in multiplayer."
 			end
 			if param == "build yes" then
-				return city.create(name, player:get_pos())
+				city.request_build_confirmation(name)
+				return true, "Confirm the village location in the City dialog."
 			end
 			if param == "cars" and core.registered_entities["city:car"] then
 				local site = city.sites[#city.sites]
 				if not site then return false, "Build a city first." end
-				local first = core.add_entity(V(site.origin.x + 4, site.origin.y + 0.25, site.origin.z + 22),
-					"city:car", core.serialize({city_id = site.id, color = "red", step = 2}))
-				local second = core.add_entity(V(site.origin.x + 50, site.origin.y + 0.25, site.origin.z + 26),
-					"city:car", core.serialize({city_id = site.id, color = "blue", step = 4}))
-				if not first or not second then
-					if first then first:remove() end
-					if second then second:remove() end
-					return false, "Could not add cars in this area."
-				end
+				site.blocks = site.blocks or {site.origin}
+				local block_index = #site.blocks
+				city.spawn_cars(site, block_index)
 				return true, "Cars added to the latest city."
 			end
 			return false, "Use: /city, /city build yes, /city cars"
@@ -111,11 +115,13 @@ return function(city)
 	core.register_on_player_receive_fields(function(player, form, fields)
 		local name = player:get_player_name()
 		if form == "city:confirm_build" then
-			if fields.build and #city.sites == 0 then
-				city.create(name, player:get_pos())
+			local origin = pending_builds[name]
+			pending_builds[name] = nil
+			if fields.build and origin then
+				city.create(name, origin)
 			elseif fields.cancel then
 				core.chat_send_player(name,
-					"No village was created. Open the City wand menu to create one later.")
+					"No village was created. Use /city build yes when you are ready.")
 			end
 			return true
 		elseif form == "city:resident" then
@@ -171,5 +177,6 @@ return function(city)
 	core.register_on_leaveplayer(function(player)
 		local name = player:get_player_name()
 		city.selected[name], city.target[name], city.view[name] = nil, nil, nil
+		pending_builds[name] = nil
 	end)
 end

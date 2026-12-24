@@ -38,11 +38,15 @@ return function(city)
 	end
 
 	local function site_residents(site)
-		local result = {}
-		for _, obj in ipairs(core.get_objects_inside_radius(site.origin, 110)) do
-			local entity = obj:get_luaentity()
-			if entity and entity.name == "city:resident" and entity.city_id == site.id then
-				result[#result + 1] = entity
+		local result, seen = {}, {}
+		for _, origin in ipairs(site.blocks or {site.origin}) do
+			for _, obj in ipairs(core.get_objects_inside_radius(origin, 110)) do
+				local entity = obj:get_luaentity()
+				if entity and entity.name == "city:resident" and entity.city_id == site.id
+						and not seen[entity] then
+					seen[entity] = true
+					result[#result + 1] = entity
+				end
 			end
 		end
 		return result
