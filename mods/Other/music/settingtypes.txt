@@ -1,0 +1,2 @@
+blockcolor_music_enabled (BlockColor music enabled) bool true
+blockcolor_music_gain (BlockColor music volume) float 0.15 0 0.35

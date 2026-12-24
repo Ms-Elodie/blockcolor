@@ -5,6 +5,38 @@ bc_core = {}
 bc_core.gui_bg = "bgcolor[#080808BB;true]"
 bc_core.gui_bg_img = "background[5,5;1,1;gui_formbg.png;true]"
 bc_core.gui_slots = "listcolors[#00000069;#5A5A5A;#141318;#30434C;#FFF]"
+bc_core.gui_panel_color = "#243449"
+bc_core.gui_accent_color = "#00BCD4"
+
+function bc_core.gui_base(width, height, title)
+	local form = "formspec_version[4]size[" .. width .. "," .. height .. "]"
+		.. bc_core.gui_bg .. bc_core.gui_bg_img
+		.. "style_type[label;textcolor=#F5F7FA]"
+		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
+	if title then
+		form = form .. "box[0,0.05;" .. width .. ",0.45;" .. bc_core.gui_panel_color .. "]"
+			.. "box[0.25,0.14;0.08,0.16;" .. bc_core.gui_accent_color .. "]"
+			.. "label[0.48,0.07;" .. minetest.formspec_escape(title) .. "]"
+	end
+	return form
+end
+
+local function safe_color(color, fallback)
+	if type(color) == "string" and color:match("^#%x%x%x%x%x%x$") then
+		return color:lower()
+	end
+	return fallback
+end
+
+function bc_core.character_texture(skin, outfit, pants)
+	skin = safe_color(skin, "#f4d0ad")
+	outfit = safe_color(outfit, "#1e88e5")
+	pants = safe_color(pants, "#43a047")
+	return "character.png^[combine:32x32:0,0=character.png"
+		.. ":0,0=(bc_character_skin_mask.png^[colorize:" .. skin .. ":255)"
+		.. ":0,0=(bc_character_outfit_mask.png^[colorize:" .. outfit .. ":255)"
+		.. ":0,0=(bc_character_pants_mask.png^[colorize:" .. pants .. ":255)"
+end
 
 minetest.register_item(":", {
 	type = "none",

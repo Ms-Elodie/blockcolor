@@ -150,6 +150,9 @@ return function(city)
 					end
 				end
 			end
+			if city.label_public_building then
+				city.label_public_building(h)
+			end
 			return
 		end
 		make_walls(h, 0, high)
@@ -241,11 +244,13 @@ return function(city)
 		city.put(city.at(h, door_x, 0, 0), "doors:door_" .. h.door .. "_a",
 			city.face(h, "back"))
 		city.put(city.at(h, door_x, 0, 1), "doors:hidden", city.face(h, "back"))
-		for _, item in ipairs(furniture_set) do
-			if item[1] < h.width and item[2] < h.depth
-					and not (math.abs(item[1] - door_x) <= 1 and item[2] <= 1) then
-				local facing = item[5] and city.face(h, item[5]) or 0
-				city.put(city.at(h, item[1], item[2], item[3]), item[4], facing)
+		if not h.skip_furniture then
+			for _, item in ipairs(furniture_set) do
+				if item[1] < h.width and item[2] < h.depth
+						and not (math.abs(item[1] - door_x) <= 1 and item[2] <= 1) then
+					local facing = item[5] and city.face(h, item[5]) or 0
+					city.put(city.at(h, item[1], item[2], item[3]), item[4], facing)
+				end
 			end
 		end
 

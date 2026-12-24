@@ -12,7 +12,26 @@ local city = {
 	building = false,
 	width = 56,
 	depth = 48,
+	plot_width = 180,
+	plot_depth = 176,
+	player_lot = {x = 152, z = 4, width = 28, depth = 28},
+	neighborhood_offsets = {
+		{x = 0, z = 0},
+		{x = 64, z = 0},
+		{x = 0, z = 56},
+		{x = 64, z = 56},
+	},
 }
+
+function city.put_letters(pos, text, color)
+	for index = 1, #text do
+		local letter = text:sub(index, index)
+		if letter ~= " " then
+			city.put(vector.new(pos.x + index - 1, pos.y, pos.z),
+				"letterscolors:" .. letter:lower() .. "_" .. color)
+		end
+	end
+end
 
 local saved = core.deserialize(storage:get_string("city"))
 local function valid_site(site)
@@ -63,4 +82,5 @@ dofile(path .. "/layout.lua")(city)
 dofile(path .. "/environment.lua")(city)
 dofile(path .. "/residents.lua")(city)
 dofile(path .. "/town.lua")(city)
+dofile(path .. "/ambience.lua")(city)
 dofile(path .. "/interface.lua")(city)

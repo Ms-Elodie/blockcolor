@@ -8,7 +8,7 @@ if minetest.get_modpath("skinsdb") and minetest.global_exists("skins") then
 end
 
 local skin_default = {
-	gender = "Male",
+	gender = "Original",
 	height = 0.48,
 	width  = 0.48,
 	skin   = "light",
@@ -45,27 +45,39 @@ local skin_indexes = {}
 local skin_temp = {}
 local get_texture
 
+local function model_for(gender)
+	if gender == "Female" then return "character_female.b3d" end
+	if gender == "Male" then return "character_male.b3d" end
+	return "character.b3d"
+end
+
 local function show_formspec(player)
 	local indexes = skin_indexes[player]
 	local gender = player:get_attribute("character_creator:gender") or skin_default.gender
-	local model_name = gender == "Female" and "character_female.b3d" or "character_male.b3d"
+	local model_name = model_for(gender)
 	local textures = table.concat(get_texture(player), ",")
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
-	local formspec = "formspec_version[3]size[10.5,7.5]bgcolor[#17212b;true;#101820]"
-		.. "box[0.2,0.2;4.35,7.05;#243449]"
-		.. "box[4.72,0.2;5.58,7.05;#243449]"
+	local formspec = bc_core.gui_base(10.5, 7.5)
+		.. "box[4.72,0.2;5.58,7.05;" .. bc_core.gui_panel_color .. "]"
+		.. "box[0.2,0.2;4.35,7.05;" .. bc_core.gui_panel_color .. "]"
 		.. "label[0.55,0.55;" .. minetest.formspec_escape(S("Character preview")) .. "]"
 		.. "model[0.45,0.9;3.85,5.75;character_preview;" .. model_name .. ";"
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
 		.. "label[5.05,0.55;" .. minetest.formspec_escape(S("Choose your character")) .. "]"
-		.. "label[5.05,1.2;" .. minetest.formspec_escape(S("Gender")) .. "]"
+		.. "label[5.05,1.2;" .. minetest.formspec_escape(S("Model")) .. "]"
+		.. "style[original;bgcolor=" .. (gender == "Original" and "#1976d2" or "#546e7a")
+		.. ";textcolor=#ffffff;border=false]"
 		.. "style[male;bgcolor=" .. (gender == "Male" and "#1976d2" or "#546e7a")
 		.. ";textcolor=#ffffff;border=false]"
 		.. "style[female;bgcolor=" .. (gender == "Female" and "#1976d2" or "#546e7a")
 		.. ";textcolor=#ffffff;border=false]"
-		.. "button[5.05,1.42;2.25,0.62;male;" .. minetest.formspec_escape(S("Male")) .. "]"
-		.. "button[7.48,1.42;2.25,0.62;female;" .. minetest.formspec_escape(S("Female")) .. "]"
+		.. "button[5.05,1.42;1.45,0.62;original;"
+		.. minetest.formspec_escape(S("Original")) .. "]"
+		.. "button[6.63,1.42;1.45,0.62;male;"
+		.. minetest.formspec_escape(S("Male")) .. "]"
+		.. "button[8.21,1.42;1.45,0.62;female;"
+		.. minetest.formspec_escape(S("Female")) .. "]"
 		.. "label[5.05,2.15;" .. minetest.formspec_escape(S("Skin tone")) .. "]"
 		.. "label[5.05,2.55;" .. minetest.formspec_escape(
 			S(skins_array.skin[indexes.skin])) .. "]"
@@ -123,7 +135,7 @@ end
 local function load_skin(player)
 	skin_indexes[player] = {}
 	local gender = player:get_attribute("character_creator:gender")
-	if gender ~= "Male" and gender ~= "Female" then
+	if gender ~= "Original" and gender ~= "Male" and gender ~= "Female" then
 		gender = skin_default.gender
 	end
 	player:set_attribute("character_creator:gender", gender)
@@ -164,7 +176,13 @@ end
 get_texture = function(player)
 	local indexes = skin_indexes[player]
 	local gender = player:get_attribute("character_creator:gender")
-	local model_name = gender == "Female" and "character_female.b3d" or "character_male.b3d"
+	if gender == "Original" then
+		return {bc_core.character_texture(
+			skins.skin[skins_array.skin[indexes.skin]],
+			skins.tshirt[skins_array.tshirt[indexes.tshirt]],
+			skins.pants[skins_array.pants[indexes.pants]])}
+	end
+	local model_name = model_for(gender)
 	local model = bc_core.registered_player_models[model_name]
 	local textures = table.copy(model.textures)
 	local function tint(index, color)
@@ -184,7 +202,7 @@ local function change_skin(player)
 	local width   = get_size(player, "width")
 	local height  = get_size(player, "height")
 	local gender = player:get_attribute("character_creator:gender")
-	local model_name = gender == "Female" and "character_female.b3d" or "character_male.b3d"
+	local model_name = model_for(gender)
 	bc_core.player_set_model(player, model_name)
 	bc_core.player_set_textures(player, get_texture(player))
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
@@ -243,6 +261,10 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 
 	-- Gender
 	do
+		if fields.original then
+			player:set_attribute("character_creator:gender", "Original")
+		end
+
 		if fields.male then
 			player:set_attribute("character_creator:gender", "Male")
 		end

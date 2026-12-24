@@ -13,6 +13,12 @@ msgstr "Choisissez votre personnage"
 msgid "Gender"
 msgstr "Genre"
 
+msgid "Model"
+msgstr "Modèle"
+
+msgid "Original"
+msgstr "Original"
+
 msgid "Male"
 msgstr "Homme"
 

@@ -5,7 +5,9 @@ sdzen
 darkrose
 
 Character customization:
-Choose a male or female character, preview the model, and adjust skin tone,
-outfit color, and hair color before saving. The character models are adapted
-from the CC0 Modular RPG Characters pack by System G6 (Qoma):
+Choose the original BlockColor character or the legacy male and female models,
+preview the model, and adjust skin tone and clothing colors before saving. The
+original character is credited to Quaternius (Human Low Poly), with its B3D
+conversion/export credited to Kroukuk. The legacy male and female models are
+adapted from the CC0 Modular RPG Characters pack by System G6 (Qoma):
 https://opengameart.org/content/modular-rpg-characters
