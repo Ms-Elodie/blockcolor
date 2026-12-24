@@ -300,6 +300,36 @@ msgstr ""
 msgid "What would you like to say?"
 msgstr ""
 
+msgid "Type /Elodie followed by your message in chat."
+msgstr ""
+
+msgid "Chat with Mayor Elodie."
+msgstr ""
+
+msgid "Examples: /Elodie bonjour, /Elodie comment vas-tu, /Elodie je suis triste, /Elodie la météo, /Elodie la ville, /Elodie raconte une blague, /Elodie aide-moi, /Elodie follow me, /Elodie hug me."
+msgstr ""
+
+msgid "Elodie is not available until a city has been generated."
+msgstr ""
+
+msgid "Elodie is not available right now."
+msgstr ""
+
+msgid "Okay, I'll follow you."
+msgstr ""
+
+msgid "Okay, I'll stay here."
+msgstr ""
+
+msgid "Following you"
+msgstr ""
+
+msgid "Of course! Here's a friendly virtual hug."
+msgstr ""
+
+msgid "I'm here with you. Tell me what would help right now."
+msgstr ""
+
 msgid "Say hello"
 msgstr ""
 

@@ -3,7 +3,10 @@ return function(city)
 	local storage = core.get_mod_storage()
 	local music_gain = tonumber(core.settings:get("blockcolor_city_ambience_gain")) or 0.18
 	music_gain = math.max(0, math.min(0.4, music_gain))
-	local weather_enabled = core.settings:get_bool("blockcolor_city_weather") ~= false
+	local saved_weather = storage:get_string("city_weather_enabled")
+	local weather_enabled = saved_weather == ""
+		and core.settings:get_bool("blockcolor_city_weather") ~= false
+		or saved_weather == "true"
 	local handles, rain_spawners = {}, {}
 	local warned_sounds = {}
 	local state = storage:get_string("city_weather")
@@ -100,9 +103,14 @@ return function(city)
 		local raining = weather_enabled and city.weather == "rain"
 		local daytime = core.get_timeofday() > 0.21 and core.get_timeofday() < 0.79
 		local birds = not raining and daytime and near_village(pos)
+		local saved_gain = player:get_attribute("blockcolor:city_ambience_gain")
+		local gain = tonumber(saved_gain)
+		if gain == nil then gain = 1 end
+		gain = math.max(0, math.min(1, gain))
 
 		if raining then
-			play_loop(player, "rain", "city_rain_loop", music_gain * 0.72, 24)
+			play_loop(player, "rain", "city_rain_loop",
+				music_gain * gain * 0.72, 24)
 			rain_particles(player, name)
 		else
 			stop_handle(name, "rain")
@@ -110,7 +118,8 @@ return function(city)
 		end
 
 		if birds then
-			play_loop(player, "birds", "city_birds_loop", music_gain * 0.52, 18)
+			play_loop(player, "birds", "city_birds_loop",
+				music_gain * gain * 0.52, 18)
 		else
 			stop_handle(name, "birds")
 		end
@@ -119,6 +128,53 @@ return function(city)
 	local function persist_weather()
 		storage:set_string("city_weather", city.weather)
 		storage:set_string("city_weather_remaining", tostring(math.floor(remaining)))
+	end
+
+	function city.get_ambience_gain(player)
+		local saved_gain = player:get_attribute("blockcolor:city_ambience_gain")
+		local gain = tonumber(saved_gain)
+		if gain == nil then return 1 end
+		return math.max(0, math.min(1, gain))
+	end
+
+	function city.set_ambience_gain(player, gain)
+		gain = tonumber(gain)
+		if not player or not player:is_player() or not gain or gain ~= gain then
+			return false, S("Invalid city ambience volume.")
+		end
+		gain = math.max(0, math.min(1, gain))
+		player:set_attribute("blockcolor:city_ambience_gain",
+			string.format("%.2f", gain))
+		local name = player:get_player_name()
+		stop_handle(name, "rain")
+		stop_handle(name, "birds")
+		update_player(player)
+		return true
+	end
+
+	function city.get_weather_enabled()
+		return weather_enabled
+	end
+
+	function city.set_weather_enabled(player, enabled)
+		if not city.can_change_world_settings(player) then
+			return false, S("Only the host or a server administrator can change this.")
+		end
+		if type(enabled) ~= "boolean" then
+			return false, S("Invalid weather setting.")
+		end
+		if weather_enabled == enabled then return true end
+		weather_enabled = enabled
+		storage:set_string("city_weather_enabled", enabled and "true" or "false")
+		if not enabled then
+			city.weather = "clear"
+			remaining = math.random(600, 900)
+			persist_weather()
+		end
+		for _, player in ipairs(core.get_connected_players()) do
+			update_player(player)
+		end
+		return true
 	end
 
 	function city.set_weather(weather, duration)

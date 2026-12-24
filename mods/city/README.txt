@@ -19,15 +19,37 @@ Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
 Create a new world to get the island layout and first generated city. Existing
 world terrain is not converted automatically.
 
+The default village population is 16 residents, with one resident in each
+house; the population limit can be adjusted up to 48 by server-side code.
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
 with the city wand. Their nametags and floating icons show changing moods, and
 they make occasional quiet sounds that match their current needs. Residents use
 BlockColor's original character model and its current locomotion and work
-animations. Dedicated poses for sitting, cooking, hand-washing, eating, and
-computer use are not included yet. The city also welcomes a pig and a panda
-when the animal mod is available.
+animations. At bedtime they lie down across their beds; dedicated poses for
+sitting, cooking, hand-washing, eating, and computer use are not included yet.
+The city also welcomes a pig and a panda when the animal mod is available.
 Elodie is the mayor of each city; she wears pink and lives in the pink house.
+Type `/Elodie your message` or `/elodie your message` in the chat to talk to
+her. Her messages and replies appear in the public chat, and she can answer
+even when you are away from the city. `/Elodie` alone lists example messages.
+She can follow you with `/Elodie follow me` or `/Elodie suis-moi`, stop
+following with `/Elodie stop following me`, and react to virtual hugs or
+comfort requests. She recognizes common greetings,
+questions, feelings, requests, and topics about the town, and varies her
+replies according to her current mood. Her dialogue is generated locally from
+the game's response library;
+it needs no external AI or software. This is not a generative language model,
+so she may not understand every phrase. Use the city wand for actions that
+change resident behavior; chat orders are answered conversationally and do not
+execute game actions.
+Elodie also greets each player in chat after they join, using a greeting that
+matches her current mood.
+
+Residents now use physical collision and steer around each other while moving.
+Their paths keep a small personal-space gap; a resident blocked by another for
+several seconds abandons that task and retries later rather than standing
+intersected or stuck together.
 
 The weather gently alternates between clear periods and short rain showers.
 Rain has soft audio and particle effects; birds sing near villages during the

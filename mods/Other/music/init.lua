@@ -12,15 +12,24 @@ local function stop_music(name)
 	end
 end
 
+local function get_player_gain(player)
+	local value = player:get_attribute("blockcolor:music_gain")
+	local gain = tonumber(value)
+	if gain == nil then gain = music_gain end
+	return math.max(0, math.min(1, gain))
+end
+
 local function start_music(player)
 	local name = player:get_player_name()
 	if not music_enabled or player:get_attribute("blockcolor:music") == "off" then
 		return false
 	end
+	local gain = get_player_gain(player)
+	if gain <= 0 then return false end
 	if music_handles[name] then return true end
 	local handle = minetest.sound_play("blockcolor_ambient", {
 		to_player = name,
-		gain = music_gain,
+		gain = gain,
 		loop = true,
 	})
 	if not handle then
@@ -30,6 +39,33 @@ local function start_music(player)
 	music_handles[name] = handle
 	return true
 end
+
+blockcolor_music = {
+	get_gain = get_player_gain,
+	is_enabled = function()
+		return music_enabled
+	end,
+	set_gain = function(player, gain)
+		gain = tonumber(gain)
+		if not player or not player:is_player() or not gain
+				or gain ~= gain then
+			return false, S("Invalid music volume.")
+		end
+		gain = math.max(0, math.min(1, gain))
+		player:set_attribute("blockcolor:music_gain", string.format("%.2f", gain))
+		local name = player:get_player_name()
+		local handle = music_handles[name]
+		if handle then
+			-- Keep the loop alive at silence so later volume changes resume in place.
+			minetest.sound_fade(handle, 5, math.max(gain, 0.001))
+		elseif gain > 0 and music_enabled
+				and player:get_attribute("blockcolor:music") ~= "off"
+				and not start_music(player) then
+			return false, S("Music could not be started; check the server log.")
+		end
+		return true
+	end,
+}
 
 minetest.register_on_joinplayer(function(player)
 	minetest.after(1, function()
@@ -73,6 +109,9 @@ minetest.register_chatcommand("music", {
 
 		player:set_attribute("blockcolor:music", enabled and "on" or "off")
 		if enabled then
+			if get_player_gain(player) <= 0 then
+				return false, S("Set the music volume above zero in Settings first.")
+			end
 			if not start_music(player) then
 				return false, S("Music could not be started; check the server log.")
 			end

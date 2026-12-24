@@ -23,6 +23,12 @@ local city = {
 	},
 }
 
+function city.can_change_world_settings(player)
+	if not player or not player:is_player() then return false end
+	return core.is_singleplayer()
+		or core.check_player_privs(player:get_player_name(), {server = true})
+end
+
 function city.put_letters(pos, text, color, direction)
 	direction = direction or 1
 	for index = 1, #text do
@@ -95,7 +101,10 @@ end
 
 dofile(path .. "/layout.lua")(city)
 dofile(path .. "/environment.lua")(city)
+dofile(path .. "/dialogue.lua")(city)
 dofile(path .. "/residents.lua")(city)
 dofile(path .. "/town.lua")(city)
 dofile(path .. "/ambience.lua")(city)
 dofile(path .. "/interface.lua")(city)
+
+blockcolor_city = city

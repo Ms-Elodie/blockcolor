@@ -2,6 +2,14 @@ return function(city)
 	local core, V = core, city.V
 	local S = city.S
 	local traceback = debug and debug.traceback or function(err) return tostring(err) end
+	local storage = core.get_mod_storage()
+	local default_population_limit = 16
+	local max_population_limit = 48
+	local saved_traffic = storage:get_string("city_traffic_enabled")
+	city.traffic_enabled = saved_traffic == "" or saved_traffic == "true"
+	local saved_population = tonumber(storage:get_string("city_population_limit"))
+	city.population_limit = math.floor(math.max(0, math.min(max_population_limit,
+		saved_population or default_population_limit)))
 	local families = {
 		{color = "white", roof = "red", door = "blue",
 			names = {"Alex", "Sam", "Lou"}, genders = {"Male", "Female", "Female"},
@@ -16,6 +24,12 @@ return function(city)
 			names = {"Paul", "Lina", "Noah"}, genders = {"Male", "Female", "Male"},
 			shirts = {"white", "blue", "red"}},
 	}
+	local resident_house_count = #families * #city.neighborhood_offsets
+
+	function city.resident_population_index(house, role)
+		return (role - 1) * resident_house_count + house
+	end
+
 	local plans = {
 		{name = "cabin", width = 12, depth = 10, floors = 1},
 		{name = "bungalow", width = 18, depth = 14, floors = 1},
@@ -24,42 +38,41 @@ return function(city)
 	local public_building_plans = {
 		{key = "police", label = S("Police station"), color = "blue",
 			roof = "black", door = "blue", x = 126, z = 18, width = 18,
-			depth = 14, name = "POLICE STATION", letter_color = "white",
+			depth = 14, name = "POLICE STATION",
 			vehicle_color = "blue"},
 		{key = "hospital", label = S("Hospital"), color = "white",
 			roof = "red", door = "blue", x = 126, z = 42, width = 18,
-			depth = 14, name = "HOSPITAL", letter_color = "black",
+			depth = 14, name = "HOSPITAL",
 			vehicle_color = "white"},
 		{key = "fire", label = S("Fire station"), color = "red",
 			roof = "black", door = "white", x = 126, z = 66, width = 18,
-			depth = 14, name = "FIRE STATION", letter_color = "white",
+			depth = 14, name = "FIRE STATION",
 			vehicle_color = "red"},
 		{key = "taxi", label = S("Taxi company"), color = "yellow",
 			roof = "black", door = "yellow", x = 126, z = 90, width = 18,
-			depth = 14, name = "TAXI COMPANY", letter_color = "black",
+			depth = 14, name = "TAXI COMPANY",
 			vehicle_color = "yellow"},
 		{key = "market", label = S("Market"), color = "green",
 			roof = "yellow", door = "white", x = 126, z = 108, width = 12,
-			depth = 10, name = "MARKET", letter_color = "white"},
+			depth = 10, name = "MARKET"},
 		{key = "cafe", label = S("Cafe"), color = "orange",
 			roof = "pink", door = "white", x = 139, z = 108, width = 12,
-			depth = 10, name = "CAFE", letter_color = "white"},
+			depth = 10, name = "CAFE"},
 		{key = "post", label = S("Post office"), color = "white",
 			roof = "blue", door = "red", x = 126, z = 122, width = 12,
-			depth = 10, name = "POST OFFICE", letter_color = "black"},
+			depth = 10, name = "POST OFFICE"},
 		{key = "school", label = S("School"), color = "yellow",
 			roof = "red", door = "blue", x = 139, z = 122, width = 12,
-			depth = 10, name = "SCHOOL", letter_color = "black"},
+			depth = 10, name = "SCHOOL"},
 		{key = "library", label = S("Library"), color = "pink",
 			roof = "black", door = "white", x = 126, z = 136, width = 12,
-			depth = 10, name = "LIBRARY", letter_color = "white"},
+			depth = 10, name = "LIBRARY"},
 	}
 	if city.island_world then
 		table.insert(public_building_plans, 1, {
 			key = "cityhall", label = S("City hall"), color = "white",
 			roof = "blue", door = "blue", x = 78, z = 68, width = 24,
 			depth = 16, house_plan = "standard", name = "CITY HALL",
-			letter_color = "blue",
 		})
 		for _, plan in ipairs(public_building_plans) do
 			if plan.key == "post" then
@@ -85,11 +98,13 @@ return function(city)
 	local mayors_pending = {}
 
 	function city.label_public_building(building)
-		if not building.name or not building.letter_color then return end
+		local letter_color = building.color or building.letter_color
+		if not building.name or not letter_color then return end
+		building.letter_color = letter_color
 		local start = math.floor((building.width + 1 - #building.name) / 2)
 		city.put_letters(city.at(building,
 			start + #building.name - 1, 0, 2),
-			building.name, building.letter_color, -1)
+			building.name, letter_color, -1)
 	end
 
 	local function label_site_buildings(site)
@@ -97,7 +112,7 @@ return function(city)
 			local plan = public_buildings_by_key[building.key]
 			if plan then
 				building.name = building.name or plan.name
-				building.letter_color = building.letter_color or plan.letter_color
+				building.color = building.color or plan.color
 				city.label_public_building(building)
 			end
 		end
@@ -183,6 +198,7 @@ return function(city)
 	end
 
 	function city.spawn_cars(site, block_index, automatic)
+		if not city.traffic_enabled then return false end
 		if not core.registered_entities["city:car"] then return end
 		local block = site.blocks[block_index]
 		site.traffic = site.traffic or {}
@@ -222,6 +238,7 @@ return function(city)
 	end
 
 	function city.spawn_service_vehicles(site, automatic)
+		if not city.traffic_enabled then return false end
 		if not core.registered_entities["city:car"] then return false end
 		local found = {}
 		if automatic then
@@ -251,6 +268,79 @@ return function(city)
 				end
 			end
 		end
+		return true
+	end
+
+	function city.get_traffic_enabled()
+		return city.traffic_enabled
+	end
+
+	function city.set_traffic_enabled(player, enabled)
+		if not city.can_change_world_settings(player) then
+			return false, S("Only the host or a server administrator can change this.")
+		end
+		if type(enabled) ~= "boolean" then
+			return false, S("Invalid city traffic setting.")
+		end
+		if city.traffic_enabled == enabled then return true end
+
+		city.traffic_enabled = enabled
+		storage:set_string("city_traffic_enabled", enabled and "true" or "false")
+		for _, site in ipairs(city.sites) do
+			site.traffic = {}
+			if not enabled then
+				for _, object in ipairs(core.get_objects_inside_radius(site.origin, 300)) do
+					local entity = object:get_luaentity()
+					if entity and entity.name == "city:car"
+							and entity.city_id == site.id then
+						object:remove()
+					end
+				end
+			else
+				site.blocks = site.blocks or {site.origin}
+				for block_index, block in ipairs(site.blocks) do
+					local index = block_index
+					local minp = V(block.x - 2, block.y - 2, block.z - 2)
+					local maxp = V(block.x + city.width + 2,
+						block.y + 8, block.z + city.depth + 2)
+					local ok, err = pcall(core.emerge_area, minp, maxp,
+						function(_, _, remaining)
+							if remaining == 0 then
+								core.after(0, function()
+									if city.traffic_enabled then
+										city.spawn_cars(site, index, true)
+									end
+								end)
+							end
+						end)
+					if not ok then
+						city.log("warning", "Could not load traffic for city block "
+							.. index .. ": " .. tostring(err))
+					end
+				end
+				if site.public_buildings and #site.public_buildings > 0 then
+					local minp = V(site.origin.x + 120, site.origin.y - 2,
+						site.origin.z)
+					local maxp = V(site.origin.x + city.plot_width + 1,
+						site.origin.y + 4, site.origin.z + city.plot_depth - 1)
+					local ok, err = pcall(core.emerge_area, minp, maxp,
+						function(_, _, remaining)
+							if remaining == 0 then
+								core.after(0, function()
+									if city.traffic_enabled then
+										city.spawn_service_vehicles(site, true)
+									end
+								end)
+							end
+						end)
+					if not ok then
+						city.log("warning", "Could not load service vehicle parking: "
+							.. tostring(err))
+					end
+				end
+			end
+		end
+		city.save()
 		return true
 	end
 
@@ -292,11 +382,24 @@ return function(city)
 	end
 
 	local function add_residents(site, first_house, block_number)
+		local block = site.blocks[block_number]
+		for _, object in ipairs(core.get_objects_inside_radius(block, 110)) do
+			local entity = object:get_luaentity()
+			if entity and entity.name == "city:resident"
+					and entity.city_id == site.id and entity.role ~= 4
+					and city.resident_population_index(entity.house, entity.role)
+						> city.population_limit then
+				object:remove()
+			end
+		end
+
 		for i, family in ipairs(families) do
 			local house_index = first_house + i - 1
 			local h = site.houses[house_index]
 			for role = 1, 3 do
-				if not resident_exists(site, block_number, house_index, role) then
+				local resident_index = city.resident_population_index(house_index, role)
+				if resident_index <= city.population_limit
+						and not resident_exists(site, block_number, house_index, role) then
 					local x = h.plan == "standard" and 9 + role * 2
 						or math.floor(h.width / 2) + (role - 2) * 2
 					local d = h.plan == "standard" and 8 or math.floor(h.depth / 2)
@@ -327,6 +430,58 @@ return function(city)
 				end
 			end
 		end
+	end
+
+	function city.get_population_limit()
+		return city.population_limit
+	end
+
+	function city.set_population_limit(player, count)
+		if not city.can_change_world_settings(player) then
+			return false, S("Only the host or a server administrator can change this.")
+		end
+		count = tonumber(count)
+		if not count or count ~= count then
+			return false, S("Invalid village population.")
+		end
+		count = math.floor(math.max(0, math.min(max_population_limit, count)))
+		if city.population_limit == count then return true end
+		city.population_limit = count
+		storage:set_string("city_population_limit", tostring(count))
+
+		for _, site in ipairs(city.sites) do
+			site.blocks = site.blocks or {site.origin}
+			for _, object in ipairs(core.get_objects_inside_radius(site.origin, 300)) do
+				local entity = object:get_luaentity()
+				if entity and entity.name == "city:resident"
+						and entity.city_id == site.id and entity.role ~= 4
+						and city.resident_population_index(entity.house, entity.role)
+							> count then
+					object:remove()
+				end
+			end
+			for block_index, block in ipairs(site.blocks) do
+				local index = block_index
+				local minp = V(block.x - 2, block.y - 2, block.z - 2)
+				local maxp = V(block.x + city.width + 2,
+					block.y + 8, block.z + city.depth + 2)
+				local ok, err = pcall(core.emerge_area, minp, maxp,
+					function(_, _, remaining)
+						if remaining == 0 then
+							core.after(0, function()
+								add_residents(site,
+									(index - 1) * #families + 1, index)
+							end)
+						end
+					end)
+				if not ok then
+					city.log("warning", "Could not load residents for city block "
+						.. index .. ": " .. tostring(err))
+				end
+			end
+		end
+		city.save()
+		return true
 	end
 
 	local function add_house_block(site, origin, block_number, register_site)
@@ -388,7 +543,6 @@ return function(city)
 				roof = plan.roof,
 				door = plan.door,
 				name = plan.name,
-				letter_color = plan.letter_color,
 				vehicle_color = plan.vehicle_color,
 				skip_furniture = true,
 			}
@@ -423,7 +577,8 @@ return function(city)
 	local rural_landscape_pending = {}
 
 	local function build_rural_landscape_when_ready(site)
-		if not site.island_world or site.rural_landscape_version ~= 0
+		if not site.island_world
+				or (tonumber(site.rural_landscape_version) or 0) >= 2
 				or rural_landscape_pending[site.id] then
 			return
 		end
@@ -440,6 +595,14 @@ return function(city)
 		local areas = {
 			{V(center_x - 235, min_y, center_z - 100),
 				V(center_x + 240, max_y, center_z + 180)},
+			{V(center_x - 130, min_y, center_z - 180),
+				V(center_x + 130, max_y, center_z - 80)},
+			{V(center_x - 130, min_y, center_z + 80),
+				V(center_x + 130, max_y, center_z + 180)},
+			{V(center_x - 180, min_y, center_z - 80),
+				V(center_x - 80, max_y, center_z + 80)},
+			{V(center_x + 80, min_y, center_z - 80),
+				V(center_x + 180, max_y, center_z + 80)},
 			{V(center_x - 320, min_y, center_z - 5),
 				V(center_x + 320, max_y, center_z + 5)},
 			{V(center_x + 29, min_y, center_z - 320),
@@ -466,7 +629,7 @@ return function(city)
 					return
 				end
 				if built then
-					site.rural_landscape_version = 1
+					site.rural_landscape_version = 2
 					city.save()
 				else
 					city.log("warning",
@@ -721,6 +884,11 @@ return function(city)
 			end
 			if player then
 				core.chat_send_player(name, S("Welcome to your new city!"))
+				core.after(5, function()
+					if core.get_player_by_name(name) and city.greet_player then
+						city.greet_player(name)
+					end
+				end)
 			end
 		end
 
@@ -845,6 +1013,10 @@ return function(city)
 				end
 				local site = city.get_site(d.city_id)
 				if not site then
+					self.object:remove()
+					return
+				end
+				if not city.traffic_enabled then
 					self.object:remove()
 					return
 				end

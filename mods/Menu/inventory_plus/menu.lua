@@ -23,6 +23,7 @@ inventory_plus.buttons = {}
 inventory_plus.default = "main"
 
 local page_titles = {
+	settings = S("Settings"),
 	nodes = S("Build"),
 	nodes2 = S("Build / page 2"),
 	nodes3 = S("Build / page 3"),
@@ -32,7 +33,6 @@ local page_titles = {
 	furnitures3 = S("Decorations / page 3"),
 	vehicules = S("Vehicles"),
 	planets = S("Planets"),
-	trees = S("Trees"),
 	mathmenu = S("Maths"),
 	mathmenu2 = S("Maths / page 2"),
 	lettermenu = S("Letters"),
@@ -45,11 +45,6 @@ local function cards(...)
 end
 
 local collection_pages = {
-	trees = {items = cards(
-		{field = "smalltrees", icon = "smalltrees.png", label = "Small tree"},
-		{field = "normaltrees", icon = "normaltrees.png", label = "Tree"},
-		{field = "bigtrees", icon = "bigtrees.png", label = "Big tree"}
-	)},
 	animals = {items = cards(
 		{field = "panda", icon = "mobs.png",
 			label = "Animals and tools"}
@@ -116,93 +111,87 @@ local collection_pages = {
 		{field = "beaconoff", icon = "beaconoff.png", label = "Inactive beacons"}
 	), previous = "furnitures2"},
 	lettermenu = {items = cards(
-		{field = "lettera", icon = "bc_ui_lettermenu.png", symbol = "A", label = "A"},
-		{field = "letterb", icon = "bc_ui_lettermenu.png", symbol = "B", label = "B"},
-		{field = "letterc", icon = "bc_ui_lettermenu.png", symbol = "C", label = "C"},
-		{field = "letterd", icon = "bc_ui_lettermenu.png", symbol = "D", label = "D"},
-		{field = "lettere", icon = "bc_ui_lettermenu.png", symbol = "E", label = "E"},
-		{field = "letterf", icon = "bc_ui_lettermenu.png", symbol = "F", label = "F"},
-		{field = "letterg", icon = "bc_ui_lettermenu.png", symbol = "G", label = "G"},
-		{field = "letterh", icon = "bc_ui_lettermenu.png", symbol = "H", label = "H"},
-		{field = "letteri", icon = "bc_ui_lettermenu.png", symbol = "I", label = "I"},
-		{field = "letterj", icon = "bc_ui_lettermenu.png", symbol = "J", label = "J"},
-		{field = "letterk", icon = "bc_ui_lettermenu.png", symbol = "K", label = "K"},
-		{field = "letterl", icon = "bc_ui_lettermenu.png", symbol = "L", label = "L"}
+		{field = "lettera", icon = "a.png", label = "A"},
+		{field = "letterb", icon = "b.png", label = "B"},
+		{field = "letterc", icon = "c.png", label = "C"},
+		{field = "letterd", icon = "d.png", label = "D"},
+		{field = "lettere", icon = "e.png", label = "E"},
+		{field = "letterf", icon = "f.png", label = "F"},
+		{field = "letterg", icon = "g.png", label = "G"},
+		{field = "letterh", icon = "h.png", label = "H"},
+		{field = "letteri", icon = "i.png", label = "I"},
+		{field = "letterj", icon = "j.png", label = "J"},
+		{field = "letterk", icon = "k.png", label = "K"},
+		{field = "letterl", icon = "l.png", label = "L"}
 	), next = "lettermenu2"},
 	lettermenu2 = {items = cards(
-		{field = "letterm", icon = "bc_ui_lettermenu.png", symbol = "M", label = "M"},
-		{field = "lettern", icon = "bc_ui_lettermenu.png", symbol = "N", label = "N"},
-		{field = "lettero", icon = "bc_ui_lettermenu.png", symbol = "O", label = "O"},
-		{field = "letterp", icon = "bc_ui_lettermenu.png", symbol = "P", label = "P"},
-		{field = "letterq", icon = "bc_ui_lettermenu.png", symbol = "Q", label = "Q"},
-		{field = "letterr", icon = "bc_ui_lettermenu.png", symbol = "R", label = "R"},
-		{field = "letters", icon = "bc_ui_lettermenu.png", symbol = "S", label = "S"},
-		{field = "lettert", icon = "bc_ui_lettermenu.png", symbol = "T", label = "T"},
-		{field = "letteru", icon = "bc_ui_lettermenu.png", symbol = "U", label = "U"},
-		{field = "letterv", icon = "bc_ui_lettermenu.png", symbol = "V", label = "V"},
-		{field = "letterw", icon = "bc_ui_lettermenu.png", symbol = "W", label = "W"},
-		{field = "letterx", icon = "bc_ui_lettermenu.png", symbol = "X", label = "X"}
+		{field = "letterm", icon = "m.png", label = "M"},
+		{field = "lettern", icon = "n.png", label = "N"},
+		{field = "lettero", icon = "o.png", label = "O"},
+		{field = "letterp", icon = "p.png", label = "P"},
+		{field = "letterq", icon = "q.png", label = "Q"},
+		{field = "letterr", icon = "r.png", label = "R"},
+		{field = "letters", icon = "s.png", label = "S"},
+		{field = "lettert", icon = "t.png", label = "T"},
+		{field = "letteru", icon = "u.png", label = "U"},
+		{field = "letterv", icon = "v.png", label = "V"},
+		{field = "letterw", icon = "w.png", label = "W"},
+		{field = "letterx", icon = "x.png", label = "X"}
 	), previous = "lettermenu", next = "lettermenu3"},
 	lettermenu3 = {items = cards(
-		{field = "lettery", icon = "bc_ui_lettermenu.png", symbol = "Y", label = "Y"},
-		{field = "letterz", icon = "bc_ui_lettermenu.png", symbol = "Z", label = "Z"}
+		{field = "lettery", icon = "y.png", label = "Y"},
+		{field = "letterz", icon = "z.png", label = "Z"}
 	), previous = "lettermenu2"},
 	mathmenu = {items = cards(
-		{field = "math0", icon = "bc_ui_mathmenu.png", symbol = "0", label = "0"},
-		{field = "math1", icon = "bc_ui_mathmenu.png", symbol = "1", label = "1"},
-		{field = "math2", icon = "bc_ui_mathmenu.png", symbol = "2", label = "2"},
-		{field = "math3", icon = "bc_ui_mathmenu.png", symbol = "3", label = "3"},
-		{field = "math4", icon = "bc_ui_mathmenu.png", symbol = "4", label = "4"},
-		{field = "math5", icon = "bc_ui_mathmenu.png", symbol = "5", label = "5"},
-		{field = "math6", icon = "bc_ui_mathmenu.png", symbol = "6", label = "6"},
-		{field = "math7", icon = "bc_ui_mathmenu.png", symbol = "7", label = "7"},
-		{field = "math8", icon = "bc_ui_mathmenu.png", symbol = "8", label = "8"},
-		{field = "math9", icon = "bc_ui_mathmenu.png", symbol = "9", label = "9"},
-		{field = "mathegale", icon = "bc_ui_mathmenu.png", symbol = "=", label = "Equal"},
-		{field = "mathinferieure", icon = "bc_ui_mathmenu.png", symbol = "<", label = "Less than"}
+		{field = "math0", icon = "0.png", label = "0"},
+		{field = "math1", icon = "1.png", label = "1"},
+		{field = "math2", icon = "2.png", label = "2"},
+		{field = "math3", icon = "3.png", label = "3"},
+		{field = "math4", icon = "4.png", label = "4"},
+		{field = "math5", icon = "5.png", label = "5"},
+		{field = "math6", icon = "6.png", label = "6"},
+		{field = "math7", icon = "7.png", label = "7"},
+		{field = "math8", icon = "8.png", label = "8"},
+		{field = "math9", icon = "9.png", label = "9"},
+		{field = "mathegale", icon = "egale.png", label = "Equal"},
+		{field = "mathinferieure", icon = "inferieure.png", label = "Less"}
 	), next = "mathmenu2"},
 	mathmenu2 = {items = cards(
-		{field = "mathsuperieure", icon = "bc_ui_mathmenu.png", symbol = ">", label = "Greater than"},
-		{field = "mathdiviser", icon = "bc_ui_mathmenu.png", symbol = "/", label = "Divide"},
-		{field = "mathplus", icon = "bc_ui_mathmenu.png", symbol = "+", label = "Plus"},
-		{field = "mathmoins", icon = "bc_ui_mathmenu.png", symbol = "-", label = "Minus"},
-		{field = "mathmultiplier", icon = "bc_ui_mathmenu.png", symbol = "x", label = "Multiply"},
-		{field = "mathvirgule", icon = "bc_ui_mathmenu.png", symbol = ",", label = "Comma"}
+		{field = "mathsuperieure", icon = "superieure.png", label = "Greater"},
+		{field = "mathdiviser", icon = "diviser.png", label = "Divide"},
+		{field = "mathplus", icon = "plus.png", label = "Plus"},
+		{field = "mathmoins", icon = "moins.png", label = "Minus"},
+		{field = "mathmultiplier", icon = "multiplier.png", label = "Multiply"},
+		{field = "mathvirgule", icon = "virgule.png", label = "Comma"}
 	), previous = "mathmenu"},
 }
+
+local settings_menu = dofile(minetest.get_modpath("inventory_plus") .. "/settings.lua")
 
 local function draw_collection(formspec, page)
 	local collection = collection_pages[page]
 	if not collection then return formspec end
 
 	formspec = formspec
-		.. "box[0.12,0.65;7.76,6.7;#121B2B]"
-		.. "box[0.3,6.15;7.4,0.92;#1B2738]"
+		.. "box[0.12,0.65;9.76,6.7;#121B2B]"
+		.. "box[0.3,6.15;9.4,0.92;#1B2738]"
+		.. "style_type[label;font_size=*0.9]"
 
 	for index, card in ipairs(collection.items) do
-		local column = (index - 1) % 4
-		local row = math.floor((index - 1) / 4)
-		local x = 0.4 + column * 1.85
-		local y = 0.85 + row * 1.68
+		local column = (index - 1) % 3
+		local row = math.floor((index - 1) / 3)
+		local x = 0.42 + column * 3.05
+		local y = 0.78 + row * 1.3
 		local field = minetest.formspec_escape(card.field)
 		local label = minetest.formspec_escape(S(card.label))
 		formspec = formspec
-			.. "box[" .. x .. "," .. y .. ";1.65,1.55;#26364C]"
-			.. "box[" .. x .. "," .. y .. ";0.07,1.55;"
+			.. "box[" .. x .. "," .. y .. ";2.9,1.18;#26364C]"
+			.. "box[" .. x .. "," .. y .. ";0.07,1.18;"
 			.. bc_core.gui_accent_color .. "]"
-			.. "style[" .. field
-			.. ";bgcolor=#00000000;border=false;textcolor=#F5F7FA]"
-			.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.08)
-			.. ";0.95,0.95;" .. card.icon .. ";" .. field .. ";]"
-		if card.symbol then
-			local symbol = minetest.formspec_escape(card.symbol)
-			formspec = formspec
-				.. "button[" .. (x + 0.35) .. "," .. (y + 0.08)
-				.. ";0.95,0.95;" .. field .. ";" .. symbol .. "]"
-		end
 		formspec = formspec
-			.. "button[" .. x .. "," .. (y + 1.08)
-			.. ";1.65,0.38;" .. field .. ";" .. label .. "]"
+			.. "image_button_exit[" .. (x + 0.93) .. "," .. (y + 0.04)
+			.. ";1.04,0.82;" .. card.icon .. ";" .. field .. ";]"
+			.. "label[" .. (x + 0.12) .. "," .. (y + 0.91) .. ";" .. label .. "]"
 			.. "tooltip[" .. field .. ";" .. label .. "]"
 	end
 
@@ -219,12 +208,12 @@ local function draw_collection(formspec, page)
 
 	if collection.previous then
 		formspec = formspec
-			.. "image_button[5.6,6.27;0.68,0.68;gauche.png;"
+			.. "image_button[7.55,6.27;0.68,0.68;gauche.png;"
 			.. collection.previous .. ";]"
 	end
 	if collection.next then
 		formspec = formspec
-			.. "image_button[6.75,6.27;0.68,0.68;droite.png;"
+			.. "image_button[8.55,6.27;0.68,0.68;droite.png;"
 			.. collection.next .. ";]"
 	end
 	return formspec
@@ -279,9 +268,13 @@ inventory_plus.get_formspec = function(player, page)
 	end
 
 	local title = page ~= "main" and (page_titles[page] or "Blockcolor") or nil
-	local formspec = bc_core.gui_base(8, 7.5, title)
+	local width = collection_pages[page] and 10 or 8
+	local formspec = bc_core.gui_base(width, 7.5, title)
 	if collection_pages[page] then
 		return draw_collection(formspec, page)
+	end
+	if page == "settings" then
+		return settings_menu.draw(formspec, player)
 	end
 
 	-- nodes page
@@ -646,37 +639,6 @@ if page == "planets" then
 
 	end
 
-if page == "trees" then
-
-		local inv = player:get_inventory() or nil
-
-		if not inv then
-			print ("NO INVENTORY FOUND")
-			return
-		end
-
-		 formspec = formspec
-
- .. "image_button_exit[0,0.5;1,1;smalltrees.png;smalltrees;]"
- .. "tooltip[smalltrees;Small Tree]"
- .. "image_button_exit[1,0.5;1,1;normaltrees.png;normaltrees;]"
- .. "tooltip[normaltrees;Tree]"
- .. "image_button_exit[2,0.5;1,1;bigtrees.png;bigtrees;]"
- .. "tooltip[bigtrees;Big Tree]"
-
- .. "image_button[0,6.5;1,1;gauche.png;main;]"
- .. "tooltip[main;Back to Menu]"
-
- .. "image_button_exit[1,6.5;1,1;rotate.png;rotate;]"
- .. "tooltip[rotate;Rotate]"
-
- .. "image_button_exit[2,6.5;1,1;nones.png;none;]"
- .. "tooltip[none;None]"
-
-.. ""
-
-	end
-
 	-- letters page
 	if page == "mathmenu" then
 
@@ -913,7 +875,6 @@ if page == "trees" then
 				icon = "bc_ui_character.png", color = "#6A1B9A" },
 			{ name = "vehicules", label = S("Vehicles"),
 				icon = "bc_ui_vehicules.png", color = "#C62828" },
-			{ name = "trees", label = S("Trees"), icon = "bc_ui_trees.png", color = "#2E7D32" },
 			{ name = "animals", label = S("Animals"),
 				icon = "bc_ui_animals.png", color = "#0277BD" },
 			{ name = "nodes", label = S("Build"), icon = "bc_ui_nodes.png", color = "#8D6E00" },
@@ -923,6 +884,8 @@ if page == "trees" then
 				icon = "bc_ui_lettermenu.png", color = "#AD1457" },
 			{ name = "mathmenu", label = S("Maths"),
 				icon = "bc_ui_mathmenu.png", color = "#00838F" },
+			{ name = "settings", label = S("Settings"),
+				icon = "bc_ui_settings.png", color = "#455A64" },
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
 			cards[#cards + 1] = {
@@ -994,6 +957,16 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return
 	end
 
+	if fields.settings then
+		inventory_plus.set_inventory_formspec(player,
+			inventory_plus.get_formspec(player, "settings"))
+		return
+	end
+
+	if settings_menu.handle(player, fields) then
+		return
+	end
+
 	if fields.village and type(inventory_plus.open_city_menu) == "function" then
 		inventory_plus.open_city_menu(player)
 		return
@@ -1012,7 +985,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	for _, page in ipairs({
 		"nodes", "nodes2", "nodes3",
 		"furnitures", "furnitures2", "furnitures3",
-		"vehicules", "trees", "animals",
+		"vehicules", "animals",
 		"lettermenu", "lettermenu2", "lettermenu3",
 		"mathmenu", "mathmenu2",
 	}) do
