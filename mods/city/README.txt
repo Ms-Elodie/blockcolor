@@ -1,6 +1,28 @@
 BlockColor City
-1. Copy the "city" folder into blockcolor/mods/ (remove the old "bc_vie" folder).
-2. Create a new world. The city is built automatically a few seconds after you join.
-3. Wand: punch (long press on mobile) a resident, a piece of furniture or the ground.
-   Use it in the air, or type /city, to open the menu.
-4. /city cars adds cars. /city build yes rebuilds the city where you stand.
+===============
+
+The city mod adds a town with residents and furniture to BlockColor.
+In a new world, the city is generated automatically a few seconds after
+you join.
+
+Controls
+--------
+
+Use the City wand on a resident, furniture, or the ground to open its
+interaction menu. Use the wand in the air or enter /city in chat to open
+the city menu.
+
+Commands
+--------
+
+/city
+    Open the city menu and receive the wand if you do not have one.
+
+/city build yes
+    Rebuild the city at your current location.
+
+/city cars
+    Add cars when the optional driftcar mod is installed.
+
+This mod is part of the BlockColor game. It depends on game-provided mods;
+do not install it by itself into another game without its dependencies.
