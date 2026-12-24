@@ -31,6 +31,7 @@ animations. The bundled model has no dedicated sitting, hand-washing or cooking
 clips yet, so those actions still use generic animations.
 
 Village generation clears terrain above the construction plot, reshapes terrain,
-and forms hills around the neighborhood. The entire lot is cleared up to 512
-nodes above its base before building, including when a village is extended.
+and forms hills around the neighborhood. The entire lot and its 12-node margin
+are cleared up to 512 nodes above the base before building, except for existing
+village houses near an extension.
 Choose an open location before confirming.

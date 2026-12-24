@@ -309,7 +309,7 @@ return function(city)
 		end
 		city.building = true
 		local x, z = math.floor(pos.x) - 28, math.floor(pos.z) - 24
-		local pad = 34
+		local pad = city.terrain_padding
 		local start = math.floor(pos.y)
 		core.chat_send_player(name, "Building the city; this can take a moment...")
 

@@ -1,8 +1,8 @@
 return function(city)
 	local core, V = core, city.V
-	local MARGIN, RING = 8, 26
+	local MARGIN, CLEAR_MARGIN, RING = 8, 12, 26
 	city.terrain_clearance = 512
-	city.terrain_padding = MARGIN + RING
+	city.terrain_padding = CLEAR_MARGIN + RING
 
 	local function ground_level(cx, cz, start)
 		local heights = {}
@@ -77,17 +77,49 @@ return function(city)
 		vm:set_data(data)
 		vm:write_to_map(true)
 
-		local clear_min = V(o.x, o.y, o.z)
-		local clear_max = V(o.x + city.width, o.y + city.terrain_clearance,
-			o.z + city.depth)
+		local clear_min = V(o.x - CLEAR_MARGIN, o.y, o.z - CLEAR_MARGIN)
+		local clear_max = V(o.x + city.width + CLEAR_MARGIN,
+			o.y + city.terrain_clearance, o.z + city.depth + CLEAR_MARGIN)
 		local clear_vm = core.get_voxel_manip()
 		local clear_emin, clear_emax = clear_vm:read_from_map(clear_min, clear_max)
 		local clear_area = VoxelArea:new({MinEdge = clear_emin, MaxEdge = clear_emax})
 		local clear_data = clear_vm:get_data()
+		local protected_houses = {}
+		for _, site in ipairs(city.sites) do
+			for _, house in ipairs(site.houses or {}) do
+				local other_z = house.z + (house.s or 1) * (house.depth or 16)
+				protected_houses[#protected_houses + 1] = {
+					min_x = house.x - 2,
+					max_x = house.x + (house.width or 24) + 2,
+					min_y = house.y - 2,
+					max_y = house.y + 20,
+					min_z = math.min(house.z, other_z) - 2,
+					max_z = math.max(house.z, other_z) + 2,
+				}
+			end
+		end
 		for x = clear_min.x, clear_max.x do
 			for z = clear_min.z, clear_max.z do
+				local protected_y = {}
+				for _, house in ipairs(protected_houses) do
+					if x >= house.min_x and x <= house.max_x
+							and z >= house.min_z and z <= house.max_z then
+						protected_y[#protected_y + 1] = {
+							min = house.min_y, max = house.max_y,
+						}
+					end
+				end
 				for y = clear_min.y, clear_max.y do
-					clear_data[clear_area:index(x, y, z)] = air
+					local protected = false
+					for _, bounds in ipairs(protected_y) do
+						if y >= bounds.min and y <= bounds.max then
+							protected = true
+							break
+						end
+					end
+					if not protected then
+						clear_data[clear_area:index(x, y, z)] = air
+					end
 				end
 			end
 		end
@@ -174,12 +206,14 @@ return function(city)
 				end
 			end
 		else
-			local first = math.min(o.z, anchor.z) + city.depth + 1
-			local last = math.max(o.z, anchor.z) - 1
+			local first = math.min(o.z, anchor.z) + 27
+			local last = math.max(o.z, anchor.z) + 21
 			for z = first, last do
 				for x = 25, 31 do
-					city.put(V(o.x + x, o.y - 1, z), (x == 25 or x == 31)
-						and "color:white" or "color:black")
+					local shoulder = x == 25 or x == 31
+					local lane_marking = x == 28 and z % 4 < 2
+					city.put(V(o.x + x, o.y - 1, z),
+						(shoulder or lane_marking) and "color:white" or "color:black")
 					city.put(V(o.x + x, o.y, z), "air")
 					city.put(V(o.x + x, o.y + 1, z), "air")
 				end
