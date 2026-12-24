@@ -15,6 +15,8 @@ Four small islands are connected to the main island by paved causeways.
 New islands also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
 with the new island city; existing worlds are not altered.
+Use `/spawn` to return to the starting plot. If movement remains blocked for
+several seconds, the player is returned there automatically.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
 Create a new world to get the island layout and first generated city. Existing
 world terrain is not converted automatically.
@@ -26,10 +28,10 @@ furniture, navigate between rooms, and can be given activity or movement orders
 with the city wand. Villagers have no visible name tags; their small floating
 icons show changing moods and brief symbols for activities. Elodie keeps her
 name and mayor title. Residents make occasional quiet sounds matching their
-needs. They use distinct looping character animations for sitting, cooking,
-hand-washing, eating, and computer use, and lie down across their beds at
-bedtime. The city also welcomes a pig and a panda when the animal mod is
-available.
+needs. Residents use BlockColor's animated character model with dedicated
+poses for sitting, cooking, hand-washing, eating, and computer use. The
+original `character.b3d` remains unchanged as a fallback. The city also
+welcomes a pig and a panda when the animal mod is available.
 Elodie is the mayor of each city; she wears pink and lives in the pink house.
 Type `/Elodie your message` or `/elodie your message` in the chat to talk to
 her. Her messages and replies appear in the public chat, and she can answer
@@ -89,4 +91,5 @@ sunny/rainy weather. Roof and city data persist with the world.
 City generation reshapes only its fixed plot and checks protection before
 building. Existing worlds and city sites are not converted automatically.
 
-City residents use the original BlockColor character model.
+City residents use `character_animated.b3d`, which preserves the original
+mesh proportions and skeleton while adding activity animations.

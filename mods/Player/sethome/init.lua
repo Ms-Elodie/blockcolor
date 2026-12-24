@@ -72,15 +72,17 @@ minetest.register_privilege("home", {
 	give_to_singleplayer = false
 })
 
+local function teleport_home(name)
+	if sethome.go(name) then
+		return true, "Teleported to home!"
+	end
+	return false, "Set a home using /sethome"
+end
+
 minetest.register_chatcommand("home", {
 	description = "Teleport you to your home point",
 	privs = {home = true},
-	func = function(name)
-		if sethome.go(name) then
-			return true, "Teleported to home!"
-		end
-		return false, "Set a home using /sethome"
-	end,
+	func = teleport_home,
 })
 
 minetest.register_chatcommand("sethome", {

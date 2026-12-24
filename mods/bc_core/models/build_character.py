@@ -1,17 +1,18 @@
-"""Rebuild character.b3d from the archived Blender source with BlockColor poses."""
+"""Build a separate animated character model without changing the original mesh."""
 
 import bpy
 import gzip
 import os
 import shutil
 import tempfile
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Quaternion, Vector
 
 
 MODEL_DIR = os.path.dirname(os.path.abspath(__file__))
 SOURCE_GZ = os.path.join(MODEL_DIR, "character.blend.gz")
 TEXTURE = os.path.join(MODEL_DIR, "character.png")
-SIZE_FACTOR = 2.626 / 5.895
+REFERENCE_MODEL = os.path.join(MODEL_DIR, "character.b3d")
+OUTPUT_MODEL = os.path.join(MODEL_DIR, "character_animated.b3d")
 FIRST_POSE_FRAME = 582
 SAMPLES = (0, 6, 12, 18, 24)
 
@@ -99,26 +100,6 @@ pose_cycles = {
 }
 
 
-def scale_source(armature, mesh, scene):
-    if scene.get("blockcolor_character_normalized"):
-        return
-    mesh.data.transform(Matrix.Scale(SIZE_FACTOR, 4))
-    bpy.context.view_layer.objects.active = armature
-    bpy.ops.object.mode_set(mode="EDIT")
-    for bone in armature.data.edit_bones:
-        bone.head *= SIZE_FACTOR
-        bone.tail *= SIZE_FACTOR
-    bpy.ops.object.mode_set(mode="OBJECT")
-    for action in bpy.data.actions:
-        for curve in action.fcurves:
-            if curve.data_path.endswith(".location"):
-                for key in curve.keyframe_points:
-                    key.co.y *= SIZE_FACTOR
-                    key.handle_left.y *= SIZE_FACTOR
-                    key.handle_right.y *= SIZE_FACTOR
-    scene["blockcolor_character_normalized"] = True
-
-
 def clear_generated_frames(action):
     for curve in action.fcurves:
         for index in range(len(curve.keyframe_points) - 1, -1, -1):
@@ -149,31 +130,166 @@ def insert_pose(armature, action, scene, frame, base, deltas):
     )
 
 
-def insert_action_sample(armature, main_action, source_action, scene, src, dst):
-    armature.animation_data.action = source_action
-    scene.frame_set(src)
-    sampled = {
-        pose_bone.name: (
-            pose_bone.rotation_quaternion.copy(),
-            pose_bone.location.copy(),
-        )
-        for pose_bone in armature.pose.bones
-    }
-    armature.animation_data.action = main_action
-    for pose_bone in armature.pose.bones:
-        pose_bone.rotation_quaternion = sampled[pose_bone.name][0]
-        pose_bone.location = sampled[pose_bone.name][1]
-        pose_bone.keyframe_insert(
-            data_path="rotation_quaternion", frame=dst, group=pose_bone.name
-        )
-    armature.pose.bones["Hips"].keyframe_insert(
-        data_path="location", frame=dst, group="Hips"
+def clear_scene_objects():
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    for obj in list(bpy.context.scene.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    for data in list(bpy.data.meshes):
+        if data.users == 0:
+            bpy.data.meshes.remove(data)
+    for data in list(bpy.data.armatures):
+        if data.users == 0:
+            bpy.data.armatures.remove(data)
+
+
+def read_model_signature(filepath):
+    clear_scene_objects()
+    result = bpy.ops.import_scene.b3d(
+        filepath=filepath,
+        constrain_size=0,
+        use_apply_transform=False,
     )
+    if "FINISHED" not in result:
+        raise RuntimeError("Could not import B3D model for validation: " + filepath)
+
+    mesh = next(
+        (obj for obj in bpy.context.scene.objects
+         if obj.type == "MESH" and obj.name == "Human_Mesh"),
+        None,
+    )
+    armature = next(
+        (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"),
+        None,
+    )
+    if not mesh or not armature:
+        raise RuntimeError("B3D model is missing the character mesh or armature.")
+
+    return {
+        "dimensions": tuple(mesh.dimensions),
+        "vertices": tuple(tuple(vertex.co) for vertex in mesh.data.vertices),
+        "bones": {
+            bone.name: (
+                bone.parent.name if bone.parent else None,
+                tuple(value for row in bone.matrix_local for value in row),
+            )
+            for bone in armature.data.bones
+        },
+    }
+
+
+def read_b3d_data(filepath):
+    try:
+        from io_scene_b3d.B3DParser import B3DList
+    except ImportError as error:
+        raise RuntimeError(
+            "The Blender B3D parser is required to validate the candidate."
+        ) from error
+    return B3DList().parse(filepath)
+
+
+def validate_model_preservation(reference_path, candidate_path):
+    try:
+        bpy.ops.import_scene.b3d.get_rna_type()
+    except KeyError as error:
+        raise RuntimeError(
+            "The Blender B3D importer is required to validate the candidate."
+        ) from error
+
+    reference = read_model_signature(reference_path)
+    candidate = read_model_signature(candidate_path)
+    reference_b3d = read_b3d_data(reference_path)
+    candidate_b3d = read_b3d_data(candidate_path)
+
+    if len(reference["vertices"]) != len(candidate["vertices"]):
+        raise RuntimeError("Candidate B3D changed the character mesh vertex count.")
+    if len(reference["bones"]) != len(candidate["bones"]):
+        raise RuntimeError("Candidate B3D changed the character skeleton.")
+    if set(reference["bones"]) != set(candidate["bones"]):
+        raise RuntimeError("Candidate B3D changed the character bone names.")
+
+    dimensions_delta = max(
+        abs(left - right)
+        for left, right in zip(reference["dimensions"], candidate["dimensions"])
+    )
+    if dimensions_delta > 0.001:
+        raise RuntimeError("Candidate B3D changed the character proportions.")
+
+    vertices_delta = max(
+        (
+            sum((left - right) ** 2 for left, right in zip(ref, new)) ** 0.5
+            for ref, new in zip(reference["vertices"], candidate["vertices"])
+        ),
+        default=0,
+    )
+    if vertices_delta > 0.0001:
+        raise RuntimeError("Candidate B3D changed the character mesh geometry.")
+
+    for name, (parent, matrix) in reference["bones"].items():
+        candidate_parent, candidate_matrix = candidate["bones"][name]
+        if parent != candidate_parent:
+            raise RuntimeError("Candidate B3D changed the bone hierarchy.")
+        if max(abs(left - right) for left, right in zip(matrix, candidate_matrix)) > 0.01:
+            raise RuntimeError("Candidate B3D changed a character bone transform.")
+
+    def skin_weights(data):
+        return {
+            node["name"]: tuple(node.get("bones", ()))
+            for node in data.get("nodes", ())
+            if "bones" in node
+        }
+
+    if skin_weights(reference_b3d) != skin_weights(candidate_b3d):
+        raise RuntimeError("Candidate B3D changed the character skin weights.")
+
+    expected_end = FIRST_POSE_FRAME + len(pose_cycles) * 25 - 1
+    if candidate_b3d.get("frames") != expected_end:
+        raise RuntimeError("Candidate B3D is missing the complete activity frame range.")
+
+    animation_nodes = {
+        node["name"]: {
+            key["frame"]: key.get("rotation", ())
+            for key in node.get("keys", ())
+        }
+        for node in candidate_b3d.get("nodes", ())
+    }
+    active_bones = {
+        "sit": ("LeftArm", "LeftForeArm"),
+        "computer": ("LeftForeArm", "RightForeArm"),
+        "cook": ("RightForeArm", "RightHand"),
+        "wash": ("LeftForeArm", "RightForeArm"),
+        "eat": ("RightArm", "RightForeArm"),
+    }
+    for index, name in enumerate(pose_cycles):
+        clip_start = FIRST_POSE_FRAME + index * 25
+        sample_frames = [clip_start + offset + 1 for offset in SAMPLES]
+        clip_moves = False
+        for bone in active_bones[name]:
+            if bone not in animation_nodes or any(
+                frame not in animation_nodes[bone] for frame in sample_frames
+            ):
+                raise RuntimeError(
+                    "Candidate B3D is missing animation keys for " + bone
+                )
+            samples = [animation_nodes[bone][frame] for frame in sample_frames]
+            if any(
+                max(
+                    (abs(left - right) for left, right in zip(first, second)),
+                    default=0,
+                ) > 0.01
+                for first, second in zip(samples, samples[1:])
+            ):
+                clip_moves = True
+                break
+        if not clip_moves:
+            raise RuntimeError("Candidate B3D activity clip has no motion: " + name)
 
 
 def main():
     if not os.path.isfile(SOURCE_GZ):
         raise FileNotFoundError(SOURCE_GZ)
+    if not os.path.isfile(REFERENCE_MODEL):
+        raise FileNotFoundError(REFERENCE_MODEL)
     temp_dir = tempfile.mkdtemp(prefix="blockcolor-character-build-")
     source_blend = os.path.join(temp_dir, "character.blend")
     with gzip.open(SOURCE_GZ, "rb") as source, open(source_blend, "wb") as target:
@@ -184,8 +300,15 @@ def main():
     mesh = bpy.data.objects.get("Human_Mesh")
     if not armature or not mesh or not armature.animation_data:
         raise RuntimeError("The archived BlockColor character rig is incomplete.")
-    if "ArmatureAction" not in bpy.data.actions or "Jump" not in bpy.data.actions:
+    if "ArmatureAction" not in bpy.data.actions:
         raise RuntimeError("The expected original character actions are missing.")
+
+    try:
+        bpy.ops.export_scene.b3d.get_rna_type()
+    except KeyError as error:
+        raise RuntimeError(
+            "Install the Blender 4-compatible io_scene_b3d exporter before building."
+        ) from error
 
     armature_modifier = next(
         (modifier for modifier in mesh.modifiers if modifier.type == "ARMATURE"),
@@ -196,7 +319,6 @@ def main():
     armature_modifier.object = armature
 
     scene = bpy.context.scene
-    scale_source(armature, mesh, scene)
     main_action = bpy.data.actions["ArmatureAction"]
     clear_generated_frames(main_action)
     armature.animation_data.action = main_action
@@ -217,16 +339,9 @@ def main():
                 clip_start + SAMPLES[sample_index], base, deltas,
             )
 
-    jump_start = FIRST_POSE_FRAME + len(pose_cycles) * 25
-    jump = bpy.data.actions["Jump"]
-    for sample_index, source_frame in enumerate((0, 6, 12, 18, 24)):
-        insert_action_sample(
-            armature, main_action, jump, scene, source_frame,
-            jump_start + SAMPLES[sample_index],
-        )
     armature.animation_data.action = main_action
     scene.frame_start = 0
-    scene.frame_end = jump_start + 24
+    scene.frame_end = FIRST_POSE_FRAME + len(pose_cycles) * 25 - 1
     scene.frame_set(26)
 
     image = bpy.data.images.load(TEXTURE, check_existing=True)
@@ -237,12 +352,6 @@ def main():
                 if node.type == "TEX_IMAGE":
                     node.image = image
 
-    try:
-        bpy.ops.export_scene.b3d.get_rna_type()
-    except KeyError as error:
-        raise RuntimeError(
-            "Install the Blender 4-compatible io_scene_b3d exporter before building."
-        ) from error
     b3d_temp = os.path.join(temp_dir, "character.b3d")
     result = bpy.ops.export_scene.b3d(
         filepath=b3d_temp,
@@ -256,19 +365,10 @@ def main():
     if "FINISHED" not in result or not os.path.isfile(b3d_temp):
         raise RuntimeError("Blender did not produce the character B3D export.")
 
-    blend_temp = os.path.join(temp_dir, "character.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=blend_temp, compress=False)
-    b3d_target = os.path.join(MODEL_DIR, "character.b3d")
-    blend_target = os.path.join(MODEL_DIR, "character.blend.gz")
-    b3d_staged = b3d_target + ".tmp"
-    blend_staged = blend_target + ".tmp"
-    shutil.copyfile(b3d_temp, b3d_staged)
-    with open(blend_temp, "rb") as source, gzip.open(blend_staged, "wb", compresslevel=9) as target:
-        shutil.copyfileobj(source, target)
-    os.replace(b3d_staged, b3d_target)
-    os.replace(blend_staged, blend_target)
+    validate_model_preservation(REFERENCE_MODEL, b3d_temp)
+    os.replace(b3d_temp, OUTPUT_MODEL)
     shutil.rmtree(temp_dir)
-    print("Built character.b3d and updated character.blend.gz")
+    print("Built character_animated.b3d; original character.b3d was not changed.")
 
 
 main()
