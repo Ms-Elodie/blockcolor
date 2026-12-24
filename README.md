@@ -15,6 +15,8 @@ encouraging players to create with shapes, contrast, and architecture.
 - Creative building with Blockcolor's eight-color palette and integrated mods.
 - New worlds use flat terrain and automatically generate the bounded
   **City Center** when the first player joins, with a temporary loading screen.
+  Generation only accepts air and BlockColor mapgen nodes; it does not build
+  over standard Minetest terrain or other nodes.
   It has 16 homes
   (cabins, bungalows, and two-storey houses with stairs), a police station,
   hospital, fire station, taxi company, market, cafe, post office, school,

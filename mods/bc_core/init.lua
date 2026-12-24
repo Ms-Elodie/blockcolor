@@ -32,10 +32,14 @@ function bc_core.character_texture(skin, outfit, pants)
 	skin = safe_color(skin, "#f4d0ad")
 	outfit = safe_color(outfit, "#1e88e5")
 	pants = safe_color(pants, "#43a047")
+	local function colorized_mask(name, color)
+		local texture = "((" .. name .. "^[colorize:" .. color .. ":255))"
+		return texture:gsub("%^", "\\%^"):gsub(":", "\\:")
+	end
 	return "character.png^[combine:32x32:0,0=character.png"
-		.. ":0,0=(bc_character_skin_mask.png^[colorize:" .. skin .. ":255)"
-		.. ":0,0=(bc_character_outfit_mask.png^[colorize:" .. outfit .. ":255)"
-		.. ":0,0=(bc_character_pants_mask.png^[colorize:" .. pants .. ":255)"
+		.. ":0,0=" .. colorized_mask("bc_character_skin_mask.png", skin)
+		.. ":0,0=" .. colorized_mask("bc_character_outfit_mask.png", outfit)
+		.. ":0,0=" .. colorized_mask("bc_character_pants_mask.png", pants)
 end
 
 minetest.register_item(":", {

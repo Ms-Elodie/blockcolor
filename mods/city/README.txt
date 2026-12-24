@@ -52,9 +52,9 @@ The menu can show or hide roofs, change wall height, and set the time. Roof and
 city data persist with the world.
 
 City generation reshapes only a fixed plot and its mountain boundary. It
-checks protection and rejects non-natural nodes before changing terrain.
-Natural-looking player constructions cannot always be distinguished from
-map-generated terrain, so choose an open area. Existing city sites are not
+checks protection and only accepts air and BlockColor mapgen nodes; standard
+Minetest terrain and other nodes are rejected. Since BlockColor terrain blocks
+can also be player-placed, choose an open area. Existing city sites are not
 extended or rewritten.
 
 City residents use the original BlockColor character model.
