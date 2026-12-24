@@ -54,6 +54,17 @@ return function(city)
 		end
 	end
 
+	local function activity_reserved(site, pos, except)
+		for _, entity in ipairs(site_residents(site)) do
+			local task = entity.task
+			if entity ~= except and task and task.action and task.pos
+					and vector.equals(task.pos, pos) then
+				return true
+			end
+		end
+		return false
+	end
+
 	local function free(pos)
 		local node = core.registered_nodes[core.get_node(pos).name]
 		local ground = core.registered_nodes[core.get_node(vector.offset(pos, 0, -1, 0)).name]
@@ -88,6 +99,11 @@ return function(city)
 	end
 
 	local function go(self, task)
+		local site = city.get_site(self.city_id)
+		if task.action and task.pos and activity_reserved(site, task.pos, self) then
+			say(self, "Someone is already using that")
+			return false
+		end
 		local from = feet(self)
 		local goals = {}
 		if task.floor then
@@ -176,7 +192,9 @@ return function(city)
 		local choices = {}
 		for _, object in ipairs(objects) do
 			for _, action in ipairs(wanted) do
-				if object.action == action then choices[#choices + 1] = object end
+				if object.action == action and not activity_reserved(site, object.pos, self) then
+					choices[#choices + 1] = object
+				end
 			end
 		end
 		if #choices > 0 then
@@ -410,7 +428,9 @@ return function(city)
 					if task.action == "sit" then
 						self.object:set_pos(vector.offset(self.before, 0, -0.12, 0))
 					end
-					animate(self, task.action == "computer" and "use" or "work")
+					local animation = (task.action == "computer" or task.action == "sit")
+						and "use" or "work"
+					animate(self, animation)
 					say(self, task.label or "Working")
 				end
 				if self.time > 7 then end_task(self) end

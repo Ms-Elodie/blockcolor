@@ -10,14 +10,32 @@ return function(city)
 	city.give_wand = give_wand
 
 	local function main_menu(name)
+		local offset = #city.sites == 0 and 1 or 0
+		local form = "formspec_version[4]size[6,8]"
+		if offset == 1 then
+			form = form .. "button_exit[0.5,0.2;5,0.8;build;Create village]"
+		end
+		local function button(y, field, label)
+			return ("button_exit[0.5,%f;5,0.8;%s;%s]"):format(y + offset, field, label)
+		end
 		core.show_formspec(name, "city:menu",
-			"formspec_version[4]size[6,7]"
-			.. "button_exit[0.5,0.3;5,1;view;Top view]"
-			.. "button_exit[0.5,1.4;5,1;roofs;Show / hide roofs]"
-			.. "button_exit[0.5,2.5;5,1;low;Low walls]"
-			.. "button_exit[0.5,3.6;5,1;high;High walls]"
-			.. "button_exit[0.5,4.7;5,1;day;Set morning]"
-			.. "button_exit[0.5,5.8;5,1;night;Set night]")
+			form
+			.. button(1.2, "view", "Top view")
+			.. button(2.2, "roofs", "Show / hide roofs")
+			.. button(3.2, "low", "Low walls")
+			.. button(4.2, "high", "High walls")
+			.. button(5.2, "day", "Set morning")
+			.. button(6.2, "night", "Set night"))
+	end
+
+	function city.request_build_confirmation(name)
+		core.show_formspec(name, "city:confirm_build",
+			"formspec_version[4]size[8,4]"
+			.. "label[0.5,0.5;Create the first BlockColor village?]"
+			.. "label[0.5,1.4;Creation reshapes terrain and replaces blocks in its footprint.]"
+			.. "label[0.5,1.9;Choose an open area before confirming.]"
+			.. "button_exit[1,2.8;2.5,0.8;build;Create village]"
+			.. "button_exit[4.5,2.8;2.5,0.8;cancel;Not now]")
 	end
 
 	local function use_wand(stack, player, pointed)
@@ -92,7 +110,15 @@ return function(city)
 
 	core.register_on_player_receive_fields(function(player, form, fields)
 		local name = player:get_player_name()
-		if form == "city:resident" then
+		if form == "city:confirm_build" then
+			if fields.build and #city.sites == 0 then
+				city.create(name, player:get_pos())
+			elseif fields.cancel then
+				core.chat_send_player(name,
+					"No village was created. Open the City wand menu to create one later.")
+			end
+			return true
+		elseif form == "city:resident" then
 			local self = city.find_resident(city.target[name])
 			if not self then return true end
 			if fields.select then city.selected[name] = city.resident_id(self) end
@@ -110,7 +136,9 @@ return function(city)
 			end
 			return true
 		elseif form == "city:menu" then
-			if fields.day then core.set_timeofday(0.3) end
+			if fields.build and #city.sites == 0 then
+				city.request_build_confirmation(name)
+			elseif fields.day then core.set_timeofday(0.3) end
 			if fields.night then core.set_timeofday(0.85) end
 			if fields.low or fields.high then
 				for _, site in ipairs(city.sites) do

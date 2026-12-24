@@ -139,10 +139,16 @@ return function(city)
 	end
 
 	local function blocked_by_door(x, d, y)
-		if y ~= 0 then return false end
+		local floor_y = y == 1 and 0 or y == 4 and 3 or y
 		for _, door in ipairs(doors) do
-			if math.abs(x - door[1]) + math.abs(d - door[2]) <= 1 then
-				return true
+			local levels = {0}
+			if door[2] == 7 or door[2] == 10 then levels[2] = 3 end
+			for _, door_y in ipairs(levels) do
+				if (floor_y == door_y or floor_y == door_y + 1)
+						and math.abs(x - door[1]) <= 1
+						and math.abs(d - door[2]) <= 1 then
+					return true
+				end
 			end
 		end
 		return false
@@ -240,7 +246,6 @@ return function(city)
 		if name:find("^hdb:armoire") then return "Get changed", "work" end
 		if name:find("^hdb:bench") then return "Rest", "sit" end
 		if name:find("^beds:bed_bottom") then return "Sleep", "sleep" end
-		if name:find("^stairs:slab_") then return "Wash hands", "wash" end
 		if name:find("^flowers:") then return "Smell the flowers", "smell" end
 	end
 
