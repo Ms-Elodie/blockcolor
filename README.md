@@ -1,17 +1,38 @@
 # Blockcolor
 
-**Blockcolor** is a minimalist custom game built for the **Luanti** voxel engine (formerly known as **Minetest**). 
+Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
+Minetest). Its visual style is built around a bold palette of eight colors,
+encouraging players to create with shapes, contrast, and architecture.
 
-The game delivers a unique sandbox experience by combining a clean visual style with rich, integrated mechanics.
+## Features
 
-## 💡 Game Concept
+- Creative building with Blockcolor's eight-color palette and integrated mods.
+- A four-house village generated the first time a world is opened.
+- Two-storey homes with furniture, stairs, doors, roofs, gardens, and a public
+  space.
+- Residents with day/night routines, pathfinding, furniture activities, and
+  simple social interactions.
+- A city wand for selecting residents and giving them activity or movement
+  orders.
 
-*   **Visual Minimalism:** Instead of complex or realistic textures, Blockcolor uses a strict and cohesive palette of **8 distinct colors**. This gives the world a bold, geometric, and "pop art" aesthetic.
+## City controls
 
-*   **Creativity Through Limitation:** By restricting the environment to these 8 pure colors, players are encouraged to get creative with their builds, focusing on shapes, contrasts, and architectural design rather than texture details.
+- Use the city wand on a resident to select or interact with them.
+- Use it on furniture to ask the selected resident to use that activity.
+- Use it on the ground to send the selected resident there.
+- Use the wand in the air or run `/city` to open the village menu.
+- Run `/city build yes` in singleplayer or as a server operator to create
+  another village. Choose a sufficiently distant area to avoid overlap.
+- Run `/city cars` to add cars when the optional `driftcar` mod is enabled.
 
-*   **A Feature-Rich Sandbox:** Despite its visual simplicity, the gameplay is incredibly diverse. The game comes fully equipped with built-in features so players don't have to install extra mods: .
+Residents use the animations available in the bundled character model. Their
+sleeping, walking, and generic activity poses are implemented; dedicated seated,
+hand-washing, and cooking animation clips are not yet included. Test the city in
+Luanti before relying on its generated layout in a production world.
 
-## ⚙️ Installation via ContentDB (CDB)
+## Install
 
-The easiest way to install Blockcolor is directly through the Luanti game client:
+Install Blockcolor through Luanti's ContentDB or place the game folder in the
+engine's `games` directory. The independent desktop/Android fork is maintained
+in [BlockColor-Standalone](https://github.com/Ms-Elodie/BlockColor-Standalone);
+that distribution removes ContentDB from its own interface.
