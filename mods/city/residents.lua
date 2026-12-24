@@ -31,9 +31,10 @@ return function(city)
 	end
 
 	local function say(self, text)
+		local name = self.role == 4 and "Elodie\nMayor" or self.name_
 		self.object:set_properties({
-			nametag = text and (self.name_ .. "\n" .. text) or self.name_,
-			nametag_color = "#FFFFFF",
+			nametag = text and (name .. "\n" .. text) or name,
+			nametag_color = self.role == 4 and "#FF69B4" or "#FFFFFF",
 		})
 	end
 
@@ -312,7 +313,8 @@ return function(city)
 			local site = info and city.get_site(info.city_id)
 			if not site or type(info.house) ~= "number" or not site.houses[info.house]
 					or type(info.name) ~= "string" or type(info.texture) ~= "string"
-					or (info.role ~= 1 and info.role ~= 2 and info.role ~= 3) then
+					or (info.role ~= 1 and info.role ~= 2 and info.role ~= 3
+						and info.role ~= 4) then
 				self.object:remove()
 				return
 			end

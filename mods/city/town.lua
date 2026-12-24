@@ -6,7 +6,7 @@ return function(city)
 			names = {"Alex", "Sam", "Lou"}, shirts = {"blue", "green", "orange"}},
 		{color = "yellow", roof = "black", door = "red",
 			names = {"Hugo", "Nina", "Tom"}, shirts = {"red", "pink", "green"}},
-		{color = "pink", roof = "blue", door = "white",
+		{color = "pink", roof = "pink", door = "white",
 			names = {"Max", "Emma", "Zoe"}, shirts = {"black", "yellow", "pink"}},
 		{color = "orange", roof = "black", door = "white",
 			names = {"Paul", "Lina", "Noah"}, shirts = {"white", "blue", "red"}},
@@ -17,10 +17,65 @@ return function(city)
 		{name = "standard", width = 24, depth = 16, floors = 2},
 	}
 	local hair = {"black", "orange", "yellow"}
+	local mayors_pending = {}
 
 	local function outfit(shirt, pants, hair_color, eyes)
 		return "cc_skin_white.png^shirt_" .. shirt .. ".png^pants_" .. pants
 			.. ".png^hair_" .. hair_color .. ".png^eyes_" .. eyes .. ".png"
+	end
+
+	local function ensure_mayor(site)
+		local house = site.houses[3]
+		if house and house.color == "pink" and house.roof ~= "pink" then
+			house.roof = "pink"
+			city.roof(house, site.roofs ~= false)
+			city.save()
+		end
+		if site.mayor_spawned == true or mayors_pending[site.id] then return end
+		if not house then
+			city.log("warning", "Could not assign a home to mayor Elodie for city " .. site.id)
+			return
+		end
+		local origin = (site.blocks or {site.origin})[1]
+		local pos = V(origin.x + 28, origin.y + 0.5, origin.z + 32)
+		mayors_pending[site.id] = true
+
+		local function spawn()
+			mayors_pending[site.id] = nil
+			for _, object in ipairs(core.get_objects_inside_radius(origin, 110)) do
+				local entity = object:get_luaentity()
+				if entity and entity.name == "city:resident" and entity.city_id == site.id
+						and entity.role == 4 then
+					site.mayor_spawned = true
+					city.save()
+					return
+				end
+			end
+			local object = core.add_entity(pos, "city:resident", core.serialize({
+				name = "Elodie",
+				city_id = site.id,
+				house = 3,
+				role = 4,
+				texture = outfit("pink", "white", "black", "green"),
+			}))
+			if object then
+				site.mayor_spawned = true
+				city.save()
+			else
+				city.log("warning", "Could not spawn mayor Elodie for city " .. site.id)
+			end
+		end
+
+		local ok, err = pcall(core.emerge_area,
+			V(pos.x - 2, pos.y - 2, pos.z - 2),
+			V(pos.x + 2, pos.y + 2, pos.z + 2),
+			function(_, _, remaining)
+				if remaining == 0 then core.after(0, spawn) end
+			end)
+		if not ok then
+			mayors_pending[site.id] = nil
+			city.log("warning", "Could not load mayor location: " .. tostring(err))
+		end
 	end
 
 	function city.spawn_cars(site, block_index, automatic)
@@ -121,6 +176,7 @@ return function(city)
 		city.build_environment(origin)
 		add_house_block(site, origin, 1)
 		city.sites[#city.sites + 1] = site
+		ensure_mayor(site)
 		city.spawn_cars(site, 1, true)
 		city.save()
 		return site
@@ -290,10 +346,12 @@ return function(city)
 						return
 					end
 
+					local terrain_pad = city.terrain_padding
 					local emerge_ok, emerge_err = pcall(core.emerge_area,
-						V(expansion.x - 2, expansion.y - 16, expansion.z - 2),
-						V(expansion.x + city.width + 2, expansion.y + 32,
-							expansion.z + city.depth + 2),
+						V(expansion.x - terrain_pad, expansion.y - 12,
+							expansion.z - terrain_pad),
+						V(expansion.x + city.width + terrain_pad, expansion.y + 30,
+							expansion.z + city.depth + terrain_pad),
 						function(_, _, extension_remaining)
 							if extension_remaining ~= 0 then return end
 							core.after(0, function()
@@ -331,6 +389,7 @@ return function(city)
 			end
 			for _, site in ipairs(city.sites) do
 				site.blocks = site.blocks or {site.origin}
+				ensure_mayor(site)
 				for block_index = 1, #site.blocks do
 					city.spawn_cars(site, block_index, true)
 				end
