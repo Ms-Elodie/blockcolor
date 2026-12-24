@@ -77,7 +77,7 @@ return function(city)
 			core.swap_node(pos, {name = "air"})
 		end
 		local ok, result = xpcall(function()
-			return core.find_path(from, to, 16, 1, 1, "A*_noprefetch")
+			return core.find_path(from, to, 32, 1, 1, "A*_noprefetch")
 		end, traceback)
 		for i, pos in ipairs(door_positions) do core.swap_node(pos, old_nodes[i]) end
 		if not ok then
