@@ -24,6 +24,18 @@ return function(city)
 			.. ".png^hair_" .. hair_color .. ".png^eyes_" .. eyes .. ".png"
 	end
 
+	local function resident_exists(site, block_number, house_index, role)
+		local origin = site.blocks[block_number]
+		for _, object in ipairs(core.get_objects_inside_radius(origin, 110)) do
+			local entity = object:get_luaentity()
+			if entity and entity.name == "city:resident" and entity.city_id == site.id
+					and entity.house == house_index and entity.role == role then
+				return true
+			end
+		end
+		return false
+	end
+
 	local function ensure_mayor(site)
 		local house = site.houses[3]
 		if house and house.color == "pink" and house.roof ~= "pink" then
@@ -119,31 +131,36 @@ return function(city)
 			local house_index = first_house + i - 1
 			local h = site.houses[house_index]
 			for role = 1, 3 do
-				local x = h.plan == "standard" and 9 + role * 2
-					or math.floor(h.width / 2) + (role - 2) * 2
-				local d = h.plan == "standard" and 8 or math.floor(h.depth / 2)
-				local p = city.at(h, x, d)
-				local resident_name = family.names[role]
-				if block_number > 1 then
-					resident_name = resident_name .. " " .. block_number
-				end
-				local obj = core.add_entity(V(p.x, p.y - 0.5 + (role == 3 and 0.7 or 1), p.z),
-					"city:resident", core.serialize({
-						name = resident_name,
-						city_id = site.id,
-						house = house_index,
-						role = role,
-						texture = outfit(family.shirts[role], role == 2 and "white" or "blue",
-							hair[(i + role) % #hair + 1], role == 2 and "green" or "black"),
-					}))
-				if not obj then
-					city.log("warning", "Could not spawn resident " .. resident_name)
+				if not resident_exists(site, block_number, house_index, role) then
+					local x = h.plan == "standard" and 9 + role * 2
+						or math.floor(h.width / 2) + (role - 2) * 2
+					local d = h.plan == "standard" and 8 or math.floor(h.depth / 2)
+					local p = city.at(h, x, d)
+					local resident_name = family.names[role]
+					if block_number > 1 then
+						resident_name = resident_name .. " " .. block_number
+					end
+					local obj = core.add_entity(V(p.x,
+						p.y - 0.5 + (role == 3 and 0.7 or 1), p.z),
+						"city:resident", core.serialize({
+							name = resident_name,
+							city_id = site.id,
+							house = house_index,
+							role = role,
+							texture = outfit(family.shirts[role],
+								role == 2 and "white" or "blue",
+								hair[(i + role) % #hair + 1],
+								role == 2 and "green" or "black"),
+						}))
+					if not obj then
+						city.log("warning", "Could not spawn resident " .. resident_name)
+					end
 				end
 			end
 		end
 	end
 
-	local function add_house_block(site, origin, block_number)
+	local function add_house_block(site, origin, block_number, register_site)
 		local first_house = #site.houses + 1
 		for i, family in ipairs(families) do
 			local north = i > 2
@@ -164,6 +181,9 @@ return function(city)
 			site.houses[#site.houses + 1] = h
 			city.build_house(h, site.roofs)
 		end
+		if register_site then
+			city.sites[#city.sites + 1] = site
+		end
 		add_residents(site, first_house, block_number)
 	end
 
@@ -174,8 +194,7 @@ return function(city)
 		end
 		local site = {id = id, origin = origin, houses = {}, blocks = {origin}, roofs = true}
 		city.build_environment(origin)
-		add_house_block(site, origin, 1)
-		city.sites[#city.sites + 1] = site
+		add_house_block(site, origin, 1, true)
 		ensure_mayor(site)
 		city.spawn_cars(site, 1, true)
 		city.save()
@@ -392,6 +411,24 @@ return function(city)
 				ensure_mayor(site)
 				for block_index = 1, #site.blocks do
 					city.spawn_cars(site, block_index, true)
+					local current_block = block_index
+					local origin = site.blocks[block_index]
+					local first_house = (current_block - 1) * #families + 1
+					local emerge_ok, emerge_err = pcall(core.emerge_area,
+						V(origin.x - 2, origin.y - 2, origin.z - 2),
+						V(origin.x + city.width + 2, origin.y + 8,
+							origin.z + city.depth + 2),
+						function(_, _, remaining)
+							if remaining == 0 then
+								core.after(0, function()
+									add_residents(site, first_house, current_block)
+								end)
+							end
+						end)
+					if not emerge_ok then
+						city.log("warning", "Could not restore residents for city block "
+							.. current_block .. ": " .. tostring(emerge_err))
+					end
 				end
 			end
 		end)
