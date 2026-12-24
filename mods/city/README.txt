@@ -11,9 +11,10 @@ Controls:
 2. Punch furniture to give the selected resident an activity order.
 3. Punch the ground to send the selected resident there.
 4. Use the wand in the air or type /city to open the menu.
-5. In singleplayer or as a server operator, use /city build yes to create an
-   additional village at your current location. Choose an open area away from
-   existing villages and player builds; nearby villages are rejected.
+5. In singleplayer or as a server operator, use /city build yes to request
+   another village. Confirm its location in the dialog. Generation reshapes
+   terrain and replaces blocks inside its footprint, so choose an open area
+   away from player builds and existing villages; nearby villages are rejected.
 6. /city cars adds cars to the most recently created village when driftcar is enabled.
 
 The menu can show or hide roofs, change wall height, set the time, and switch
