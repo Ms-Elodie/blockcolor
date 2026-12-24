@@ -64,8 +64,9 @@ return function(city)
 	function city.label_public_building(building)
 		if not building.name or not building.letter_color then return end
 		local start = math.floor((building.width + 1 - #building.name) / 2)
-		city.put_letters(city.at(building, start, 0, 2),
-			building.name, building.letter_color)
+		city.put_letters(city.at(building,
+			start + #building.name - 1, 0, 2),
+			building.name, building.letter_color, -1)
 	end
 
 	local function label_site_buildings(site)
@@ -367,6 +368,93 @@ return function(city)
 		end
 	end
 
+	local rural_home_offsets = {
+		{{x = 0, z = 180}},
+		{{x = -190, z = -85}, {x = -215, z = -60}},
+		{{x = 165, z = -130}, {x = 190, z = -115}, {x = 165, z = -145}},
+	}
+	local rural_homes_pending = {}
+
+	local function build_rural_homes(site)
+		if not city.island_world then return end
+		if type(site.rural_homes) ~= "table" then
+			local center_x = site.origin.x + math.floor(city.plot_width / 2)
+			local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+			site.rural_homes = {}
+			site.rural_groups_ready = {}
+			for group_index, group_offsets in ipairs(rural_home_offsets) do
+				site.rural_groups_ready[group_index] = false
+				for _, offset in ipairs(group_offsets) do
+					local color = ({"white", "yellow", "pink", "orange"})[
+						(#site.rural_homes % 4) + 1]
+					site.rural_homes[#site.rural_homes + 1] = {
+						x = center_x + offset.x,
+						y = site.origin.y,
+						z = center_z + offset.z,
+						s = 1,
+						plan = "cabin",
+						width = 12,
+						depth = 10,
+						floors = 1,
+						color = color,
+						roof = "black",
+						door = "white",
+						group = group_index,
+					}
+				end
+			end
+			city.save()
+		end
+		if type(site.rural_groups_ready) ~= "table" then
+			site.rural_groups_ready = {}
+		end
+
+		for group_index in ipairs(rural_home_offsets) do
+			local group_id = group_index
+			local key = site.id .. ":" .. group_id
+			if not site.rural_groups_ready[group_id] and not rural_homes_pending[key] then
+				local homes, min_x, min_z, max_x, max_z = {}, math.huge,
+					math.huge, -math.huge, -math.huge
+				for _, home in ipairs(site.rural_homes) do
+					if home.group == group_index then
+						homes[#homes + 1] = home
+						min_x = math.min(min_x, home.x)
+						min_z = math.min(min_z, home.z)
+						max_x = math.max(max_x, home.x + home.width)
+						max_z = math.max(max_z, home.z + home.depth)
+					end
+				end
+				if #homes == 0 then
+					site.rural_groups_ready[group_index] = true
+				else
+					rural_homes_pending[key] = true
+					local ok, err = pcall(core.emerge_area,
+						V(min_x - 2, site.origin.y - 168, min_z - 2),
+						V(max_x + 2, site.origin.y + 168, max_z + 2),
+						function(_, _, remaining)
+							if remaining ~= 0 then return end
+							core.after(0, function()
+								if not site.rural_groups_ready[group_id] then
+									for _, home in ipairs(homes) do
+										home.y = city.get_ground_level(home.x, home.z,
+											site.origin.y, home.width, home.depth)
+										city.build_house(home, site.roofs)
+									end
+									site.rural_groups_ready[group_id] = true
+									city.save()
+								end
+								rural_homes_pending[key] = nil
+							end)
+						end)
+					if not ok then
+						rural_homes_pending[key] = nil
+						city.log("warning", "Could not load rural homes: " .. tostring(err))
+					end
+				end
+			end
+		end
+	end
+
 	function city.build_site(origin)
 		local id = 1
 		for _, existing in ipairs(city.sites) do
@@ -396,6 +484,7 @@ return function(city)
 		end
 		city.spawn_service_vehicles(site, true)
 		city.spawn_village_animals(site)
+		build_rural_homes(site)
 		city.save()
 		return site
 	end
@@ -560,6 +649,7 @@ return function(city)
 			for _, site in ipairs(city.sites) do
 				site.blocks = site.blocks or {site.origin}
 				ensure_mayor(site)
+				build_rural_homes(site)
 				if site.public_buildings and #site.public_buildings > 0 then
 					local service_min = V(site.origin.x + 120,
 						site.origin.y - 2, site.origin.z)

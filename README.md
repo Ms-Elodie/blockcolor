@@ -2,9 +2,10 @@
 
 **Version 2.3.0 — City Center**
 
-**World recommendation for 2.3.0:** Create a new world to get the flat start
-and automatically generated City Center. Existing worlds remain playable;
-their terrain and existing city sites are not converted automatically.
+**World generation:** Create a new world for the medium-sized island layout:
+an urban center, natural wilderness, small rural home clusters, beaches, and
+ocean. Existing worlds remain playable; their terrain and existing city sites
+are not converted automatically.
 
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
@@ -13,15 +14,17 @@ encouraging players to create with shapes, contrast, and architecture.
 ## Features
 
 - Creative building with Blockcolor's eight-color palette and integrated mods.
-- New worlds use flat terrain and automatically generate the bounded
-  **City Center** when the first player joins, with a temporary loading screen.
-  Generation only accepts air and BlockColor mapgen nodes; it does not build
-  over standard Minetest terrain or other nodes.
-  It has 16 homes
-  (cabins, bungalows, and two-storey houses with stairs), a police station,
-  hospital, fire station, taxi company, market, cafe, post office, school,
-  library, a park, neighborhood roads, and a high mountain wall around its
-  180 x 176 block footprint.
+- New worlds generate a roughly 600-node-wide island, with a beach and ocean
+  around its edge. Distant terrain fades into fog rather than ending at a
+  visible wall.
+- The first player automatically gets the bounded **City Center** with a
+  temporary loading screen. Generation only accepts air and BlockColor mapgen
+  nodes; it does not build over standard Minetest terrain or other nodes.
+  The 180 x 176 block center has 16 homes (cabins, bungalows, and two-storey
+  houses with stairs), a police station, hospital, fire station, taxi company,
+  market, cafe, post office, school, library, a park, and neighborhood roads.
+- Beyond the city are natural wilderness and three small rural home groups
+  containing one, two, and three cabins.
 - The player starts on a vacant 28 x 28 home plot marked **YOUR HOME** in
   letter blocks, connected to the city by an access road. Public buildings
   have English names made from BlockColor letter blocks.
@@ -55,6 +58,8 @@ encouraging players to create with shapes, contrast, and architecture.
 - Use the wand in the air or run `/city` to open the village menu.
 - Run `/skin` or choose Character from the inventory menu to customize your
   character and preview changes before saving.
+- Use the First person / Third person button on the inventory menu to switch
+  camera views.
 - Moving cars appear automatically in each residential neighborhood;
   `/city cars` adds extra cars to the latest one. Service vehicles remain
   parked by their buildings.

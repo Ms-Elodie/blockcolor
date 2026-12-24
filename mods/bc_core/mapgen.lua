@@ -351,3 +351,82 @@ else
 	register_biomes(31000)
 	register_decorations()
 end
+
+local island_radius = 300
+local shore_width = 64
+local water_level = tonumber(minetest.get_mapgen_setting("water_level")) or 1
+local sea_floor = water_level - 12
+local air = minetest.CONTENT_AIR
+local island_nodes
+
+bc_core.island_worldgen_enabled = true
+minetest.register_on_mods_loaded(function()
+	island_nodes = {
+		beach = minetest.get_content_id("comboblock:slab_yellow_onc_slab_yellow"),
+		grass = minetest.get_content_id("color:green"),
+		rock = minetest.get_content_id("color:black"),
+		water = minetest.get_content_id("water:blue_water_source"),
+	}
+end)
+
+minetest.register_on_generated(function(minp, maxp)
+	if not bc_core.island_worldgen_enabled or not island_nodes
+			or maxp.y < sea_floor - 8 then
+		return
+	end
+
+	local inner_radius = island_radius - shore_width
+	local farthest_x = math.max(math.abs(minp.x), math.abs(maxp.x))
+	local farthest_z = math.max(math.abs(minp.z), math.abs(maxp.z))
+	if math.sqrt(farthest_x * farthest_x + farthest_z * farthest_z) < inner_radius then
+		return
+	end
+
+	local vm, emin, emax = minetest.get_mapgen_object("voxelmanip")
+	if not vm then return end
+	local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
+	local data = vm:get_data()
+	local changed = false
+	for x = math.max(minp.x, emin.x), math.min(maxp.x, emax.x) do
+		for z = math.max(minp.z, emin.z), math.min(maxp.z, emax.z) do
+			local radius = math.sqrt(x * x + z * z)
+			if radius >= inner_radius then
+				local top = sea_floor
+				if radius < island_radius then
+					local progress = (radius - inner_radius) / shore_width
+					progress = progress * progress * (3 - 2 * progress)
+					local noise = 2 * math.sin(x * 0.02) + 2 * math.cos(z * 0.02)
+					top = math.floor(sea_level + 18 * (1 - progress)
+						- 12 * progress + noise * (1 - progress))
+				end
+
+				for y = minp.y, maxp.y do
+					local index = area:index(x, y, z)
+					local content
+					if y <= top then
+						if y >= top - 2 then
+							content = radius < island_radius and top > water_level + 4
+								and island_nodes.grass or island_nodes.beach
+						elseif y >= sea_floor - 8 then
+							content = island_nodes.rock
+						end
+					elseif y <= water_level then
+						content = island_nodes.water
+					else
+						content = air
+					end
+
+					if content and data[index] ~= content then
+						data[index] = content
+						changed = true
+					end
+				end
+			end
+		end
+	end
+
+	if changed then
+		vm:set_data(data)
+		vm:write_to_map(true)
+	end
+end)

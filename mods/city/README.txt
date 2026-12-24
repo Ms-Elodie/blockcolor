@@ -1,17 +1,19 @@
 BlockColor City - City Center
 
-New BlockColor worlds use flat terrain and automatically build their first
-city after the player enters. A black loading screen stays up while terrain
-is prepared and the city is generated. The fixed 180 x 176 block layout has
+New BlockColor worlds generate a medium-sized island with a city, natural
+wilderness, small rural home groups, a beach, and ocean. The first player
+automatically triggers city generation. A black loading screen stays up while
+terrain is prepared. The fixed 180 x 176 block layout has
 16 homes, a separate 28 x 28 plot reserved for the player's house, a police
 station, hospital, fire station, taxi company, market, cafe, post office,
 school, library, and a public park. The player starts on the vacant plot, marked
 with BlockColor letters spelling "YOUR HOME", and can walk along the access
 road to visit the city. Public buildings are named in English with BlockColor
-letter blocks. A high mountain wall encloses the city.
+letter blocks. New worlds place the city on a medium-sized island with a
+wooded wilderness, small rural home groups, a beach, and ocean.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
-For BlockColor 2.3.0, creating a new world is recommended to get the intended
-flat start and first generated city.
+Create a new world to get the island layout and first generated city. Existing
+world terrain is not converted automatically.
 
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
@@ -48,13 +50,10 @@ Controls:
    vehicles are parked by their matching buildings in blue, white, red and
    yellow.
 
-The menu can show or hide roofs, change wall height, and set the time. Roof and
-city data persist with the world.
+The village menu has controls for roofs and wall height, plus day/night and
+sunny/rainy weather. Roof and city data persist with the world.
 
-City generation reshapes only a fixed plot and its mountain boundary. It
-checks protection and only accepts air and BlockColor mapgen nodes; standard
-Minetest terrain and other nodes are rejected. Since BlockColor terrain blocks
-can also be player-placed, choose an open area. Existing city sites are not
-extended or rewritten.
+City generation reshapes only its fixed plot and checks protection before
+building. Existing worlds and city sites are not converted automatically.
 
 City residents use the original BlockColor character model.

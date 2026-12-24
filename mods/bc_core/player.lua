@@ -134,6 +134,14 @@ minetest.register_on_joinplayer(function(player)
 	local name = player:get_player_name()
 	bc_core.player_attached[name] = false
 	bc_core.player_set_model(player, "character.b3d")
+	if player.set_sky and player.set_sun then
+		player:set_sky({
+			fog = {
+				fog_distance = 200,
+				fog_start = 0.72,
+			},
+		})
+	end
 	player:set_local_animation({x=0, y=0}, {x=0, y=0}, {x=0, y=0}, {x=0, y=0}, 0)
 
 	player:hud_set_hotbar_image("gui_hotbar.png")

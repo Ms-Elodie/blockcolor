@@ -734,9 +734,17 @@ if page == "trees" then
 				.. "tooltip[" .. field .. ";" .. label .. "]"
 		end
 
+		if type(player.set_camera) == "function" then
+			local camera_mode = player:get_attribute("blockcolor:camera_mode")
+			local camera_label = camera_mode == "third"
+				and S("Third person") or S("First person")
+			formspec = formspec
+				.. "button[0.35,6.45;3.2,0.62;camera_toggle;"
+				.. minetest.formspec_escape(camera_label) .. "]"
+		end
 		formspec = formspec
 			.. "style[quit;bgcolor=#243449;textcolor=#F5F7FA;border=false]"
-			.. "button_exit[2.5,6.45;3,0.62;quit;"
+			.. "button_exit[4.45,6.45;3.2,0.62;quit;"
 			.. minetest.formspec_escape(S("Back to game")) .. "]"
 	end
 
@@ -745,6 +753,11 @@ end
 
 -- register_on_joinplayer
 minetest.register_on_joinplayer(function(player)
+	local camera_mode = player:get_attribute("blockcolor:camera_mode")
+	if type(player.set_camera) == "function"
+			and (camera_mode == "first" or camera_mode == "third") then
+		player:set_camera({mode = camera_mode})
+	end
 
 	minetest.after(1, function()
 
@@ -768,6 +781,16 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 
 	if fields.village and type(inventory_plus.open_city_menu) == "function" then
 		inventory_plus.open_city_menu(player)
+		return
+	end
+
+	if fields.camera_toggle and type(player.set_camera) == "function" then
+		local current = player:get_attribute("blockcolor:camera_mode")
+		local next_mode = current == "third" and "first" or "third"
+		player:set_camera({mode = next_mode})
+		player:set_attribute("blockcolor:camera_mode", next_mode)
+		inventory_plus.set_inventory_formspec(player,
+			inventory_plus.get_formspec(player, "main"))
 		return
 	end
 
