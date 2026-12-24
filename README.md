@@ -1,6 +1,6 @@
 # Blockcolor
 
-**Version 2.1.2**
+**Version 2.1.3**
 
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
@@ -35,7 +35,5 @@ Luanti before relying on its generated layout in a production world.
 
 ## Install
 
-Install Blockcolor through Luanti's ContentDB or place the game folder in the
-engine's `games` directory. The independent desktop/Android fork is maintained
-in [BlockColor-Standalone](https://github.com/Ms-Elodie/BlockColor-Standalone);
-that distribution removes ContentDB from its own interface.
+Place the game folder in Luanti's `games` directory. BlockColor is maintained as
+a source game for Luanti; no standalone, web, or Android edition is provided.
