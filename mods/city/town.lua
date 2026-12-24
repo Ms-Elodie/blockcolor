@@ -54,6 +54,29 @@ return function(city)
 			roof = "black", door = "white", x = 126, z = 136, width = 12,
 			depth = 10, name = "LIBRARY", letter_color = "white"},
 	}
+	if city.island_world then
+		table.insert(public_building_plans, 1, {
+			key = "cityhall", label = S("City hall"), color = "white",
+			roof = "blue", door = "blue", x = 78, z = 68, width = 24,
+			depth = 16, house_plan = "standard", name = "CITY HALL",
+			letter_color = "blue",
+		})
+		for _, plan in ipairs(public_building_plans) do
+			if plan.key == "post" then
+				plan.x, plan.z = 106, 54
+			elseif plan.key == "library" then
+				plan.x, plan.z = 106, 68
+			elseif plan.key == "taxi" then
+				plan.x, plan.z = 126, 104
+			elseif plan.key == "market" then
+				plan.x, plan.z = 126, 122
+			elseif plan.key == "cafe" then
+				plan.x, plan.z = 139, 122
+			elseif plan.key == "school" then
+				plan.x, plan.z = 139, 136
+			end
+		end
+	end
 	local public_buildings_by_key = {}
 	for _, plan in ipairs(public_building_plans) do
 		public_buildings_by_key[plan.key] = plan
@@ -235,7 +258,10 @@ return function(city)
 		if site.animals_spawned then return true end
 		local block = (site.blocks or {site.origin})[1]
 		if not block then return false end
-		local animals = {
+		local animals = city.island_world and {
+			{"mobs_animal:adultpig", 157, 48},
+			{"mobs_animal:adultpanda", 175, 48},
+		} or {
 			{"mobs_animal:adultpig", 26, 31},
 			{"mobs_animal:adultpanda", 30, 33},
 		}
@@ -244,7 +270,9 @@ return function(city)
 			if not core.registered_entities[name] then
 				return false
 			end
-			local pos = V(block.x + animal[2], block.y, block.z + animal[3])
+			local pos = city.island_world
+				and V(site.origin.x + animal[2], site.origin.y, site.origin.z + animal[3])
+				or V(block.x + animal[2], block.y, block.z + animal[3])
 			local present = false
 			for _, object in ipairs(core.get_objects_inside_radius(pos, 6)) do
 				local entity = object:get_luaentity()
@@ -305,12 +333,25 @@ return function(city)
 		local first_house = #site.houses + 1
 		for i, family in ipairs(families) do
 			local north = i > 2
-			local plan = plans[(i + block_number - 2) % #plans + 1]
+			local plan_index = (i + block_number - 2) % #plans + 1
+			if city.island_world and i > 2
+					and plan_index == #plans then
+				plan_index = 2
+			end
+			local plan = plans[plan_index]
+			local house_x = origin.x + ((i - 1) % 2) * 32
+			local house_z = origin.z + (north and 31 or 17)
+			local house_s = north and 1 or -1
+			if city.island_world then
+				house_x = origin.x + ((i - 1) % 2) * 30 + 2
+				house_z = origin.z + (north and 29 or 4)
+				house_s = 1
+			end
 			local h = {
-				x = origin.x + ((i - 1) % 2) * 32,
+				x = house_x,
 				y = origin.y,
-				z = origin.z + (north and 31 or 17),
-				s = north and 1 or -1,
+				z = house_z,
+				s = house_s,
 				plan = plan.name,
 				width = plan.width,
 				depth = plan.depth,
@@ -338,10 +379,11 @@ return function(city)
 				y = site.origin.y,
 				z = site.origin.z + plan.z,
 				s = -1,
-				plan = plan.width > 12 and "bungalow" or "cabin",
+				plan = plan.house_plan
+					or (plan.width > 12 and "bungalow" or "cabin"),
 				width = plan.width,
 				depth = plan.depth,
-				floors = 1,
+				floors = plan.house_plan == "standard" and 2 or 1,
 				color = plan.color,
 				roof = plan.roof,
 				door = plan.door,
@@ -357,6 +399,10 @@ return function(city)
 				city.put(city.at(h, 3, 3), "hdb:deskwhite")
 				city.put(city.at(h, 5, 3), "hdb:frigo" .. "white")
 				city.put(city.at(h, 4, 4), "ma_pops_furniture:chair_orange")
+			elseif h.key == "cityhall" then
+				city.put(city.at(h, 10, 4), "hdb:deskwhite")
+				city.put(city.at(h, 11, 4), "hdb:computerwhite")
+				city.put(city.at(h, 9, 4), "ma_pops_furniture:chair_blue")
 			elseif h.key == "cafe" then
 				city.put(city.at(h, 5, 4), "ma_pops_furniture:table_orange")
 				city.put(city.at(h, 4, 4), "ma_pops_furniture:chair_orange")
@@ -370,8 +416,8 @@ return function(city)
 
 	local rural_home_offsets = {
 		{{x = 0, z = 180}},
-		{{x = -190, z = -85}, {x = -215, z = -60}},
-		{{x = 165, z = -130}, {x = 190, z = -115}, {x = 165, z = -145}},
+		{{x = -150, z = 110}, {x = -175, z = 130}},
+		{{x = 150, z = 110}, {x = 175, z = 130}, {x = 150, z = 145}},
 	}
 	local rural_homes_pending = {}
 	local rural_landscape_pending = {}
@@ -389,12 +435,26 @@ return function(city)
 		local center_x = site.origin.x + math.floor(city.plot_width / 2)
 		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
 		local water_level = tonumber(core.get_mapgen_setting("water_level")) or 1
-		local minp = V(center_x - 235,
-			math.min(site.origin.y - 40, water_level - 16), center_z - 110)
-		local maxp = V(center_x + 240,
-			math.max(site.origin.y + 48, water_level + 40), center_z + 180)
-		local ok, err = pcall(core.emerge_area, minp, maxp, function(_, _, remaining)
-			if remaining ~= 0 then return end
+		local min_y = math.min(site.origin.y - 40, water_level - 16)
+		local max_y = math.max(site.origin.y + 48, water_level + 40)
+		local areas = {
+			{V(center_x - 235, min_y, center_z - 100),
+				V(center_x + 240, max_y, center_z + 180)},
+			{V(center_x - 320, min_y, center_z - 5),
+				V(center_x + 320, max_y, center_z + 5)},
+			{V(center_x + 29, min_y, center_z - 320),
+				V(center_x + 39, max_y, center_z + 320)},
+			{V(center_x + 305, min_y, center_z - 35),
+				V(center_x + 375, max_y, center_z + 35)},
+			{V(center_x - 375, min_y, center_z - 35),
+				V(center_x - 305, max_y, center_z + 35)},
+			{V(center_x - 1, min_y, center_z - 375),
+				V(center_x + 69, max_y, center_z - 305)},
+			{V(center_x - 1, min_y, center_z + 305),
+				V(center_x + 69, max_y, center_z + 375)},
+		}
+
+		local function build_landscape()
 			core.after(0, function()
 				local build_ok, built = xpcall(function()
 					return city.build_rural_landscape(site)
@@ -413,11 +473,27 @@ return function(city)
 						"Could not build rural scenery because the water node is unavailable.")
 				end
 			end)
-		end)
-		if not ok then
-			rural_landscape_pending[site.id] = nil
-			city.log("warning", "Could not load rural roads and scenery: " .. tostring(err))
 		end
+
+		local function emerge_area(index)
+			local area = areas[index]
+			if not area then
+				build_landscape()
+				return
+			end
+			local ok, err = pcall(core.emerge_area, area[1], area[2],
+				function(_, _, remaining)
+					if remaining == 0 then
+						core.after(0, function() emerge_area(index + 1) end)
+					end
+				end)
+			if not ok then
+				rural_landscape_pending[site.id] = nil
+				city.log("warning", "Could not load rural roads and scenery: "
+					.. tostring(err))
+			end
+		end
+		emerge_area(1)
 	end
 
 	local function build_rural_homes(site)
@@ -594,6 +670,10 @@ return function(city)
 		end
 		local x = math.floor(pos.x) - math.floor(city.plot_width / 2)
 		local z = math.floor(pos.z) - math.floor(city.plot_depth / 2)
+		if city.island_world then
+			x = -math.floor(city.plot_width / 2)
+			z = -math.floor(city.plot_depth / 2)
+		end
 		local pad = city.terrain_padding
 		local start = math.floor(pos.y)
 		if not location_available({x = x, z = z}) then
