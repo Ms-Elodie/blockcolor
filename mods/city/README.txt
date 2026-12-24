@@ -20,15 +20,16 @@ Create a new world to get the island layout and first generated city. Existing
 world terrain is not converted automatically.
 
 The default village population is 16 residents, with one resident in each
-house; the population limit can be adjusted up to 48 by server-side code.
+house. The host can adjust the population limit up to 48 in the game settings.
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
-with the city wand. Their nametags and floating icons show changing moods, and
-they make occasional quiet sounds that match their current needs. Residents use
-BlockColor's original character model and its current locomotion and work
-animations. At bedtime they lie down across their beds; dedicated poses for
-sitting, cooking, hand-washing, eating, and computer use are not included yet.
-The city also welcomes a pig and a panda when the animal mod is available.
+with the city wand. Villagers have no visible name tags; their small floating
+icons show changing moods and brief symbols for activities. Elodie keeps her
+name and mayor title. Residents make occasional quiet sounds matching their
+needs. They use distinct looping character animations for sitting, cooking,
+hand-washing, eating, and computer use, and lie down across their beds at
+bedtime. The city also welcomes a pig and a panda when the animal mod is
+available.
 Elodie is the mayor of each city; she wears pink and lives in the pink house.
 Type `/Elodie your message` or `/elodie your message` in the chat to talk to
 her. Her messages and replies appear in the public chat, and she can answer
@@ -46,18 +47,19 @@ execute game actions.
 Elodie also greets each player in chat after they join, using a greeting that
 matches her current mood.
 
-Residents now use physical collision and steer around each other while moving.
-Their paths keep a small personal-space gap; a resident blocked by another for
-several seconds abandons that task and retries later rather than standing
-intersected or stuck together.
+Residents use physical collision and steer around each other while moving.
+Their paths keep a small personal-space gap. After three seconds blocked, a
+resident automatically looks for a clear nearby spot, then resumes its routine;
+if no spot is available, it abandons that task and retries later.
 
 The weather gently alternates between clear periods and short rain showers.
 Rain has soft audio and particle effects; birds sing near villages during the
 day, and traffic can be heard close to moving cars. Music and moving cars are
 active by default. Use `/city weather rain` or `/city weather clear` to preview
 either state. `/city animals` adds the village animals to an existing city.
-Music and ambience can be adjusted in the game settings; `/music` toggles the
-background track for your player.
+Music volume and city ambience can be adjusted separately in the game settings.
+Changing music volume fades the current loop without restarting it. `/music`
+toggles the background track for your player.
 
 When the player looks at an interactive block or comes near a chair, a small
 prompt shows the available action. Use the normal right-click control or tap
@@ -75,6 +77,11 @@ Controls:
    extra cars to the latest neighborhood. Police, hospital, fire and taxi
    vehicles are parked by their matching buildings in blue, white, red and
    yellow.
+
+Talk to Elodie with `/Elodie <message>` or `/elodie <message>`. Type `/Elodie`
+without a message to see examples. Her dialogue is generated locally from the
+game's response library, can follow or stop following the player, and reacts to
+virtual hugs and comfort requests.
 
 The village menu has controls for roofs and wall height, plus day/night and
 sunny/rainy weather. Roof and city data persist with the world.
