@@ -1,7 +1,6 @@
 return function(city)
 	local core = core
 	local S = city.S
-	local pending_builds = {}
 	local generation_viewers = {}
 
 	local function give_wand(player)
@@ -15,19 +14,17 @@ return function(city)
 	local function main_menu(name)
 		local form = bc_core.gui_base(6, 8, S("City management"))
 			.. "box[0.25,0.65;5.5,6.9;" .. bc_core.gui_panel_color .. "]"
-			.. "button_exit[0.5,0.7;5,0.8;build;"
-			.. core.formspec_escape(S("Create a new city")) .. "]"
 		local function button(y, field, label)
 			return ("button_exit[0.5,%f;5,0.8;%s;%s]"):format(
 				y, field, core.formspec_escape(S(label)))
 		end
 		core.show_formspec(name, "city:menu",
 			form
-			.. button(1.7, "roofs", "Show / hide roofs")
-			.. button(2.7, "low", "Low walls")
-			.. button(3.7, "high", "High walls")
-			.. button(4.7, "day", "Set morning")
-			.. button(5.7, "night", "Set night"))
+			.. button(1.2, "roofs", "Show / hide roofs")
+			.. button(2.2, "low", "Low walls")
+			.. button(3.2, "high", "High walls")
+			.. button(4.2, "day", "Set morning")
+			.. button(5.2, "night", "Set night"))
 	end
 
 	function city.show_generation_screen(player_or_name)
@@ -38,8 +35,10 @@ return function(city)
 		core.show_formspec(name, "city:generation",
 			"formspec_version[4]size[8,4]no_prepend[]"
 			.. "bgcolor[#000000;true;#000000]"
-			.. "label[2.2,1.7;" .. core.formspec_escape(S(
-				"Creating your city. Please wait...")) .. "]")
+			.. "style_type[label;textcolor=#FFFFFF]"
+			.. "label[1.75,1.35;Welcome to BlockColor City]"
+			.. "label[1.15,2.1;" .. core.formspec_escape(S(
+				"Your city is getting ready to welcome you...")) .. "]")
 	end
 
 	function city.close_generation_screens()
@@ -47,29 +46,6 @@ return function(city)
 			core.close_formspec(name, "city:generation")
 		end
 		generation_viewers = {}
-	end
-
-	function city.request_build_confirmation(name)
-		local player = core.get_player_by_name(name)
-		if not player then return false end
-		pending_builds[name] = vector.round(player:get_pos())
-		local title = #city.sites == 0
-			and S("Create the first BlockColor city?")
-			or S("Create another BlockColor city?")
-		core.show_formspec(name, "city:confirm_build",
-			bc_core.gui_base(8, 4, title)
-			.. "box[0.25,0.65;7.5,2.1;" .. bc_core.gui_panel_color .. "]"
-			.. "label[0.5,0.9;" .. core.formspec_escape(S(
-				"Fixed city with homes, services, shops and a park.")) .. "]"
-			.. "label[0.5,1.45;" .. core.formspec_escape(S(
-				"A mountain wall surrounds the city; no extensions.")) .. "]"
-			.. "label[0.5,2;" .. core.formspec_escape(S(
-				"Terrain changes; choose open, unprotected space.")) .. "]"
-			.. "button_exit[1,3;2.5,0.65;build;"
-			.. core.formspec_escape(S("Create city")) .. "]"
-			.. "button_exit[4.5,3;2.5,0.65;cancel;"
-			.. core.formspec_escape(S("Not now")) .. "]")
-		return true
 	end
 
 	local function use_wand(stack, player, pointed)
@@ -108,8 +84,8 @@ return function(city)
 	})
 
 	core.register_chatcommand("city", {
-		params = "[build yes | cars | animals | weather rain|clear]",
-		description = S("City menu, city creation, traffic, animals, or weather."),
+		params = "[cars | animals | weather rain|clear]",
+		description = S("City menu, traffic, animals, or weather."),
 		func = function(name, param)
 			local player = core.get_player_by_name(name)
 			if not player then return false end
@@ -120,10 +96,6 @@ return function(city)
 			end
 			if not core.is_singleplayer() and not core.check_player_privs(name, {server = true}) then
 				return false, S("You need the 'server' privilege in multiplayer.")
-			end
-			if param == "build yes" then
-				city.request_build_confirmation(name)
-				return true, S("Confirm the city location in the City dialog.")
 			end
 			if param == "cars" and core.registered_entities["city:car"] then
 				local site = city.sites[#city.sites]
@@ -149,7 +121,7 @@ return function(city)
 				return true, S("Weather changed to @1.", weather)
 			end
 			return false, S(
-				"Use: /city, /city build yes, /city cars, /city animals, /city weather rain|clear")
+				"Use: /city, /city cars, /city animals, /city weather rain|clear")
 		end,
 	})
 
@@ -176,16 +148,6 @@ return function(city)
 					self.name_, city.talk_reply(self, "goodbye")))
 			end
 			return true
-		elseif form == "city:confirm_build" then
-			local origin = pending_builds[name]
-			pending_builds[name] = nil
-			if fields.build and origin then
-				city.create(name, origin)
-			elseif fields.cancel then
-				core.chat_send_player(name,
-					S("No city was created. Use /city build yes when you are ready."))
-			end
-			return true
 		elseif form == "city:resident" then
 			local self = city.find_resident(city.target[name])
 			if not self then return true end
@@ -208,9 +170,7 @@ return function(city)
 			end
 			return true
 		elseif form == "city:menu" then
-			if fields.build then
-				city.request_build_confirmation(name)
-			elseif fields.day then core.set_timeofday(0.3) end
+			if fields.day then core.set_timeofday(0.3) end
 			if fields.night then core.set_timeofday(0.85) end
 			if fields.low or fields.high then
 				for _, site in ipairs(city.sites) do
@@ -239,7 +199,6 @@ return function(city)
 	core.register_on_leaveplayer(function(player)
 		local name = player:get_player_name()
 		city.selected[name], city.target[name] = nil, nil
-		pending_builds[name] = nil
 		generation_viewers[name] = nil
 	end)
 
