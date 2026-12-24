@@ -62,7 +62,7 @@ for i in ipairs(source_list) do
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
 		wield_scale = {x=1,y=1,z=0.5},
 		paramtype = "light",
-		use_texture_alpha = "clip",
+		use_texture_alpha = "blend",
 		sunlight_propagates = true,
 		sounds = bc_core.sound_glass(),
 		groups = {cracky=3,oddly_breakable_by_hand=3},
