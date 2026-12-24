@@ -436,4 +436,162 @@ return function(city)
 	function city.get_ground_level(x, z, start, width, depth)
 		return ground_level(x, z, start, width, depth)
 	end
+
+	local rural_routes = {
+		{
+			{x = 92, z = -86}, {x = 98, z = -64}, {x = 80, z = -34},
+			{x = 62, z = -3}, {x = 45, z = 32}, {x = 28, z = 67},
+			{x = 12, z = 104}, {x = 3, z = 142}, {x = 0, z = 173},
+		},
+		{
+			{x = 92, z = -86}, {x = 108, z = -93}, {x = 82, z = -96},
+			{x = 40, z = -96}, {x = 0, z = -96}, {x = -45, z = -96},
+			{x = -90, z = -96}, {x = -130, z = -96}, {x = -165, z = -96},
+			{x = -193, z = -91}, {x = -215, z = -78}, {x = -223, z = -70},
+		},
+		{
+			{x = 92, z = -86}, {x = 130, z = -88}, {x = 165, z = -90},
+			{x = 190, z = -93}, {x = 205, z = -100},
+		},
+	}
+	local groves = {
+		{x = -125, z = 140},
+		{x = -205, z = -15},
+		{x = 210, z = 30},
+	}
+	local grove_offsets = {
+		{-18, -7}, {-12, -15}, {-4, -19}, {5, -16}, {14, -12},
+		{19, -4}, {12, 4}, {4, 9}, {-5, 14}, {-14, 10},
+		{-21, 2}, {-8, -3}, {5, -6}, {13, 14},
+	}
+	local tree_species = {
+		"trees:big_green", "trees:normal_red", "trees:small_yellow",
+		"trees:big_blue", "trees:normal_pink", "trees:normal_black",
+		"trees:small_white",
+	}
+	local ponds = {
+		{x = 55, z = 145, radius_x = 8, radius_z = 6},
+		{x = -160, z = -12, radius_x = 7, radius_z = 5},
+		{x = 175, z = 70, radius_x = 7, radius_z = 5},
+	}
+
+	local function round(value)
+		return math.floor(value + 0.5)
+	end
+
+	local function rural_put(x, y, z, node)
+		local pos = V(x, y, z)
+		if core.is_protected and core.is_protected(pos, "") then return end
+		city.put(pos, node)
+	end
+
+	local function build_rural_road(site, points)
+		local center_x = site.origin.x + math.floor(city.plot_width / 2)
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+		local route_step = 0
+		for segment = 1, #points - 1 do
+			local first, last = points[segment], points[segment + 1]
+			local dx, dz = last.x - first.x, last.z - first.z
+			local length = math.sqrt(dx * dx + dz * dz)
+			local steps = math.max(math.abs(dx), math.abs(dz))
+			if steps > 0 then
+				local side_x, side_z = -dz / length, dx / length
+				local first_step = segment == 1 and 0 or 1
+				for step = first_step, steps do
+					local x = center_x + round(first.x + dx * step / steps)
+					local z = center_z + round(first.z + dz * step / steps)
+					local surface = city.get_ground_level(x, z, site.origin.y, 0, 0)
+					route_step = route_step + 1
+					for lane = -3, 3 do
+						local road_x = x + round(side_x * lane)
+						local road_z = z + round(side_z * lane)
+						local edge = math.abs(lane) == 3
+						local marking = lane == 0 and route_step % 10 < 4
+						rural_put(road_x, surface - 1, road_z,
+							(edge or marking) and "color:white" or "color:black")
+						for height = 0, 5 do
+							rural_put(road_x, surface + height, road_z, "air")
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local function build_rural_pond(site, pond, water_node, beach_node)
+		local center_x = site.origin.x + math.floor(city.plot_width / 2) + pond.x
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2) + pond.z
+		local surface = city.get_ground_level(center_x, center_z, site.origin.y, 0, 0)
+		local water_level = tonumber(core.get_mapgen_setting("water_level")) or 1
+		local water_y = math.max(water_level + 1, surface - 3)
+
+		for dx = -pond.radius_x, pond.radius_x do
+			for dz = -pond.radius_z, pond.radius_z do
+				local distance = (dx / pond.radius_x) ^ 2
+					+ (dz / pond.radius_z) ^ 2
+				if distance <= 1 then
+					local x, z = center_x + dx, center_z + dz
+					local ground = city.get_ground_level(x, z, site.origin.y, 0, 0)
+					local top = ground - 1
+					if distance <= 0.62 then
+						local bottom = math.min(top, water_y) - 2
+						rural_put(x, bottom, z, "color:black")
+						for y = bottom + 1, water_y do
+							rural_put(x, y, z, water_node)
+						end
+						for y = water_y + 1, math.max(water_y + 4, top + 5) do
+							rural_put(x, y, z, "air")
+						end
+					else
+						rural_put(x, top, z, beach_node)
+						for y = top + 1, top + 5 do
+							rural_put(x, y, z, "air")
+						end
+					end
+				end
+			end
+		end
+
+		local bench = core.registered_nodes["hdb:benchorange"] and "hdb:benchorange"
+		if bench then
+			local bench_x = center_x + pond.radius_x + 2
+			local bench_z = center_z
+			local bench_y = city.get_ground_level(bench_x, bench_z, site.origin.y, 0, 0)
+			rural_put(bench_x, bench_y, bench_z, bench)
+		end
+	end
+
+	function city.build_rural_landscape(site)
+		local water_node = core.registered_nodes["water:blue_water_source"]
+				and "water:blue_water_source" or nil
+		if not water_node then return false end
+		local beach_node = core.registered_nodes["comboblock:slab_yellow_onc_slab_yellow"]
+				and "comboblock:slab_yellow_onc_slab_yellow" or "color:yellow"
+
+		for _, route in ipairs(rural_routes) do
+			build_rural_road(site, route)
+		end
+
+		local center_x = site.origin.x + math.floor(city.plot_width / 2)
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+		for grove_index, grove in ipairs(groves) do
+			for tree_index, offset in ipairs(grove_offsets) do
+				local x = center_x + grove.x + offset[1]
+				local z = center_z + grove.z + offset[2]
+				local surface = city.get_ground_level(x, z, site.origin.y, 0, 0)
+				local species = tree_species[(tree_index + grove_index - 2)
+					% #tree_species + 1]
+				if not core.registered_nodes[species] then
+					species = core.registered_nodes["trees:normal_green"]
+							and "trees:normal_green" or "flowers:yellow"
+				end
+				rural_put(x, surface, z, species)
+			end
+		end
+
+		for _, pond in ipairs(ponds) do
+			build_rural_pond(site, pond, water_node, beach_node)
+		end
+		return true
+	end
 end

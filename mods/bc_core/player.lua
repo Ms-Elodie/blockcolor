@@ -146,6 +146,15 @@ minetest.register_on_joinplayer(function(player)
 
 	player:hud_set_hotbar_image("gui_hotbar.png")
 	player:hud_set_hotbar_selected_image("gui_hotbar_selected.png")
+	if player.hud_set_flags then
+		player:hud_set_flags({minimap = true})
+	end
+	if player.set_minimap_modes then
+		player:set_minimap_modes({
+			{type = "off", label = S("Minimap off")},
+			{type = "surface", label = S("World map"), size = 128},
+		}, 1)
+	end
 	interaction_huds[name] = player:hud_add({
 		hud_elem_type = "text",
 		name = "interaction_prompt",

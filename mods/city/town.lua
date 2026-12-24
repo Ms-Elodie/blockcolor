@@ -374,6 +374,51 @@ return function(city)
 		{{x = 165, z = -130}, {x = 190, z = -115}, {x = 165, z = -145}},
 	}
 	local rural_homes_pending = {}
+	local rural_landscape_pending = {}
+
+	local function build_rural_landscape_when_ready(site)
+		if not site.island_world or site.rural_landscape_version ~= 0
+				or rural_landscape_pending[site.id] then
+			return
+		end
+		for group_index in ipairs(rural_home_offsets) do
+			if not site.rural_groups_ready[group_index] then return end
+		end
+		rural_landscape_pending[site.id] = true
+
+		local center_x = site.origin.x + math.floor(city.plot_width / 2)
+		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
+		local water_level = tonumber(core.get_mapgen_setting("water_level")) or 1
+		local minp = V(center_x - 235,
+			math.min(site.origin.y - 40, water_level - 16), center_z - 110)
+		local maxp = V(center_x + 240,
+			math.max(site.origin.y + 48, water_level + 40), center_z + 180)
+		local ok, err = pcall(core.emerge_area, minp, maxp, function(_, _, remaining)
+			if remaining ~= 0 then return end
+			core.after(0, function()
+				local build_ok, built = xpcall(function()
+					return city.build_rural_landscape(site)
+				end, traceback)
+				rural_landscape_pending[site.id] = nil
+				if not build_ok then
+					city.log("warning", "Could not build rural roads and scenery: "
+						.. tostring(built))
+					return
+				end
+				if built then
+					site.rural_landscape_version = 1
+					city.save()
+				else
+					city.log("warning",
+						"Could not build rural scenery because the water node is unavailable.")
+				end
+			end)
+		end)
+		if not ok then
+			rural_landscape_pending[site.id] = nil
+			city.log("warning", "Could not load rural roads and scenery: " .. tostring(err))
+		end
+	end
 
 	local function build_rural_homes(site)
 		if not city.island_world then return end
@@ -444,6 +489,7 @@ return function(city)
 									city.save()
 								end
 								rural_homes_pending[key] = nil
+								build_rural_landscape_when_ready(site)
 							end)
 						end)
 					if not ok then
@@ -453,6 +499,7 @@ return function(city)
 				end
 			end
 		end
+		build_rural_landscape_when_ready(site)
 	end
 
 	function city.build_site(origin)
@@ -468,6 +515,8 @@ return function(city)
 			public_buildings = {},
 			plot_width = city.plot_width,
 			plot_depth = city.plot_depth,
+			island_world = city.island_world,
+			rural_landscape_version = city.island_world and 0 or nil,
 			roofs = true,
 		}
 		for index, offset in ipairs(city.neighborhood_offsets) do

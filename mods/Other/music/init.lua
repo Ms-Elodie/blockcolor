@@ -1,7 +1,7 @@
 local S = minetest.get_translator("music")
 local music_handles = {}
 local music_enabled = minetest.settings:get_bool("blockcolor_music_enabled") ~= false
-local music_gain = tonumber(minetest.settings:get("blockcolor_music_gain")) or 0.8
+local music_gain = tonumber(minetest.settings:get("blockcolor_music_gain")) or 1.0
 music_gain = math.max(0, math.min(1, music_gain))
 
 local function stop_music(name)
@@ -51,7 +51,7 @@ end)
 
 minetest.register_chatcommand("music", {
 	params = "[on|off]",
-	description = S("Toggle BlockColor's quiet background music."),
+	description = S("Toggle BlockColor's background music."),
 	func = function(name, param)
 		local player = minetest.get_player_by_name(name)
 		if not player then return false, S("You must be in the game to change music.") end
