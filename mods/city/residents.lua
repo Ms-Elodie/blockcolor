@@ -508,7 +508,7 @@ return function(city)
 		initial_properties = {
 			visual = "mesh", mesh = model_names.Male,
 			textures = bc_core.registered_player_models[model_names.Male].textures,
-			visual_size = {x = 0.48, y = 0.48, z = 0.48}, physical = false,
+			visual_size = {x = 3.8, y = 3.8, z = 3.8}, physical = false,
 			collisionbox = {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
 		},
 		on_activate = function(self, data)
@@ -544,7 +544,7 @@ return function(city)
 			self.voice_timer = math.random(20, 55)
 			self.emotion = "content"
 			self.half = self.role == 3 and 0.665 or 0.95
-			local size = self.role == 3 and 0.7 or 1
+			local size = self.role == 3 and 2.66 or 3.8
 			local model = model_data(self.gender)
 			local outfit_color = appearance_colors[self.outfit_color] or appearance_colors.blue
 			local pants_color = appearance_colors[self.pants_color] or appearance_colors.blue
