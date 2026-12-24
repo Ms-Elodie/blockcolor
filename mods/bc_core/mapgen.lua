@@ -396,7 +396,7 @@ minetest.register_on_generated(function(minp, maxp)
 					local progress = (radius - inner_radius) / shore_width
 					progress = progress * progress * (3 - 2 * progress)
 					local noise = 2 * math.sin(x * 0.02) + 2 * math.cos(z * 0.02)
-					top = math.floor(sea_level + 18 * (1 - progress)
+					top = math.floor(water_level + 18 * (1 - progress)
 						- 12 * progress + noise * (1 - progress))
 				end
 
