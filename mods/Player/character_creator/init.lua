@@ -122,7 +122,8 @@ local function load_skin(player)
 	if player:get_attribute("character_creator:size_version") ~= "1" then
 		for _, name in ipairs({"width", "height"}) do
 			local key = "character_creator:" .. name
-			if tonumber(player:get_attribute(key)) == 0.48 then
+			local value = player:get_attribute(key)
+			if tonumber(value) == 0.48 then
 				player:set_attribute(key, 1)
 			end
 		end
