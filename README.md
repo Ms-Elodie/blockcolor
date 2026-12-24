@@ -1,6 +1,6 @@
 # Blockcolor
 
-**Version 2.2.0**
+**Version 2.2.0 — Living Village**
 
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
