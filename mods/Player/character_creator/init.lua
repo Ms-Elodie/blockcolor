@@ -8,8 +8,8 @@ if minetest.get_modpath("skinsdb") and minetest.global_exists("skins") then
 end
 
 local skin_default = {
-	height = 4,
-	width  = 4,
+	height = 3.8,
+	width  = 3.8,
 	skin   = "light",
 	tshirt = "blue",
 	pants  = "blue",
@@ -125,7 +125,7 @@ local function get_size(player, name)
 	local value = player:get_attribute("character_creator:" .. name)
 	local size = tonumber(value)
 	-- written as a positive range check so that NaN is rejected too
-	if size and size > 0 and size <= 4 then
+	if size and size > 0 and size <= 3.8 then
 		return size
 	end
 	return skin_default[name]
@@ -139,7 +139,7 @@ local function load_skin(player)
 			local value = player:get_attribute(key)
 			local saved_size = tonumber(value)
 			if saved_size == 0.48 or saved_size == 1 then
-				player:set_attribute(key, 4)
+				player:set_attribute(key, 3.8)
 			end
 		end
 		player:set_attribute("character_creator:size_version", SIZE_VERSION)
