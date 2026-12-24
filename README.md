@@ -14,7 +14,8 @@ encouraging players to create with shapes, contrast, and architecture.
 
 - Creative building with Blockcolor's eight-color palette and integrated mods.
 - New worlds use flat terrain and automatically generate the bounded
-  **City Center** after entry, with a temporary loading screen. It has 16 homes
+  **City Center** when the first player joins, with a temporary loading screen.
+  It has 16 homes
   (cabins, bungalows, and two-storey houses with stairs), a police station,
   hospital, fire station, taxi company, market, cafe, post office, school,
   library, a park, neighborhood roads, and a high mountain wall around its
@@ -32,13 +33,12 @@ encouraging players to create with shapes, contrast, and architecture.
 - A city wand for selecting residents and giving them activity or movement
   orders.
 - Appearance customization for the original BlockColor character, with live
-  preview and color options. The defective male and female model alternatives
-  have been removed.
+  preview and color options.
 - The ambient music loop and neighborhood traffic are active by default.
   `/music` toggles the music; rain, birds, and villager mood sounds accompany
   their in-game events.
-- Gentle village weather, resident pigs and pandas, and low-volume outdoor
-  ambience.
+- Gentle village weather and low-volume outdoor ambience. The city also gets a
+  pig and a panda when the animal mod is enabled.
 - Resident activity routines use the character model's currently available
   locomotion and work animations. Dedicated sitting, cooking, washing, eating,
   and computer-use poses are not included yet.
@@ -62,9 +62,10 @@ encouraging players to create with shapes, contrast, and architecture.
 The original Blockcolor player model (`character.b3d`) is credited to
 Quaternius (Human Low Poly), with the B3D conversion/export credited to
 Kroukuk; the project license identifies the model as CC0. The original model
-is normalized to BlockColor's player scale. Its currently available
-locomotion and work animations are used by villagers; dedicated activity poses
-are not included yet.
+is normalized to BlockColor's player scale and is the player model used by
+character customization. Its currently available locomotion and work
+animations are used by villagers; dedicated activity poses are not included
+yet.
 
 The city mod generates a bounded city with multi-storey homes, public services,
 shops, a park, streets, and traffic. Residents follow daily routines and use

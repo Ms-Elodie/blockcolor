@@ -10,7 +10,7 @@ with BlockColor letters spelling "YOUR HOME", and can walk along the access
 road to visit the city. Public buildings are named in English with BlockColor
 letter blocks. A high mountain wall encloses the city.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
-For BlockColor 2.2.0, creating a new world is recommended to get the intended
+For BlockColor 2.3.0, creating a new world is recommended to get the intended
 flat start and first generated city.
 
 Residents follow needs-driven day/night routines, choose nearby available
@@ -19,7 +19,7 @@ with the city wand. Their nametags and floating icons show changing moods, and
 they make occasional quiet sounds that match their current needs. Residents use
 BlockColor's original character model and its current locomotion and work
 animations. Dedicated poses for sitting, cooking, hand-washing, eating, and
-computer use are not included yet. New cities also welcome a pig and a panda
+computer use are not included yet. The city also welcomes a pig and a panda
 when the animal mod is available.
 Elodie is the mayor of each city; she wears pink and lives in the pink house.
 
