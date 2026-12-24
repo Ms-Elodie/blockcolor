@@ -15,7 +15,7 @@ local skin_default = {
 	pants  = "blue",
 }
 
-local SIZE_VERSION = "5"
+local SIZE_VERSION = "6"
 
 local skins = character_creator.skins
 local skins_array = {}
@@ -125,7 +125,7 @@ local function get_size(player, name)
 	local value = player:get_attribute("character_creator:" .. name)
 	local size = tonumber(value)
 	-- written as a positive range check so that NaN is rejected too
-	if size and size > 0 and size <= 3.8 then
+	if size and size > 0 and size <= 5 then
 		return size
 	end
 	return skin_default[name]
@@ -193,6 +193,28 @@ local function change_skin(player)
 	bc_core.player_set_model(player, "character.b3d")
 	bc_core.player_set_textures(player, get_texture(player))
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
+end
+
+function character_creator.get_size(player)
+	return get_size(player, "height")
+end
+
+function character_creator.set_size(player, size)
+	size = tonumber(size)
+	if not player or not player:is_player() or not size
+			or size ~= size or size < 1 or size > 5 then
+		return false
+	end
+	size = math.floor(size * 10 + 0.5) / 10
+	player:set_attribute("character_creator:width", tostring(size))
+	player:set_attribute("character_creator:height", tostring(size))
+	player:set_attribute("character_creator:size_version", SIZE_VERSION)
+	if skin_indexes[player] then
+		change_skin(player)
+	else
+		player:set_properties({visual_size = {x = size, y = size, z = size}})
+	end
+	return true
 end
 
 minetest.register_on_joinplayer(function(player)

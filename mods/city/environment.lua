@@ -4,6 +4,58 @@ return function(city)
 	city.terrain_clearance = 128
 	city.terrain_padding = CLEAR_MARGIN + MARGIN
 
+	local function build_cube_tree(x, y, z, leaf_color, put_node)
+		put_node = put_node or function(px, py, pz, node)
+			city.put(V(px, py, pz), node)
+		end
+		put_node(x, y, z, "color:orange")
+		for height = 1, 5 do
+			local radius = height <= 3 and 2 or height == 4 and 1 or 0
+			for dx = -radius, radius do
+				for dz = -radius, radius do
+					if math.abs(dx) + math.abs(dz) <= radius + 1
+							and not (dx == 0 and dz == 0 and height <= 3) then
+						put_node(x + dx, y + height, z + dz, "color:" .. leaf_color)
+					end
+				end
+			end
+		end
+		for height = 1, 3 do
+			put_node(x, y + height, z, "color:orange")
+		end
+	end
+
+	local function replace_legacy_city_trees(site)
+		local function replace_if_mesh_tree(x, y, z)
+			local pos = V(x, y, z)
+			local name = core.get_node(pos).name
+			if name:match("^trees:") or name == "flowers:yellow" then
+				build_cube_tree(x, y, z, "green")
+			end
+		end
+
+		local neighborhood_trees = {
+			{27, 31}, {29, 31}, {27, 33}, {29, 33},
+			{-5, 2}, {-5, 10}, {-5, 38}, {-5, 46},
+			{28, 2}, {28, 10}, {28, 38}, {28, 46},
+		}
+		for _, block in ipairs(site.blocks or {site.origin}) do
+			for _, offset in ipairs(neighborhood_trees) do
+				replace_if_mesh_tree(block.x + offset[1], block.y,
+					block.z + offset[2])
+			end
+		end
+
+		local service_trees = {
+			{155, 15}, {176, 15}, {155, 68}, {176, 68},
+			{130, 148}, {146, 148}, {130, 168}, {146, 168},
+		}
+		for _, offset in ipairs(service_trees) do
+			replace_if_mesh_tree(site.origin.x + offset[1], site.origin.y,
+				site.origin.z + offset[2])
+		end
+	end
+
 	local function ground_level(cx, cz, start, width, depth)
 		local heights = {}
 		local vertical_range = width and 160 or 40
@@ -222,18 +274,14 @@ return function(city)
 			city.put(V(o.x + x, o.y - 1, o.z + 32), "color:white")
 		end
 		for _, pos in ipairs({{27, 31}, {29, 31}, {27, 33}, {29, 33}}) do
-			local tree = core.registered_nodes["trees:normal_green"] and "trees:normal_green"
-				or "flowers:yellow"
-			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), tree)
+			build_cube_tree(o.x + pos[1], o.y, o.z + pos[2], "green")
 		end
 		city.put(V(o.x + 28, o.y, o.z + 30), "hdb:benchorange")
 		city.put(V(o.x + 28, o.y, o.z + 34), "hdb:benchorange")
 
-		local tree = core.registered_nodes["trees:normal_green"] and "trees:normal_green"
-			or "flowers:yellow"
 		for _, x in ipairs({-5, 28}) do
 			for _, z in ipairs({2, 10, 38, 46}) do
-				city.put(V(o.x + x, o.y, o.z + z), tree)
+				build_cube_tree(o.x + x, o.y, o.z + z, "green")
 			end
 			city.put(V(o.x + x, o.y, o.z + 19), "hdb:benchorange")
 		end
@@ -339,10 +387,8 @@ return function(city)
 						or "color:blue")
 			end
 		end
-		local tree = core.registered_nodes["trees:normal_green"]
-				and "trees:normal_green" or "flowers:yellow"
 		for _, pos in ipairs({{155, 15}, {176, 15}, {155, 68}, {176, 68}}) do
-			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), tree)
+			build_cube_tree(o.x + pos[1], o.y, o.z + pos[2], "green")
 		end
 		for _, pos in ipairs({{160, 33}, {172, 33}, {160, 55}, {172, 55}}) do
 			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), "hdb:benchorange")
@@ -391,9 +437,7 @@ return function(city)
 			end
 		end
 		for _, pos in ipairs({{130, 148}, {146, 148}, {130, 168}, {146, 168}}) do
-			local tree = core.registered_nodes["trees:normal_green"] and "trees:normal_green"
-				or "flowers:yellow"
-			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), tree)
+			build_cube_tree(o.x + pos[1], o.y, o.z + pos[2], "green")
 		end
 		for _, pos in ipairs({{134, 152}, {142, 152}, {134, 164}, {142, 164}}) do
 			city.put(V(o.x + pos[1], o.y, o.z + pos[2]), "hdb:benchorange")
@@ -578,11 +622,7 @@ return function(city)
 		{19, -4}, {12, 4}, {4, 9}, {-5, 14}, {-14, 10},
 		{-21, 2}, {-8, -3}, {5, -6}, {13, 14},
 	}
-	local tree_species = {
-		"trees:big_green", "trees:normal_red", "trees:small_yellow",
-		"trees:big_blue", "trees:normal_pink", "trees:normal_black",
-		"trees:small_white",
-	}
+	local tree_leaf_colors = {"green", "red", "yellow", "blue", "pink", "black", "white"}
 	local ponds = {
 		{x = 55, z = 145, radius_x = 8, radius_z = 6},
 		{x = -200, z = 60, radius_x = 7, radius_z = 5},
@@ -675,32 +715,84 @@ return function(city)
 		end
 	end
 
-	local function build_western_mountain(site)
-		local center_x = site.origin.x + math.floor(city.plot_width / 2) - 190
+	local rural_road_segments = {}
+	for _, route in ipairs(rural_routes) do
+		for index = 1, #route - 1 do
+			local first, last = route[index], route[index + 1]
+			local dx, dz = last.x - first.x, last.z - first.z
+			rural_road_segments[#rural_road_segments + 1] = {
+				x = first.x, z = first.z, dx = dx, dz = dz,
+				length_squared = dx * dx + dz * dz,
+			}
+		end
+	end
+
+	local function near_rural_road(x, z)
+		for _, segment in ipairs(rural_road_segments) do
+			local progress = 0
+			if segment.length_squared > 0 then
+				progress = ((x - segment.x) * segment.dx
+					+ (z - segment.z) * segment.dz) / segment.length_squared
+				progress = math.max(0, math.min(1, progress))
+			end
+			local dx = x - segment.x - progress * segment.dx
+			local dz = z - segment.z - progress * segment.dz
+			if dx * dx + dz * dz <= 12 * 12 then return true end
+		end
+		return false
+	end
+
+	local function build_mountain_ring(site)
+		local center_x = site.origin.x + math.floor(city.plot_width / 2)
 		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
-		local radius = 38
-		for dx = -radius, radius do
-			for dz = -radius, radius do
-				local distance = math.sqrt(dx * dx + dz * dz)
-				if distance <= radius then
-					local slope = 1 - distance / radius
-					local roughness = math.sin((dx * 11 + dz * 7) * 0.13) * 2
-						+ math.cos((dx * 5 - dz * 13) * 0.09) * 1.5
-					local height = math.max(0, math.floor(28 * slope
-						+ roughness * slope))
+		local radius, thickness = 150, 18
+		local columns = {}
+		local min_y, max_y = math.huge, -math.huge
+		for dx = -radius - thickness, radius + thickness do
+			for dz = -radius - thickness, radius + thickness do
+				local roughness = math.sin(dx * 0.07 + dz * 0.11) * 6
+					+ math.cos(dx * 0.12 - dz * 0.03) * 5
+				local ridge_distance = math.sqrt(dx * dx + dz * dz)
+				local offset = math.abs(ridge_distance - (radius + roughness))
+				if offset <= thickness and not near_rural_road(dx, dz) then
+					local slope = 1 - offset / thickness
+					local height = math.floor(24 * slope ^ 0.8)
 					if height > 0 then
 						local x, z = center_x + dx, center_z + dz
-						local base = city.get_ground_level(x, z,
+						local base_y = city.get_ground_level(x, z,
 							site.origin.y, 0, 0) - 1
-						for y = 0, height do
-							local snow = height >= 22 and y >= height - 2
-							rural_put(x, base + y, z,
-								snow and "color:white" or "color:black")
-						end
+						columns[#columns + 1] = {
+							x = x, z = z, base_y = base_y, height = height,
+						}
+						min_y = math.min(min_y, base_y)
+						max_y = math.max(max_y, base_y + height)
 					end
 				end
 			end
 		end
+		if #columns == 0 then return end
+
+		local vm = core.get_voxel_manip()
+		local emin, emax = vm:read_from_map(
+			V(center_x - radius - thickness, min_y, center_z - radius - thickness),
+			V(center_x + radius + thickness, max_y, center_z + radius + thickness))
+		local area = VoxelArea:new({MinEdge = emin, MaxEdge = emax})
+		local data = vm:get_data()
+		local rock = core.get_content_id("color:black")
+		local snow = core.get_content_id("color:white")
+		for _, column in ipairs(columns) do
+			for y = 0, column.height do
+				local world_y = column.base_y + y
+				local pos = V(column.x, world_y, column.z)
+				if not core.is_protected or not core.is_protected(pos, "") then
+					local content = column.height >= 19 and y >= column.height - 2
+						and snow or rock
+					data[area:index(column.x, world_y, column.z)] = content
+				end
+			end
+		end
+		vm:set_data(data)
+		vm:write_to_map(true)
 	end
 
 	function city.build_rural_landscape(site)
@@ -710,10 +802,11 @@ return function(city)
 		local beach_node = core.registered_nodes["comboblock:slab_yellow_onc_slab_yellow"]
 				and "comboblock:slab_yellow_onc_slab_yellow" or "color:yellow"
 
+		replace_legacy_city_trees(site)
+		build_mountain_ring(site)
 		for _, route in ipairs(rural_routes) do
 			build_rural_road(site, route)
 		end
-		build_western_mountain(site)
 
 		local center_x = site.origin.x + math.floor(city.plot_width / 2)
 		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
@@ -722,13 +815,9 @@ return function(city)
 				local x = center_x + grove.x + offset[1]
 				local z = center_z + grove.z + offset[2]
 				local surface = city.get_ground_level(x, z, site.origin.y, 0, 0)
-				local species = tree_species[(tree_index + grove_index - 2)
-					% #tree_species + 1]
-				if not core.registered_nodes[species] then
-					species = core.registered_nodes["trees:normal_green"]
-							and "trees:normal_green" or "flowers:yellow"
-				end
-				rural_put(x, surface, z, species)
+				local leaf_color = tree_leaf_colors[(tree_index + grove_index - 2)
+					% #tree_leaf_colors + 1]
+				build_cube_tree(x, surface, z, leaf_color, rural_put)
 			end
 		end
 

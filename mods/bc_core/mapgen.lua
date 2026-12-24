@@ -386,13 +386,7 @@ minetest.register_on_generated(function(minp, maxp)
 	for _, island in ipairs(islands) do
 		local nearest_x = math.max(island.x - maxp.x, minp.x - island.x, 0)
 		local nearest_z = math.max(island.z - maxp.z, minp.z - island.z, 0)
-		local farthest_x = math.max(math.abs(minp.x - island.x),
-			math.abs(maxp.x - island.x))
-		local farthest_z = math.max(math.abs(minp.z - island.z),
-			math.abs(maxp.z - island.z))
-		if math.sqrt(nearest_x * nearest_x + nearest_z * nearest_z) < island.radius
-				and (not island.main or math.sqrt(farthest_x * farthest_x
-					+ farthest_z * farthest_z) >= island.radius - island.shore) then
+		if math.sqrt(nearest_x * nearest_x + nearest_z * nearest_z) < island.radius then
 			relevant = true
 			break
 		end
@@ -427,7 +421,8 @@ minetest.register_on_generated(function(minp, maxp)
 						grassy = candidate > water_level + 4
 					end
 				elseif island.main and radius < island.radius then
-					local progress = (radius - inner_radius) / island.shore
+					local progress = math.max(0, math.min(1,
+						(radius - inner_radius) / island.shore))
 					progress = progress * progress * (3 - 2 * progress)
 					local noise = 2 * math.sin(x * 0.02) + 2 * math.cos(z * 0.02)
 					local candidate = math.floor(water_level + 18 * (1 - progress)

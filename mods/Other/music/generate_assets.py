@@ -1,4 +1,4 @@
-"""Generate original BlockColor ambience and villager sound effects with Blender."""
+"""Generate original BlockColor city sound effects with Blender."""
 
 import math
 import os
@@ -26,52 +26,6 @@ def write_wave(path, samples, channels):
             for value in values:
                 frames.extend(struct.pack("<h", max(-32767, min(32767, int(value * 32767)))))
         target.writeframes(frames)
-
-
-def smoothstep(value):
-    value = max(0.0, min(1.0, value))
-    return value * value * (3.0 - 2.0 * value)
-
-
-def ambient_music():
-    duration = 48.0
-    chords = (
-        (132, 165, 196, 264),
-        (175, 220, 264, 330),
-        (147, 175, 220, 294),
-        (196, 247, 294, 392),
-    )
-    samples = []
-    for frame in range(int(duration * SAMPLE_RATE)):
-        time = frame / SAMPLE_RATE
-        section = int(time // 12) % 4
-        local = time % 12
-        fade = 2.0
-        next_weight = smoothstep(local / fade) if local < fade else 0.0
-        previous = (section - 1) % 4
-        current = section
-        if local < fade:
-            old_weight = 1.0 - next_weight
-        else:
-            old_weight = 0.0
-            next_weight = 1.0
-        value = 0.0
-        for chord_index, weight in ((previous, old_weight), (current, next_weight)):
-            for tone_index, frequency in enumerate(chords[chord_index]):
-                level = (0.008, 0.006, 0.0045, 0.0025)[tone_index]
-                modulation = 1.0 + 0.008 * math.sin(2.0 * math.pi * 0.07 * time)
-                value += weight * level * math.sin(
-                    2.0 * math.pi * frequency * time * modulation
-                    + tone_index * 0.37
-                )
-        pulse_time = time % 8.0
-        if pulse_time < 5.0:
-            envelope = math.exp(-pulse_time * 0.9) * (1.0 - math.exp(-pulse_time * 35.0))
-            note = (528, 660, 587, 784, 660, 587)[int(time // 8) % 6]
-            value += 0.012 * envelope * math.sin(2.0 * math.pi * note * time)
-        pan = 0.025 * math.sin(2.0 * math.pi * time / duration)
-        samples.append((value * (1.0 - pan), value * (1.0 + pan)))
-    return samples, duration
 
 
 def villager_voice(kind, duration):
@@ -192,7 +146,6 @@ def mixdown(source, destination, duration):
 
 def main():
     destinations = {
-        "blockcolor_ambient.ogg": ambient_music,
         "city_rain_loop.ogg": rain,
         "city_birds_loop.ogg": birds,
         "city_car_pass.ogg": car_pass,
@@ -206,10 +159,7 @@ def main():
         "city_villager_content.ogg": lambda: villager_voice("content", 0.3),
         "city_villager_angry.ogg": lambda: villager_voice("angry", 0.42),
     }
-    music_dir = os.path.dirname(os.path.abspath(__file__))
-    output_dirs = {
-        "blockcolor_ambient.ogg": os.path.join(music_dir, "sounds"),
-    }
+    output_dirs = {}
     for filename in destinations:
         if filename.startswith("city_"):
             output_dirs[filename] = os.path.join(ROOT, "mods", "city", "sounds")

@@ -114,6 +114,9 @@ return function(city)
 				return false, S("You need the 'server' privilege in multiplayer.")
 			end
 			if param == "cars" and core.registered_entities["city:car"] then
+				if not city.traffic_enabled then
+					return false, S("City traffic is disabled in game settings.")
+				end
 				local site = city.sites[#city.sites]
 				if not site then return false, S("Build a city first.") end
 				site.blocks = site.blocks or {site.origin}
@@ -155,12 +158,12 @@ return function(city)
 				core.close_formspec(name, form)
 				return true
 			end
-			if fields.hello then
-				city.show_talk_menu(player, self, "hello")
-			elseif fields.how then
-				city.show_talk_menu(player, self, "how")
+			if fields.hello or fields.how then
+				local topic = fields.hello and "hello" or "how"
+				core.chat_send_all(S("@1: @2", self.name_, city.talk_reply(self, topic)))
+				city.show_talk_menu(player, self)
 			elseif fields.goodbye then
-				core.chat_send_player(name, S("@1: @2",
+				core.chat_send_all(S("@1: @2",
 					self.name_, city.talk_reply(self, "goodbye")))
 			end
 			return true

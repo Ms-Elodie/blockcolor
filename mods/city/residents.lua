@@ -44,6 +44,16 @@ return function(city)
 		{S("Give a present"), S("Thank you!"), 10},
 		{S("Comfort"), S("I feel better"), 6}, {S("Argue"), S("Grrr!"), -12},
 	}
+	local social_symbols = {"...", "!", "<3", "~", "*", "+", "<3", "!!"}
+	local action_symbols = {
+		sleep = "Zz",
+		sit = "o",
+		computer = "[]",
+		cook = "*",
+		wash = "~",
+		eat = "+",
+		smell = "!",
+	}
 	local opened = {}
 	city.social_actions = social
 	local traceback = debug and debug.traceback or function(err) return tostring(err) end
@@ -83,13 +93,14 @@ return function(city)
 	end
 
 	local function say(self, text)
-		local name = self.role == 4 and ("Elodie\n" .. S("Mayor")) or self.name_
+		local is_mayor = self.role == 4
+		local name = is_mayor and ("Elodie\n" .. S("Mayor")) or ""
 		local emotion = emotions[self.emotion] or emotions.content
-		local nametag = name .. " " .. emotion.face
+		local nametag = is_mayor and (name .. " " .. emotion.face) or ""
 		if text then nametag = nametag .. "\n" .. text end
 		self.object:set_properties({
 			nametag = nametag,
-			nametag_color = self.role == 4 and "#FF69B4" or emotion.color,
+			nametag_color = is_mayor and "#FF69B4" or emotion.color,
 		})
 		if self.emotion_icon and self.emotion_icon:get_pos() then
 			self.emotion_icon:set_properties({textures = {emotion.icon}})
@@ -153,6 +164,118 @@ return function(city)
 		return result
 	end
 
+	local join_greetings = {}
+	local greeting_sequence = 0
+	function city.greet_player(name)
+		if join_greetings[name] then return end
+		greeting_sequence = greeting_sequence + 1
+		local token = greeting_sequence
+		join_greetings[name] = token
+		local attempts = 0
+		local function find_mayor()
+			local player = core.get_player_by_name(name)
+			if not player or join_greetings[name] ~= token then return end
+			for _, site in ipairs(city.sites) do
+				for _, resident in ipairs(site_residents(site)) do
+					if resident.role == 4 and city.chat_greeting then
+						core.chat_send_player(name, S("@1: @2", resident.name_,
+							city.chat_greeting(resident, name)))
+						return
+					end
+				end
+			end
+			attempts = attempts + 1
+			if attempts < 24 then
+				core.after(5, find_mayor)
+			else
+				join_greetings[name] = nil
+			end
+		end
+		core.after(5, find_mayor)
+	end
+
+	core.register_on_joinplayer(function(player)
+		city.greet_player(player:get_player_name())
+	end)
+
+	core.register_on_leaveplayer(function(player)
+		join_greetings[player:get_player_name()] = nil
+	end)
+
+	local function elodie_chat_help()
+		return S("Examples: /Elodie bonjour, /Elodie comment vas-tu, "
+			.. "/Elodie je suis triste, /Elodie la météo, /Elodie la ville, "
+			.. "/Elodie raconte une blague, /Elodie aide-moi, /Elodie follow me, "
+			.. "/Elodie hug me.")
+	end
+
+	function city.reply_to_chat(name, message)
+		if type(message) ~= "string" or message:match("^%s*$") then
+			return false, elodie_chat_help()
+		end
+		local character_count = #(message:gsub("[\128-\191]", ""))
+		if character_count > 400 or #message > 1600 then
+			return false, S("Please keep your message under 400 characters.")
+		end
+		if #city.sites == 0 then
+			return false, S("Elodie is not available until a city has been generated.")
+		end
+
+		local reply
+		if city.is_stop_follow_request(message) then
+			city.stop_following(name)
+			reply = S("Okay, I'll stay here.")
+		elseif city.is_follow_request(message) then
+			if not city.follow_player(name) then
+				return false, S("Elodie is not available right now.")
+			end
+			reply = S("Okay, I'll follow you.")
+		elseif city.is_hug_request(message) then
+			reply = S("Of course! Here's a friendly virtual hug.")
+		elseif city.is_comfort_request(message) then
+			reply = S("I'm here with you. Tell me what would help right now.")
+		end
+
+		for _, site in ipairs(city.sites) do
+			for _, resident in ipairs(site_residents(site)) do
+				if resident.role == 4 then
+					if city.is_hug_request(message) or city.is_comfort_request(message) then
+						resident.needs.social = math.max(0, resident.needs.social - 20)
+						set_emotion(resident, "happy", 12)
+					end
+					core.chat_send_all(S("@1: @2", name, message))
+					core.chat_send_all(S("@1: @2", resident.name_,
+						reply or city.chat_reply(resident, message)))
+					return true
+				end
+			end
+		end
+		if city.is_follow_request(message) then
+			return false, S("Elodie is not available right now.")
+		end
+		core.chat_send_all(S("@1: @2", name, message))
+		core.chat_send_all(S("@1: @2", S("Elodie"),
+			reply or city.chat_reply({role = 4, emotion = "content"}, message)))
+		return true
+	end
+
+	local function elodie_chat_command(name, message)
+		if type(message) ~= "string" or message:match("^%s*$") then
+			return true, elodie_chat_help()
+		end
+		return city.reply_to_chat(name, message)
+	end
+	core.register_chatcommand("Elodie", {
+		params = "<message>",
+		description = S("Chat with Mayor Elodie."),
+		func = elodie_chat_command,
+	})
+	core.register_chatcommand("elodie", {
+		params = "<message>",
+		description = S("Chat with Mayor Elodie."),
+		func = elodie_chat_command,
+	})
+
 	local function resident_named(site, name)
 		for _, entity in ipairs(site_residents(site)) do
 			if entity.name_ == name then return entity end
@@ -174,6 +297,82 @@ return function(city)
 		local node = core.registered_nodes[core.get_node(pos).name]
 		local ground = core.registered_nodes[core.get_node(vector.offset(pos, 0, -1, 0)).name]
 		return node and not node.walkable and ground and ground.walkable
+	end
+
+	local function nearby_residents(self, pos)
+		local result = {}
+		for _, object in ipairs(core.get_objects_inside_radius(pos, 3)) do
+			local entity = object:get_luaentity()
+			if entity and entity ~= self and entity.name == "city:resident"
+					and entity.city_id == self.city_id then
+				result[#result + 1] = entity
+			end
+		end
+		return result
+	end
+
+	local function resident_separation(first, second)
+		local first_radius = first.role == 3 and 0.45 or 0.65
+		local second_radius = second.role == 3 and 0.45 or 0.65
+		return first_radius + second_radius + 0.2
+	end
+
+	local function can_move_without_overlap(self, from, to)
+		for _, other in ipairs(nearby_residents(self, from)) do
+			local other_pos = other.object:get_pos()
+			local vertical_gap = math.abs(to.y - other_pos.y)
+			local min_vertical_gap = self.half + (other.half or 0.95)
+			if vertical_gap < min_vertical_gap then
+				local dx, dz = to.x - other_pos.x, to.z - other_pos.z
+				local min_distance = resident_separation(self, other)
+				local next_distance = math.sqrt(dx * dx + dz * dz)
+				if next_distance < min_distance then
+					local old_dx, old_dz = from.x - other_pos.x, from.z - other_pos.z
+					local old_distance = math.sqrt(old_dx * old_dx + old_dz * old_dz)
+					if next_distance <= old_distance then return false end
+				end
+			end
+		end
+		return true
+	end
+
+	local function move_target(self, pos, destination, step)
+		if vector.distance(pos, destination) <= step
+				and can_move_without_overlap(self, pos, destination) then
+			return destination
+		end
+		local direction = vector.direction(pos, destination)
+		local avoidance = V(0, 0, 0)
+		for _, other in ipairs(nearby_residents(self, pos)) do
+			local other_pos = other.object:get_pos()
+			if math.abs(pos.y - other_pos.y) < self.half + (other.half or 0.95) then
+				local dx, dz = pos.x - other_pos.x, pos.z - other_pos.z
+				local distance = math.sqrt(dx * dx + dz * dz)
+				local min_distance = resident_separation(self, other) + 0.8
+				if distance > 0 and distance < min_distance then
+					local strength = (min_distance - distance) / min_distance
+					avoidance.x = avoidance.x + dx / distance * strength
+					avoidance.z = avoidance.z + dz / distance * strength
+				end
+			end
+		end
+		local steered = vector.add(direction, vector.multiply(avoidance, 1.5))
+		if vector.length(steered) == 0 then return nil end
+		steered = vector.normalize(steered)
+		local candidate = vector.add(pos, vector.multiply(steered, step))
+		if can_move_without_overlap(self, pos, candidate) then
+			return candidate
+		end
+
+		local sideways = V(-direction.z, 0, direction.x)
+		for _, sign in ipairs({1, -1}) do
+			local detour = vector.add(direction, vector.multiply(sideways, sign))
+			detour = vector.normalize(detour)
+			candidate = vector.add(pos, vector.multiply(detour, step))
+			if can_move_without_overlap(self, pos, candidate) then
+				return candidate
+			end
+		end
 	end
 
 	local function feet(self)
@@ -211,7 +410,21 @@ return function(city)
 		end
 		local from = feet(self)
 		local goals = {}
-		if task.floor then
+		if task.follow then
+			local player = core.get_player_by_name(self.following_player)
+			if not player then return false end
+			local player_pos = player:get_pos()
+			local player_floor = math.floor(player_pos.y)
+			local center_x, center_z = math.floor(player_pos.x + 0.5),
+				math.floor(player_pos.z + 0.5)
+			for _, offset in ipairs({
+				{2, 0}, {-2, 0}, {0, 2}, {0, -2},
+				{2, 2}, {2, -2}, {-2, 2}, {-2, -2},
+			}) do
+				goals[#goals + 1] = V(center_x + offset[1], player_floor,
+					center_z + offset[2])
+			end
+		elseif task.floor then
 			goals[1] = task.pos
 		else
 			local house = site.houses[self.house]
@@ -219,9 +432,11 @@ return function(city)
 			if house and house.plan == "standard" and task.pos.y >= house.y + 3 then
 				floor_y = house.y + 3
 			end
+			local spacing = task.other and 2 or 1
 			for _, offset in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
 				goals[#goals + 1] = V(
-					task.pos.x + offset[1], floor_y, task.pos.z + offset[2])
+					task.pos.x + offset[1] * spacing, floor_y,
+					task.pos.z + offset[2] * spacing)
 			end
 			table.sort(goals, function(a, b)
 				return vector.distance(from, a) < vector.distance(from, b)
@@ -236,7 +451,6 @@ return function(city)
 				end
 			end
 		end
-		say(self, S("I can't get there"))
 		return false
 	end
 
@@ -268,8 +482,12 @@ return function(city)
 				self.needs.social = math.max(0, self.needs.social - 8)
 			end
 		end
+		self.object:set_properties({
+			collisionbox = {-0.3, -self.half, -0.3, 0.3, self.half, 0.3},
+		})
 		if self.before then self.object:set_pos(self.before) end
-		self.before, self.started, self.task, self.route = nil, false, nil, nil
+		self.before, self.started, self.task, self.route, self.blocked_time =
+			nil, false, nil, nil, 0
 		self.object:set_rotation(V(0, self.object:get_rotation().y, 0))
 		animate(self, "stand")
 		update_emotion(self)
@@ -278,6 +496,97 @@ return function(city)
 	city.stop_resident = function(self)
 		self.queue = {}
 		end_task(self)
+	end
+
+	local function unstick_resident(self)
+		if not self or not self.object or not self.object:get_pos() then
+			return false
+		end
+
+		local function find_position(center)
+			local base = vector.round(center)
+			for radius = 1, 5 do
+				for x = -radius, radius do
+					for z = -radius, radius do
+						if math.max(math.abs(x), math.abs(z)) == radius then
+							local candidate = V(base.x + x, base.y, base.z + z)
+							if free(candidate) then
+								local available = true
+								for _, other in ipairs(nearby_residents(self, candidate)) do
+									local other_pos = other.object:get_pos()
+									local vertical_gap = math.abs(
+										candidate.y - (other_pos.y - (other.half or 0.95) + 0.5))
+									local dx, dz = candidate.x - other_pos.x,
+										candidate.z - other_pos.z
+									if vertical_gap < self.half + (other.half or 0.95)
+											and math.sqrt(dx * dx + dz * dz)
+												< resident_separation(self, other) then
+										available = false
+										break
+									end
+								end
+								if available then return candidate end
+							end
+						end
+					end
+				end
+			end
+		end
+
+		if self.before then self.object:set_pos(self.before) end
+		local pos = self.object:get_pos()
+		local target = find_position(feet(self))
+		if not target then
+			local site = city.get_site(self.city_id)
+			local house = site and site.houses[self.house]
+			if house then
+				target = find_position(city.at(house,
+					math.floor(house.width / 2), math.floor(house.depth / 2)))
+			end
+		end
+		if not target then return false end
+
+		self.before, self.started, self.task, self.route = nil, false, nil, nil
+		self.blocked_time, self.pause = 0, 2
+		local target_pos = V(target.x, target.y - 0.5 + self.half, target.z)
+		self.object:set_pos(target_pos)
+		animate(self, "stand")
+		update_emotion(self)
+		say(self)
+		return true
+	end
+
+	function city.follow_player(name)
+		if not core.get_player_by_name(name) then return false end
+		for _, site in ipairs(city.sites) do
+			for _, resident in ipairs(site_residents(site)) do
+				if resident.role == 4 then
+					city.stop_resident(resident)
+					resident.following_player = name
+					resident.follow_retry = 0
+					resident.pause = 0
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	function city.stop_following(name)
+		for _, site in ipairs(city.sites) do
+			for _, resident in ipairs(site_residents(site)) do
+				if resident.role == 4 and resident.following_player == name then
+					resident.following_player = nil
+					resident.follow_retry = 0
+					resident.pause = 0
+					if resident.task and resident.task.follow then
+						city.stop_resident(resident)
+					end
+					return true
+				end
+			end
+		end
+		return false
 	end
 
 	local function choose_activity(self, site)
@@ -436,22 +745,25 @@ return function(city)
 		end
 	end
 
-	function city.show_talk_menu(player, self, topic)
+	function city.show_talk_menu(player, self, topic, chat_reply)
 		local name = player:get_player_name()
 		city.target[name] = city.resident_id(self)
-		local message = topic and S("@1: @2", self.name_, city.talk_reply(self, topic))
+		local message = chat_reply
+			or topic and S("@1: @2", self.name_, city.talk_reply(self, topic))
+			or self.role == 4 and S("Type /Elodie followed by your message in chat.")
 			or S("What would you like to say?")
 		core.show_formspec(name, "city:talk",
-			bc_core.gui_base(7, 4.2, S("Conversation with @1", self.name_))
-			.. "box[0.2,0.65;6.6,3.2;" .. bc_core.gui_panel_color .. "]"
-			.. "label[0.5,1;" .. core.formspec_escape(message) .. "]"
-			.. "button[0.5,2;1.9,0.7;hello;"
+			bc_core.gui_base(7, 4.8, S("Conversation with @1", self.name_))
+			.. "box[0.2,0.65;6.6,3.85;" .. bc_core.gui_panel_color .. "]"
+			.. "textarea[0.5,0.8;6.0,0.9;;;"
+			.. core.formspec_escape(message) .. "]"
+			.. "button[0.5,1.9;1.9,0.65;hello;"
 			.. core.formspec_escape(S("Say hello")) .. "]"
-			.. "button[2.55,2;1.9,0.7;how;"
+			.. "button[2.55,1.9;1.9,0.65;how;"
 			.. core.formspec_escape(S("Ask how they are")) .. "]"
-			.. "button_exit[4.6,2;1.9,0.7;goodbye;"
+			.. "button_exit[4.6,1.9;1.9,0.65;goodbye;"
 			.. core.formspec_escape(S("Say goodbye")) .. "]"
-			.. "button_exit[2.35,3.05;2.3,0.55;close;"
+			.. "button_exit[2.35,3.65;2.3,0.55;close;"
 			.. core.formspec_escape(S("Close")) .. "]")
 	end
 
@@ -494,7 +806,7 @@ return function(city)
 		initial_properties = {
 			visual = "sprite",
 			textures = {"city_emotion_content.png"},
-			visual_size = {x = 0.42, y = 0.42},
+			visual_size = {x = 0.22, y = 0.22},
 			physical = false,
 			pointable = false,
 			static_save = false,
@@ -508,7 +820,7 @@ return function(city)
 		initial_properties = {
 			visual = "mesh", mesh = model_names.Male,
 			textures = bc_core.registered_player_models[model_names.Male].textures,
-			visual_size = {x = 3.8, y = 3.8, z = 3.8}, physical = false,
+			visual_size = {x = 3.8, y = 3.8, z = 3.8}, physical = true,
 			collisionbox = {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
 		},
 		on_activate = function(self, data)
@@ -523,6 +835,12 @@ return function(city)
 					or type(info.name) ~= "string" or type(info.texture) ~= "string"
 					or (info.role ~= 1 and info.role ~= 2 and info.role ~= 3
 						and info.role ~= 4) then
+				self.object:remove()
+				return
+			end
+			if info.role ~= 4 and city.population_limit
+					and city.resident_population_index(info.house, info.role)
+						> city.population_limit then
 				self.object:remove()
 				return
 			end
@@ -562,7 +880,8 @@ return function(city)
 			self.emotion_icon = core.add_entity(self.object:get_pos(), "city:emotion_icon")
 			if self.emotion_icon then
 				self.emotion_icon:set_attach(self.object, "",
-					{x = 0, y = 2.1, z = 0}, {x = 0, y = 0, z = 0}, true)
+					{x = 0, y = self.half + 2.2, z = 0},
+					{x = 0, y = 0, z = 0}, true)
 			end
 			self.queue, self.wait, self.pause = {}, math.random(2, 8), 0
 			animate(self, "stand")
@@ -590,6 +909,10 @@ return function(city)
 			local site = city.get_site(self.city_id)
 			if not site then self.object:remove() return end
 			update_needs(self, dtime)
+			if self.following_player and not core.get_player_by_name(self.following_player) then
+				self.following_player = nil
+				if self.task and self.task.follow then end_task(self) end
+			end
 			self.voice_timer = self.voice_timer - dtime
 			if self.voice_timer <= 0 then
 				self.voice_timer = math.random(35, 75)
@@ -605,6 +928,22 @@ return function(city)
 			end
 			if self.pause > 0 then self.pause = math.max(0, self.pause - dtime) return end
 			if not self.task then
+				if self.following_player then
+					local player = core.get_player_by_name(self.following_player)
+					if not player then
+						self.following_player = nil
+					else
+						self.follow_retry = (self.follow_retry or 0) - dtime
+						if self.follow_retry <= 0 then
+							self.follow_retry = 2
+							if vector.distance(self.object:get_pos(), player:get_pos()) > 3 then
+								go(self, {follow = true, floor = true,
+									label = S("Following you")})
+							end
+						end
+						return
+					end
+				end
 				self.wait = self.wait + dtime
 				if self.wait > 10 then
 					self.wait = 0
@@ -634,12 +973,24 @@ return function(city)
 				local target_pos = V(next_pos.x, next_pos.y - 0.5 + self.half, next_pos.z)
 				local delta = vector.subtract(target_pos, pos)
 				local distance, length = vector.length(delta), 2.2 * dtime
-				if distance <= length then
-					self.object:set_pos(target_pos)
+				local target = move_target(self, pos, target_pos, math.min(distance, length))
+				if not target then
+					self.blocked_time = (self.blocked_time or 0) + dtime
+					if self.blocked_time >= 3 then
+						if not unstick_resident(self) then
+							end_task(self)
+							self.pause = math.max(self.pause, 2)
+						end
+					end
+					return
+				end
+				self.blocked_time = 0
+				self.object:set_pos(target)
+				if vector.distance(target, target_pos) < 0.01 then
 					table.remove(self.route, 1)
-				else
-					self.object:set_pos(vector.add(pos, vector.multiply(delta, length / distance)))
-					set_yaw(self.object, core.dir_to_yaw(delta))
+				end
+				if not vector.equals(target, pos) then
+					set_yaw(self.object, core.dir_to_yaw(vector.subtract(target, pos)))
 				end
 				return
 			end
@@ -658,8 +1009,9 @@ return function(city)
 				set_yaw(self.object, core.dir_to_yaw(
 					vector.subtract(other.object:get_pos(), self.object:get_pos())))
 				animate(self, "stand")
-				say(self, interaction[1])
-				if self.time > 2 then say(other, interaction[2]) end
+				local symbol = social_symbols[task.social or 1]
+				say(self, symbol)
+				if self.time > 2 then say(other, symbol) end
 				if self.time > 6 then
 					local key = bond_key(self, other)
 					city.bonds[key] = math.max(-100,
@@ -679,10 +1031,14 @@ return function(city)
 					self.started, self.before = true, self.object:get_pos()
 					local direction = core.facedir_to_dir(core.get_node(task.pos).param2)
 					self.object:set_pos(vector.offset(task.pos,
-						direction.x * 0.5, 0.1 + self.half * 0.3, direction.z * 0.5))
-					set_yaw(self.object, core.dir_to_yaw(direction))
-					animate(self, "sleep")
-					say(self, S("Sleeping"))
+						direction.x, 0.7, direction.z))
+					self.object:set_properties({
+						collisionbox = {-0.35, -0.25, -0.35, 0.35, 0.25, 0.35},
+					})
+					self.object:set_rotation(V(math.pi / 2,
+						core.dir_to_yaw(direction), 0))
+					animate(self, "stand")
+					say(self, action_symbols.sleep)
 				end
 				local hour = core.get_timeofday()
 				if (hour > 0.18 and hour < 0.84 and self.time > 20) or #self.queue > 0 then
@@ -708,7 +1064,7 @@ return function(city)
 					})[task.action] or "work"
 					animate(self, animation)
 					set_emotion(self, task.action == "sleep" and "tired" or "focused", 8)
-					say(self, task.label or S("Working"))
+					say(self, action_symbols[task.action] or "*")
 				end
 				if self.time > 7 then end_task(self) end
 			end

@@ -45,6 +45,66 @@ msgstr ""
 msgid "Character"
 msgstr ""
 
+msgid "Settings"
+msgstr ""
+
+msgid "Customize your game"
+msgstr ""
+
+msgid "Player size"
+msgstr ""
+
+msgid "Change character size."
+msgstr ""
+
+msgid "Music volume"
+msgstr ""
+
+msgid "Background music level."
+msgstr ""
+
+msgid "City ambience"
+msgstr ""
+
+msgid "Bird and rain volume."
+msgstr ""
+
+msgid "City traffic"
+msgstr ""
+
+msgid "Toggle automatic cars."
+msgstr ""
+
+msgid "Weather effects"
+msgstr ""
+
+msgid "Enable rain and particles."
+msgstr ""
+
+msgid "Village residents"
+msgstr ""
+
+msgid "Maximum village population."
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Host only"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Disabled by server"
+msgstr ""
+
+msgid "Changes are saved automatically."
+msgstr ""
+
 msgid "Animals"
 msgstr ""
 
