@@ -15,6 +15,8 @@ local skin_default = {
 	pants  = "blue",
 }
 
+local SIZE_VERSION = "2"
+
 local skins = character_creator.skins
 local skins_array = {}
 
@@ -119,7 +121,7 @@ end
 
 local function load_skin(player)
 	skin_indexes[player] = {}
-	if player:get_attribute("character_creator:size_version") ~= "1" then
+	if player:get_attribute("character_creator:size_version") ~= SIZE_VERSION then
 		for _, name in ipairs({"width", "height"}) do
 			local key = "character_creator:" .. name
 			local value = player:get_attribute(key)
@@ -127,7 +129,7 @@ local function load_skin(player)
 				player:set_attribute(key, 1)
 			end
 		end
-		player:set_attribute("character_creator:size_version", "1")
+		player:set_attribute("character_creator:size_version", SIZE_VERSION)
 	end
 	player:set_attribute("character_creator:gender", "Original")
 	player:set_attribute("character_creator:width", get_size(player, "width"))
