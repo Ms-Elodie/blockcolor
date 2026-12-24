@@ -713,7 +713,7 @@ if page == "trees" then
 
 		local cards = {
 			{ name = "character_creator", label = S("Character"),
-				icon = "inventory_plus_character_creator.png", color = "#6A1B9A" },
+				icon = "bc_character_icon.png", color = "#6A1B9A" },
 			{ name = "vehicules", label = S("Vehicles"), icon = "cars.png", color = "#C62828" },
 			{ name = "trees", label = S("Trees"), icon = "normaltrees.png", color = "#2E7D32" },
 			{ name = "animals", label = S("Animals"), icon = "mobs_chicken_egg_overlay.png", color = "#0277BD" },

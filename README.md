@@ -42,6 +42,15 @@ Characters pack by System G6 (Qoma), available on
 [OpenGameArt](https://opengameart.org/content/modular-rpg-characters). The
 custom activity animations use the same compatible character rigs.
 
+**Known character rendering issue:** the exported male and female B3D models
+do not include skinning for their hair, outfit, or boots, so these pieces do
+not follow the animated body. The source Blender meshes contain vertex
+weights, but need armature modifiers before export. The current B3D animation
+export also needs its bone transforms checked against Blender before a new
+export can be trusted. Character proportions and clothing alignment have not
+been visually verified in Luanti; changing the overall scale alone does not
+fix the deformation.
+
 The city mod generates connected neighborhoods, multi-storey homes, streets,
 and traffic. Residents follow daily routines and use task-specific animations
 for sleeping, sitting, cooking, washing, eating, and using a computer. Test the

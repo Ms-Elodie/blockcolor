@@ -209,7 +209,7 @@ minetest.register_on_joinplayer(function(player)
 			return player and get_texture(player)[1] or ""
 		end
 
-		skin_obj:set_preview("inventory_plus_character_creator.png")
+		skin_obj:set_preview("bc_character_icon.png")
 		skin_obj:set_meta("name", "Character Creator")
 		skin_obj:set_meta("license", "MIT / CC-BY-SA 3.0 Unported")
 		skin_obj:set_meta("playername", playername)
@@ -338,7 +338,7 @@ minetest.register_chatcommand("say", {
 if minetest.global_exists("unified_inventory") then
 	unified_inventory.register_button("character_creator", {
 		type   = "image",
-		image  = "inventory_plus_character_creator.png",
+		image  = "bc_character_icon.png",
 		action = show_formspec
 	})
 elseif minetest.global_exists("inventory_plus") then
