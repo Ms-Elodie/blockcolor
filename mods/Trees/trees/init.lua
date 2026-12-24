@@ -20,12 +20,12 @@ for i in ipairs(source_list) do
 
 		selection_box = {
 			type = "fixed",
-			fixed = { 0.40, -0.5, 0, -4.75, 13, -5.25},
+			fixed = { -3.75, 4.5, -3.75, 3.75, 15.5, 3.75},
 		},
 
 		collision_box = {
 			type = "fixed",
-			fixed = { 0.40, -0.5, 0, -4.75, 13, -5.25},
+			fixed = { -3.75, 4.5, -3.75, 3.75, 15.5, 3.75},
 		},
 
 		is_ground_content = true,
@@ -54,12 +54,12 @@ for i in ipairs(source_list) do
 
 		selection_box = {
 			type = "fixed",
-			fixed = { 0.40, -0.5, 0, -4.75, 13, -5.25},
+			fixed = { -0.5, -2, -5.25, 4.75, 13, 0},
 		},
 
 		collision_box = {
 			type = "fixed",
-			fixed = { 0.40, -0.5, 0, -4.75, 13, -5.25},
+			fixed = { -0.5, -2, -5.25, 4.75, 13, 0},
 		},
 
 		is_ground_content = true,
@@ -88,12 +88,12 @@ for i in ipairs(source_list) do
 
 		selection_box = {
 			type = "fixed",
-			fixed = { 0.2, -0.5, 0, -2.4, 6.5, -2.5},
+			fixed = { -0.2, -1, -2.6, 2.4, 6.5, 0},
 		},
 
 		collision_box = {
 			type = "fixed",
-			fixed = { 0.2, -0.5, 0, -2.4, 6.5, -2.5},
+			fixed = { -0.2, -1, -2.6, 2.4, 6.5, 0},
 		},
 
 		is_ground_content = true,
@@ -122,12 +122,12 @@ for i in ipairs(source_list) do
 
 		selection_box = {
 			type = "fixed",
-			fixed = { 0.1, -0.5, 0, -1.2, 3.25, -1.25},
+			fixed = { -0.1, -0.5, -1.3, 1.2, 3.25, 0},
 		},
 
 		collision_box = {
 			type = "fixed",
-			fixed = { 0.1, -0.5, 0, -1.2, 3.25, -1.25},
+			fixed = { -0.1, -0.5, -1.3, 1.2, 3.25, 0},
 		},
 
 		is_ground_content = true,
