@@ -36,7 +36,7 @@ local original_character_animations = {
 -- Keep the previous model available to integrations that still request it.
 bc_core.player_register_model("character.b3d", {
 	animation_speed = 60,
-	visual_size = 1,
+	visual_size = 0.48,
 	textures = {bc_core.character_texture("#f4d0ad", "#1e88e5", "#43a047")},
 	animations = table.copy(original_character_animations),
 })

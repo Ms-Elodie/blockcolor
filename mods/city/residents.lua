@@ -544,7 +544,7 @@ return function(city)
 			self.voice_timer = math.random(20, 55)
 			self.emotion = "content"
 			self.half = self.role == 3 and 0.665 or 0.95
-			local size = self.role == 3 and 0.7 or 1
+			local size = self.role == 3 and 0.34 or 0.48
 			local model = model_data(self.gender)
 			local outfit_color = appearance_colors[self.outfit_color] or appearance_colors.blue
 			local pants_color = appearance_colors[self.pants_color] or appearance_colors.blue
