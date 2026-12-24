@@ -63,40 +63,50 @@ local function show_formspec(player)
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
 		.. "label[4.92,1.24;" .. minetest.formspec_escape(
 			S("Customize your character")) .. "]"
-		.. "style[skin_back;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "style[skin_next;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "style[tshirt_back;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "style[tshirt_next;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "style[pants_back;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "style[pants_next;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
 		.. "style[cancel;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
 		.. "style[save;bgcolor=#2E7D32;textcolor=#FFFFFF;border=false]"
 
-	local function add_color_row(y, title, value, color, back_field, next_field)
+	local palette_order = {
+		skin = {"light", "medium", "dark"},
+		tshirt = {"red", "orange", "yellow", "green", "blue", "pink", "white", "black"},
+		pants = {"red", "orange", "yellow", "green", "blue", "pink", "white", "black"},
+	}
+
+	local function add_color_row(y, title, data_name)
+		local values = skins[data_name]
+		local current_value = skins_array[data_name][indexes[data_name]]
+		local value_label = minetest.formspec_escape(S(current_value))
 		formspec = formspec
 			.. "box[4.82," .. y .. ";5.2,1.15;#26364C]"
-			.. "box[4.82," .. (y + 0.1) .. ";0.08,0.95;" .. color .. "]"
+			.. "box[4.82," .. (y + 0.1) .. ";0.08,0.95;"
+			.. values[current_value] .. "]"
 			.. "label[5.12," .. (y + 0.18) .. ";"
 			.. minetest.formspec_escape(S(title)) .. "]"
 			.. "label[5.12," .. (y + 0.58) .. ";"
-			.. minetest.formspec_escape(S(value)) .. "]"
-			.. "button[7.55," .. (y + 0.28) .. ";0.62,0.58;"
-			.. back_field .. ";<]"
-			.. "box[8.35," .. (y + 0.2) .. ";0.72,0.72;#DCE5F0]"
-			.. "box[8.4," .. (y + 0.25) .. ";0.62,0.62;" .. color .. "]"
-			.. "button[9.22," .. (y + 0.28) .. ";0.62,0.58;"
-			.. next_field .. ";>]"
+			.. value_label .. "]"
+
+		for index, color_name in ipairs(palette_order[data_name]) do
+			local color = values[color_name]
+			local field = data_name .. "_color_" .. color_name
+			local x = 6.15 + (index - 1) * 0.46
+			local swatch_y = y + 0.39
+			if color_name == current_value then
+				formspec = formspec
+					.. "box[" .. (x - 0.04) .. "," .. (swatch_y - 0.04)
+					.. ";0.44,0.52;#F5F7FA]"
+			end
+			formspec = formspec
+				.. "style[" .. field .. ";bgcolor=" .. color .. ";border=false]"
+				.. "button[" .. x .. "," .. swatch_y
+				.. ";0.36,0.44;" .. field .. ";]"
+				.. "tooltip[" .. field .. ";"
+				.. minetest.formspec_escape(S(color_name)) .. "]"
+		end
 	end
 
-	add_color_row(1.75, "Skin tone",
-		skins_array.skin[indexes.skin],
-		skins.skin[skins_array.skin[indexes.skin]], "skin_back", "skin_next")
-	add_color_row(3.15, "Outfit",
-		skins_array.tshirt[indexes.tshirt],
-		skins.tshirt[skins_array.tshirt[indexes.tshirt]], "tshirt_back", "tshirt_next")
-	add_color_row(4.55, "Pants",
-		skins_array.pants[indexes.pants],
-		skins.pants[skins_array.pants[indexes.pants]], "pants_back", "pants_next")
+	add_color_row(1.75, "Skin tone", "skin")
+	add_color_row(3.15, "Outfit", "tshirt")
+	add_color_row(4.55, "Pants", "pants")
 
 	formspec = formspec
 		.. "box[4.82,6.0;5.2,0.03;#42536B]"
@@ -232,7 +242,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		}
 	end
 
-	-- Switch skin
+	-- Select a swatch or advance from an already-open older formspec.
 	do
 		local function switch_skin(data_name, next_index)
 			if not indexes[data_name] or not skins_array[data_name] then
@@ -250,8 +260,19 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 			indexes[data_name] = index
 		end
 
+		local function select_color(data_name, color_name)
+			local index = table.indexof(skins_array[data_name], color_name)
+			if index ~= -1 then
+				indexes[data_name] = index
+			end
+		end
+
 		for field in pairs(fields) do
-			if field:find("_back$") then
+			local data_name, color_name =
+				field:match("^([%a]+)_color_([%a]+)$")
+			if data_name and skins_array[data_name] then
+				select_color(data_name, color_name)
+			elseif field:find("_back$") then
 				local data_name = field:match("(.+)_back$")
 				switch_skin(data_name, -1)
 			elseif field:find("_next$") then
