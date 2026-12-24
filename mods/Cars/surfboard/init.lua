@@ -85,7 +85,7 @@ function surfboard.on_rightclick(self, clicker)
 		minetest.after(0.2, function()
 			bc_core.player_set_animation(clicker, "stand" , 0)
 		end)
-		clicker:set_look_horizontal(self.object:getyaw())
+		clicker:set_look_horizontal(self.object:get_yaw())
 	end
 end
 
@@ -127,7 +127,7 @@ function surfboard.on_step(self, dtime)
 	self.v = get_v(self.object:get_velocity()) * get_sign(self.v)
 	if self.driver then
 		local ctrl = self.driver:get_player_control()
-		local yaw = self.object:getyaw()
+		local yaw = self.object:get_yaw()
 		if ctrl.up then
 			self.v = self.v + 0.1
 		elseif ctrl.down then
@@ -135,15 +135,15 @@ function surfboard.on_step(self, dtime)
 		end
 		if ctrl.left then
 			if self.v < 0 then
-				self.object:setyaw(yaw - (1 + dtime) * 0.03)
+				self.object:set_yaw(yaw - (1 + dtime) * 0.03)
 			else
-				self.object:setyaw(yaw + (1 + dtime) * 0.03)
+				self.object:set_yaw(yaw + (1 + dtime) * 0.03)
 			end
 		elseif ctrl.right then
 			if self.v < 0 then
-				self.object:setyaw(yaw + (1 + dtime) * 0.03)
+				self.object:set_yaw(yaw + (1 + dtime) * 0.03)
 			else
-				self.object:setyaw(yaw - (1 + dtime) * 0.03)
+				self.object:set_yaw(yaw - (1 + dtime) * 0.03)
 			end
 		end
 	end
@@ -175,7 +175,7 @@ function surfboard.on_step(self, dtime)
 		else
 			new_acce = {x = 0, y = -9.8, z = 0}
 		end
-		new_velo = get_velocity(self.v, self.object:getyaw(),
+		new_velo = get_velocity(self.v, self.object:get_yaw(),
 			self.object:get_velocity().y)
 		self.object:set_pos(self.object:get_pos())
 	else
@@ -189,7 +189,7 @@ function surfboard.on_step(self, dtime)
 			else
 				new_acce = {x = 0, y = 5, z = 0}
 			end
-			new_velo = get_velocity(self.v, self.object:getyaw(), y)
+			new_velo = get_velocity(self.v, self.object:get_yaw(), y)
 			self.object:set_pos(self.object:get_pos())
 		else
 			new_acce = {x = 0, y = 0, z = 0}
@@ -197,9 +197,9 @@ function surfboard.on_step(self, dtime)
 				local pos = self.object:get_pos()
 				pos.y = math.floor(pos.y) + 0.5
 				self.object:set_pos(pos)
-				new_velo = get_velocity(self.v, self.object:getyaw(), 0)
+				new_velo = get_velocity(self.v, self.object:get_yaw(), 0)
 			else
-				new_velo = get_velocity(self.v, self.object:getyaw(),
+				new_velo = get_velocity(self.v, self.object:get_yaw(),
 					self.object:get_velocity().y)
 				self.object:set_pos(self.object:get_pos())
 			end
@@ -238,7 +238,7 @@ minetest.register_craftitem("surfboard:board" .. name, {
 		pointed_thing.under.y = pointed_thing.under.y + 0.5
 		boat = minetest.add_entity(pointed_thing.under, "surfboard:board" .. name)
 		if boat then
-			boat:setyaw(placer:get_look_horizontal())
+			boat:set_yaw(placer:get_look_horizontal())
 			if not (creative and creative.is_enabled_for
 					and creative.is_enabled_for(placer:get_player_name())) then
 				itemstack:take_item()

@@ -142,7 +142,7 @@ function car.on_rightclick(self, clicker)
 		minetest.after(0.2, function()
 			bc_core.player_set_animation(clicker, "sit" , 30)
 		end)
-		clicker:set_look_horizontal(self.object:getyaw())
+		clicker:set_look_horizontal(self.object:get_yaw())
 	end
 end
 
@@ -190,7 +190,7 @@ function car.on_step(self, dtime)
 
 	-- Angle of yaw relative to velocity, -PI to PI
 	local yawrtvel = angbet(
-		wrap_yaw(self.object:getyaw()),
+		wrap_yaw(self.object:get_yaw()),
 		get_theta(vel)
 	)
 	-- Velocity component linear to car
@@ -303,13 +303,13 @@ function car.on_step(self, dtime)
 			rraccmag = ROLRES
 		end
 	end
-	--local rracc = get_veccomp(rraccmag, self.object:getyaw(), 0)
+	--local rracc = get_veccomp(rraccmag, self.object:get_yaw(), 0)
 
 	-- 3. Wheel torque acceleration
-	--local tacc = get_veccomp(taccmag, self.object:getyaw(), 0)
+	--local tacc = get_veccomp(taccmag, self.object:get_yaw(), 0)
 
 	-- Combine taccmag and rraccmag since same direction
-	local trracc = get_veccomp(taccmag + rraccmag, self.object:getyaw(), 0)
+	local trracc = get_veccomp(taccmag + rraccmag, self.object:get_yaw(), 0)
 
 	-- 4. Tire lateral friction
 	-- Velocity component lateral to car
@@ -317,13 +317,13 @@ function car.on_step(self, dtime)
 	if touch then
 		local latvel = math.sin(yawrtvel) * velmag
 		local tlfaccmag = math.min(math.max(latvel * 32, -GRIP), GRIP)
-		tlfacc = get_veccomp(tlfaccmag, self.object:getyaw() + math.pi / 2, 0)
+		tlfacc = get_veccomp(tlfaccmag, self.object:get_yaw() + math.pi / 2, 0)
 
 		-- Tire smoke
 		if self.driver and math.random() < -0.05 + math.abs(latvel) / 30 then
 			local opos = self.object:get_pos()
 			opos.y = opos.y - 0.5
-			local yaw = self.object:getyaw()
+			local yaw = self.object:get_yaw()
 			local yaw1 = yaw + math.pi * 0.25
 			local yaw2 = yaw + math.pi * 0.75
 
@@ -372,7 +372,7 @@ function car.on_step(self, dtime)
 	self.object:set_pos(self.object:get_pos())
 	self.object:set_velocity(self.object:get_velocity())
 	self.object:setacceleration(new_acc)
-	self.object:setyaw(wrap_yaw(self.object:getyaw() + self.rot * dtime * turm))
+	self.object:set_yaw(wrap_yaw(self.object:get_yaw() + self.rot * dtime * turm))
 end
 
 -- Register entity
@@ -409,7 +409,7 @@ minetest.register_craftitem("driftcar:driftcar" .. name, {
 			"driftcar:driftcar" .. name)
 		if car then
 			if placer then
-				car:setyaw(placer:get_look_horizontal())
+				car:set_yaw(placer:get_look_horizontal())
 			end
 			local player_name = placer and placer:get_player_name() or ""
 			if not (creative and creative.is_enabled_for and

@@ -1,0 +1,298 @@
+return function(city)
+	local core, V = core, city.V
+	local FRONT_X = {[0] = true, [8] = true, [16] = true, [24] = true}
+	local BACK_X = {[0] = true, [7] = true, [13] = true, [17] = true, [20] = true, [24] = true}
+	local doors = {
+		{12, 0, "x"}, {4, 7, "x"}, {12, 7, "x"}, {20, 7, "x"},
+		{3, 10, "x"}, {10, 10, "x"}, {15, 10, "x"}, {18, 10, "x"},
+		{22, 10, "x"}, {0, 8, "z"},
+	}
+
+	local furniture = {
+		{2, 3, 0, "stairs:stair_blue", "front", "Sit down", "sit"},
+		{3, 3, 0, "stairs:stair_blue", "front", "Sit down", "sit"},
+		{4, 3, 0, "stairs:stair_blue", "front", "Sit down", "sit"},
+		{3, 5, 0, "hdb:deskblack", "back"},
+		{3, 5, 1, "hdb:computerblack", "back", "Play on the computer", "computer"},
+		{1, 3, 0, "stairs:stair_red", "left", "Sit down", "sit"},
+		{1, 1, 0, "light:yellow"}, {7, 1, 0, "flowers:red"},
+		{7, 5, 0, "hdb:armoirewhite", "right"},
+		{14, 5, 0, "city:sink", "right", "Wash hands", "wash"},
+		{15, 5, 0, "hdb:frigo" .. "white", "right", "Have a snack", "eat"},
+		{14, 4, 0, "city:cooktop", "right", "Cook a meal", "cook"},
+		{15, 3, 0, "stairs:slab_white"},
+		{10, 3, 0, "ma_pops_furniture:table_orange", nil, "Eat", "eat"},
+		{11, 3, 0, "ma_pops_furniture:table_orange", nil, "Eat", "eat"},
+		{9, 3, 0, "ma_pops_furniture:chair_orange", "left", "Sit down", "sit"},
+		{10, 2, 0, "ma_pops_furniture:chair_orange", "front", "Sit down", "sit"},
+		{11, 4, 0, "ma_pops_furniture:chair_orange", "back", "Sit down", "sit"},
+		{9, 1, 0, "light:white"}, {15, 1, 0, "flowers:yellow"},
+		{22, 1, 0, "hdb:deskblack", "right"},
+		{22, 1, 1, "hdb:computerred", "right", "Play a game on the computer", "computer"},
+		{21, 1, 0, "ma_pops_furniture:chair_black", "right", "Sit down", "sit"},
+		{22, 5, 0, "hdb:deskwhite", "right"},
+		{22, 5, 1, "hdb:computerblue", "right", "Play a game on the computer", "computer"},
+		{21, 5, 0, "stairs:stair_black", "left", "Sit down", "sit"},
+		{17, 3, 0, "color:green"}, {17, 4, 0, "color:green"}, {17, 5, 0, "color:green"},
+		{17, 3, 1, "color:green"}, {17, 4, 1, "color:green"}, {17, 5, 1, "color:green"},
+		{19, 4, 0, "fence:black"}, {21, 2, 0, "stairs:slab_green"},
+		{22, 3, 0, "light:pink"}, {18, 1, 0, "hdb:armoireblack", "front"},
+		{6, 13, 3, "beds:bed_bottom_red", "back", "Sleep", "sleep"},
+		{6, 14, 3, "beds:bed_top_red", "back"},
+		{8, 13, 3, "beds:bed_bottom_red", "back", "Sleep", "sleep"},
+		{8, 14, 3, "beds:bed_top_red", "back"},
+		{10, 14, 3, "hdb:armoirewhite", "back"},
+		{12, 13, 3, "beds:bed_bottom_yellow", "back", "Sleep", "sleep"},
+		{12, 14, 3, "beds:bed_top_yellow", "back"},
+		{13, 14, 3, "hdb:armoireorange", "back"},
+		{15, 14, 3, "city:sink", "back", "Wash hands", "wash"},
+		{16, 14, 3, "city:toilet", nil, "Use the bathroom", "wash"},
+		{18, 13, 3, "hdb:deskwhite", "right"},
+		{18, 13, 4, "hdb:computerwhite", "right", "Study on the computer", "computer"},
+		{17, 13, 3, "ma_pops_furniture:chair_blue", "right", "Sit down", "sit"},
+		{20, 14, 3, "light:yellow"}, {22, 14, 3, "flowers:pink"},
+		{23, 9, 0, "flowers:red"}, {1, 9, 0, "light:white"},
+	}
+
+	local function wall(x, d)
+		if d == 0 or d == 7 or d == 10 or d == 16 or x == 0 or x == 24 then
+			return true
+		end
+		return (d < 7 and FRONT_X[x]) or (d > 10 and BACK_X[x]) or false
+	end
+
+	local function window(x, d)
+		if d == 0 or d == 16 then
+			return (x % 4 == 2 or x % 4 == 3)
+				and not FRONT_X[x] and not BACK_X[x]
+				and not (d == 0 and x >= 10 and x <= 14)
+		end
+		return (x == 0 or x == 24) and (d == 3 or d == 4 or d == 13 or d == 14)
+	end
+
+	local function floor_color(x, d)
+		if d >= 7 and d <= 10 then return "white" end
+		if d < 7 then return x < 8 and "orange" or x < 16 and "white" or "black" end
+		return x < 7 and "pink" or x < 13 and "yellow" or x < 17 and "blue" or x < 20 and "black" or "orange"
+	end
+
+	function city.at(h, x, d, y)
+		return V(h.x + x, h.y + (y or 0), h.z + h.s * d)
+	end
+
+	function city.face(h, side)
+		local back = h.s == 1 and 0 or 2
+		local left, right = h.s == 1 and 3 or 1, h.s == 1 and 1 or 3
+		return ({back = back, front = (back + 2) % 4, left = left, right = right})[side]
+	end
+
+	function city.put(pos, name, param2)
+		if core.registered_nodes[name] then
+			core.set_node(pos, {name = name, param2 = param2 or 0})
+		end
+	end
+
+	local function make_walls(h, level, high)
+		for x = 0, 24 do
+			for d = 0, 16 do
+				if wall(x, d) then
+					local base = level == 0 and 0 or 3
+					local current = core.get_node(city.at(h, x, d, base)).name
+					if current == "color:" .. h.color then
+						for y = 1, 2 do
+							local name = "air"
+							if high then
+								name = y == 1 and window(x, d) and "glass:blue" or "color:" .. h.color
+							end
+							city.put(city.at(h, x, d, base + y), name)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	function city.set_walls(h, high)
+		make_walls(h, 0, high)
+		make_walls(h, 1, high)
+	end
+
+	function city.roof(h, on)
+		for x = -1, 25 do
+			for d = -1, 17 do
+				local rise = math.min(d + 1, 17 - d)
+				local y = 6 + math.floor(rise / 2)
+				local name = rise % 2 == 0 and "stairs:slab_" .. h.roof or "color:" .. h.roof
+				city.put(city.at(h, x, d, y), on and name or "air")
+				if x == 0 or x == 24 then
+					for yy = 6, y - 1 do
+						city.put(city.at(h, x, d, yy), on and "color:" .. h.color or "air")
+					end
+				end
+			end
+		end
+		for _, d in ipairs({12, 13}) do
+			for y = 8, 10 do
+				city.put(city.at(h, 5, d, y), on and "color:black" or "air")
+			end
+		end
+	end
+
+	local function blocked_by_door(x, d, y)
+		if y ~= 0 then return false end
+		for _, door in ipairs(doors) do
+			if math.abs(x - door[1]) + math.abs(d - door[2]) <= 1 then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function place_furniture(h)
+		for _, item in ipairs(furniture) do
+			local x, d, y = item[1], item[2], item[3]
+			if not blocked_by_door(x, d, y) then
+				local facing = item[5] and city.face(h, item[5]) or 0
+				city.put(city.at(h, x, d, y), item[4], facing)
+			end
+		end
+	end
+
+	function city.build_house(h, roofs)
+		for x = 0, 24 do
+			for d = 0, 16 do
+				local base = "color:" .. (wall(x, d) and "black" or floor_color(x, d))
+				city.put(city.at(h, x, d, -1), base)
+				if wall(x, d) then city.put(city.at(h, x, d), "color:" .. h.color) end
+				if x == 0 or x == 24 then
+					for y = 0, 2 do city.put(city.at(h, x, d, y), "color:" .. h.color) end
+				end
+				if d == 0 or d == 16 then
+					for y = 0, 2 do city.put(city.at(h, x, d, y), "color:" .. h.color) end
+				end
+				city.put(city.at(h, x, d, 2), "color:" .. (wall(x, d) and h.color or "white"))
+			end
+		end
+
+		-- The upper floor has a stairwell opening; the stairs climb three blocks.
+		for x = 0, 24 do
+			for d = 0, 16 do
+				local stairwell = x == 7 and d >= 3 and d <= 5
+				if not stairwell then
+					city.put(city.at(h, x, d, 2), "color:" .. (wall(x, d) and h.color or floor_color(x, d)))
+				end
+				if wall(x, d) then
+					for y = 3, 5 do city.put(city.at(h, x, d, y), "color:" .. h.color) end
+				end
+			end
+		end
+		make_walls(h, 0, true)
+		make_walls(h, 1, true)
+
+		for step = 0, 2 do
+			local x, d = 7, 3 + step
+			if step > 0 then city.put(city.at(h, x, d, step - 1), "color:" .. h.color) end
+			city.put(city.at(h, x, d, step), "stairs:stair_" .. h.color, city.face(h, "back"))
+		end
+
+		for _, door in ipairs(doors) do
+			local p2 = door[3] == "x" and city.face(h, "back") or 1
+			city.put(city.at(h, door[1], door[2], 2), "color:" .. h.color)
+			city.put(city.at(h, door[1], door[2]), "doors:door_" .. h.door .. "_a", p2)
+			city.put(city.at(h, door[1], door[2], 1), "doors:hidden", p2)
+			if door[2] == 7 or door[2] == 10 then
+				city.put(city.at(h, door[1], door[2], 5), "color:" .. h.color)
+				city.put(city.at(h, door[1], door[2], 3), "doors:door_" .. h.door .. "_a", p2)
+				city.put(city.at(h, door[1], door[2], 4), "doors:hidden", p2)
+			end
+		end
+		place_furniture(h)
+
+		for d = -3, -1 do
+			for x = 11, 13 do city.put(city.at(h, x, d, -1), "color:white") end
+		end
+		for x = 1, 23 do
+			if x < 10 or x > 14 then
+				local colors = {"red", "yellow", "pink", "white"}
+				city.put(city.at(h, x, -1), "flowers:" .. colors[x % 4 + 1])
+			end
+		end
+		for x = -2, 26 do
+			if x < 11 or x > 13 then city.put(city.at(h, x, -3), "fence:white") end
+		end
+		for d = -2, 17 do
+			city.put(city.at(h, -2, d), "fence:white")
+			city.put(city.at(h, 26, d), "fence:white")
+		end
+		city.roof(h, roofs)
+	end
+
+	local function label_for(name)
+		if name == "city:sink" then return "Wash hands", "wash" end
+		if name == "city:cooktop" then return "Cook a meal", "cook" end
+		if name == "city:toilet" then return "Use the bathroom", "wash" end
+		if name:find("^hdb:frigo") then return "Have a snack", "eat" end
+		if name:find("^ma_pops_furniture:table") then return "Eat", "eat" end
+		if name:find("^ma_pops_furniture:chair") or name:find("^stairs:stair_") then
+			return "Sit down", "sit"
+		end
+		if name:find("^hdb:computer") then return "Play on the computer", "computer" end
+		if name:find("^hdb:armoire") then return "Get changed", "work" end
+		if name:find("^hdb:bench") then return "Rest", "sit" end
+		if name:find("^beds:bed_bottom") then return "Sleep", "sleep" end
+		if name:find("^stairs:slab_") then return "Wash hands", "wash" end
+		if name:find("^flowers:") then return "Smell the flowers", "smell" end
+	end
+
+	function city.house_objects(h)
+		local result = {}
+		for _, level in ipairs({0, 3}) do
+			for x = 1, 23 do
+				for d = 1, 15 do
+					for y = level, level + 1 do
+						local pos = city.at(h, x, d, y)
+						local node = core.get_node(pos).name
+						local label, action = label_for(node)
+						local stairwell = level == 0 and x == 7 and d >= 3 and d <= 5
+						if label and not stairwell then
+							result[#result + 1] = {pos = pos, label = label, action = action}
+						end
+					end
+				end
+			end
+		end
+		return result
+	end
+
+	function city.activity(pos)
+		local name = core.get_node(pos).name
+		local label, action = label_for(name)
+		if label then return {label = label, action = action} end
+	end
+
+	local function register_fixture(name, description, color, boxes)
+		core.register_node(name, {
+			description = description,
+			drawtype = "nodebox",
+			tiles = {color},
+			paramtype = "light",
+			paramtype2 = "facedir",
+			groups = {cracky = 2, oddly_breakable_by_hand = 2},
+			node_box = {type = "fixed", fixed = boxes},
+			selection_box = {type = "fixed", fixed = boxes},
+		})
+	end
+
+	register_fixture("city:cooktop", "City cooktop", "color_black.png", {
+		{-0.45, -0.5, -0.4, 0.45, 0.2, 0.4},
+		{-0.5, 0.2, -0.5, 0.5, 0.3, 0.5},
+	})
+	register_fixture("city:sink", "City wash basin", "color_white.png", {
+		{-0.45, -0.5, -0.4, 0.45, 0.2, 0.4},
+		{-0.5, 0.2, -0.5, 0.5, 0.3, 0.5},
+	})
+	register_fixture("city:toilet", "City toilet", "color_white.png", {
+		{-0.35, -0.5, -0.35, 0.35, 0.15, 0.35},
+		{-0.4, 0.15, 0.2, 0.4, 0.4, 0.5},
+	})
+end

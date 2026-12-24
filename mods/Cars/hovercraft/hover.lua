@@ -57,7 +57,7 @@ function hover:register_hovercraft(name, def)
 				clicker:set_attach(self.object, "", {x=-2,y=16.5,z=0}, {x=0,y=90,z=0})
 				clicker:set_animation({x=81, y=81})
 				local yaw = clicker:get_look_yaw()
-				self.object:setyaw(yaw)
+				self.object:set_yaw(yaw)
 				self.yaw = yaw
 				pos.y = pos.y + 0.5
 				minetest.sound_play("hovercraft_jump", {object = self.object})
@@ -73,7 +73,7 @@ function hover:register_hovercraft(name, def)
 				if not yaw then
 					return
 				end
-				self.object:setyaw(yaw)
+				self.object:set_yaw(yaw)
 				local ctrl = self.player:get_player_control()
 				if ctrl.up then
 					if self.thrust < self.max_speed then

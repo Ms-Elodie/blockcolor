@@ -30,6 +30,9 @@ minetest.register_item(":", {
 
 -- Unlimited node placement
 minetest.register_on_placenode(function(pos, newnode, placer, oldnode, itemstack)
+	if not placer or not placer:is_player() then
+		return false
+	end
 	return creative.is_enabled_for(placer:get_player_name())
 end)
 
