@@ -17,7 +17,10 @@ BlockColor letter blocks. Four small islands are connected to the main island
 by paved causeways.
 Island worlds also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
-with the island city; existing worlds are not altered automatically.
+with the island city. Island terrain affects only newly generated chunks; it
+does not convert existing terrain retroactively. An older world without saved
+city data can still get the standard city through the existing first-join
+generation hook if a clear, unprotected plot is available.
 Use `/spawn` to return to the starting plot. If movement remains blocked for
 several seconds, the player is returned there automatically.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.

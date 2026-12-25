@@ -5,7 +5,9 @@
 **World generation:** New worlds use flat mapgen and automatically receive a
 city in the standard layout. To opt into the island layout, enable
 `blockcolor_city_island_world` in that world's settings before its first start.
-Existing worlds and saved city layouts are not converted automatically.
+Island terrain is never applied retroactively. An older world without saved
+city data may still receive the standard city on first join if a clear,
+unprotected plot is available; saved city layouts keep their stored mode.
 
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
