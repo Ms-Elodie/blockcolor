@@ -104,18 +104,23 @@ relying on its generated layout in a production world.
 - Le plancher de l'étage est retiré de la cage d'escalier des maisons standard.
 - La correction de l'animation de sommeil a été testée localement dans une
   branche source distincte.
+- Le correctif des messages d'erreur d'ambiance est publié dans la
+  [PR source #42](https://github.com/Ms-Elodie/blockcolor/pull/42), ouverte en
+  brouillon.
 
 ### En cours
 
 - La [PR #41](https://github.com/Ms-Elodie/blockcolor/pull/41) pour la
   correction de l'animation de sommeil est ouverte en brouillon.
-- Synchronisation des corrections vers le dépôt standalone.
+- Le miroir standalone du correctif d'ambiance est local dans la branche de la
+  PR #1; il n'est pas encore poussé.
+- Synchronisation des autres corrections vers le dépôt standalone.
 - Vérifications requises à distance.
 
 ### À réaliser
 
-- Fusionner la correction après la synchronisation et la réussite des
-  vérifications à distance.
+- Pousser et valider le miroir standalone, puis fusionner les corrections
+  lorsque les vérifications distantes requises auront réussi.
 
 ## Install
 
