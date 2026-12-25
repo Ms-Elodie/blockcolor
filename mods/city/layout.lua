@@ -297,9 +297,8 @@ return function(city)
 		for x = 0, 24 do
 			for d = 0, 16 do
 				local stairwell = x == 7 and d >= 3 and d <= 5
-				if not stairwell then
-					city.put(city.at(h, x, d, 2), "color:" .. (wall(x, d) and h.color or floor_color(x, d)))
-				end
+				city.put(city.at(h, x, d, 2), stairwell and "air"
+					or "color:" .. (wall(x, d) and h.color or floor_color(x, d)))
 				if wall(x, d) then
 					for y = 3, 5 do city.put(city.at(h, x, d, y), "color:" .. h.color) end
 				end

@@ -95,6 +95,27 @@ shops, a park, streets, and traffic. Residents follow daily routines and use
 the character model's available animations. Test the city in Luanti before
 relying on its generated layout in a production world.
 
+## House layout work
+
+### Fait
+
+- Tests vérifiant le dégagement des portes, la couverture et l'espace intérieur
+  des toits, et l'accès aux escaliers des maisons standard.
+- Le plancher de l'étage est retiré de la cage d'escalier des maisons standard.
+- La correction de l'animation de sommeil a été testée localement dans une
+  branche source distincte.
+
+### En cours
+
+- Ouverture de la PR source pour la correction de l'animation de sommeil.
+- Synchronisation des corrections vers le dépôt standalone.
+- Vérifications requises à distance.
+
+### À réaliser
+
+- Fusionner la correction après la synchronisation et la réussite des
+  vérifications à distance.
+
 ## Install
 
 Place the game folder in Luanti's `games` directory. BlockColor is maintained as
