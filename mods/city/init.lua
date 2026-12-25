@@ -44,8 +44,7 @@ local load_city_state = dofile(path .. "/world_state.lua")
 local saved, island_world = load_city_state(
 	storage,
 	core.deserialize,
-	core.serialize,
-	core.settings:get_bool("blockcolor_city_island_world") == true)
+	core.serialize)
 local function valid_site(site)
 	return type(site) == "table"
 		and type(site.origin) == "table"

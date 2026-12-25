@@ -2,8 +2,9 @@ BlockColor City - City Center
 
 Island worlds use a medium-sized island with a city, natural wilderness, small
 rural home groups, a beach, and ocean. To opt in, set
-`blockcolor_city_island_world = true` in the world's settings before its first
-start. By default, new worlds use flat mapgen and the standard city layout.
+`blockcolor_city_island_world = true` in that world's `world.mt` before its
+first start. A global `minetest.conf` setting does not opt in every world. By
+default, new worlds use flat mapgen and the standard city layout.
 The first player automatically triggers city generation. A black loading
 screen stays up while terrain is prepared. The fixed 180 x 176 block layout has
 16 homes, a separate 28 x 28 plot reserved for the player's house, a police
@@ -18,17 +19,19 @@ by paved causeways.
 Island worlds also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
 with the island city. Island terrain affects only newly generated chunks; it
-does not convert existing terrain retroactively. An older world without saved
-city data can still get the standard city through the existing first-join
-generation hook if a clear, unprotected plot is available.
+does not convert existing terrain retroactively. Without the island opt-in, an
+older world without saved city data can still get the standard city through
+the existing first-join generation hook if a clear, unprotected plot is
+available. City generation may reshape its reserved plot.
 Use `/spawn` to return to the starting plot. If movement remains blocked for
 several seconds, the player is returned there automatically.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
-For a new world, enable `blockcolor_city_island_world` in world settings before
-first start to use the island layout. On an existing world with an empty city
-state, set the same per-world option before startup to explicitly opt in;
-existing terrain will not be converted. Worlds with an already saved city mode
-keep that mode.
+For a new world, set `blockcolor_city_island_world = true` in its `world.mt`
+before first start to use the island layout. On an existing world with an empty
+city state, set the same per-world option before startup to explicitly opt in;
+existing terrain will not be converted to island terrain, though first-join
+city generation may reshape its reserved plot. Worlds with an already saved
+city mode keep that mode.
 
 The default village population is 16 residents, with one resident in each
 house. The host can adjust the population limit up to 48 in the game settings.
