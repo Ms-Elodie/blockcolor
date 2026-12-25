@@ -100,8 +100,8 @@ return function(city)
 	})
 
 	core.register_chatcommand("city", {
-		params = "[cars | animals | weather rain|clear]",
-		description = S("City menu, traffic, animals, or weather."),
+		params = "[create | cars | animals | weather rain|clear]",
+		description = S("City menu, additional city, traffic, animals, or weather."),
 		func = function(name, param)
 			local player = core.get_player_by_name(name)
 			if not player then return false end
@@ -112,6 +112,9 @@ return function(city)
 			end
 			if not core.is_singleplayer() and not core.check_player_privs(name, {server = true}) then
 				return false, S("You need the 'server' privilege in multiplayer.")
+			end
+			if param == "create" then
+				return city.create(name, player:get_pos(), {additional = true})
 			end
 			if param == "cars" and core.registered_entities["city:car"] then
 				if not city.traffic_enabled then
@@ -140,7 +143,7 @@ return function(city)
 				return true, S("Weather changed to @1.", weather)
 			end
 			return false, S(
-				"Use: /city, /city cars, /city animals, /city weather rain|clear")
+				"Use: /city, /city create, /city cars, /city animals, /city weather rain|clear")
 		end,
 	})
 

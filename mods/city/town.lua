@@ -660,7 +660,7 @@ return function(city)
 	end
 
 	local function build_rural_homes(site)
-		if not city.island_world then return end
+		if not city.island_world or site.rural_enabled == false then return end
 		if type(site.rural_homes) ~= "table" then
 			local center_x = site.origin.x + math.floor(city.plot_width / 2)
 			local center_z = site.origin.z + math.floor(city.plot_depth / 2)
@@ -741,7 +741,8 @@ return function(city)
 		build_rural_landscape_when_ready(site)
 	end
 
-	function city.build_site(origin)
+	function city.build_site(origin, options)
+		local additional = options and options.additional
 		local id = 1
 		for _, existing in ipairs(city.sites) do
 			id = math.max(id, existing.id + 1)
@@ -755,7 +756,8 @@ return function(city)
 			plot_width = city.plot_width,
 			plot_depth = city.plot_depth,
 			island_world = city.island_world,
-			rural_landscape_version = city.island_world and 0 or nil,
+			rural_enabled = not additional,
+			rural_landscape_version = city.island_world and not additional and 0 or nil,
 			roofs = true,
 		}
 		for index, offset in ipairs(city.neighborhood_offsets) do
@@ -830,13 +832,22 @@ return function(city)
 		local padding = city.terrain_padding + 8
 		local max_x = origin.x + city.plot_width
 		local max_z = origin.z + city.plot_depth
+		local function overlaps(min_x, area_max_x, min_z, area_max_z)
+			return origin.x - padding < area_max_x
+				and max_x + padding > min_x
+				and origin.z - padding < area_max_z
+				and max_z + padding > min_z
+		end
 		for _, site in ipairs(city.sites) do
 			local min_x, site_max_x, min_z, site_max_z = site_bounds(site)
-			if origin.x - padding < site_max_x
-					and max_x + padding > min_x
-					and origin.z - padding < site_max_z
-					and max_z + padding > min_z then
+			if overlaps(min_x, site_max_x, min_z, site_max_z) then
 				return site
+			end
+			for _, home in ipairs(site.rural_homes or {}) do
+				if overlaps(home.x, home.x + home.width,
+						home.z, home.z + home.depth) then
+					return site
+				end
 			end
 		end
 	end
@@ -845,8 +856,13 @@ return function(city)
 		return not close_site(origin)
 	end
 
-	function city.create(name, pos)
-		if #city.sites > 0 then
+	function city.create(name, pos, options)
+		local additional = options and options.additional
+		if additional and #city.sites == 0 then
+			core.chat_send_player(name, S("The starter city is not ready yet."))
+			return false
+		end
+		if not additional and #city.sites > 0 then
 			core.chat_send_player(name, S("Additional cities are disabled."))
 			return false
 		end
@@ -855,12 +871,12 @@ return function(city)
 			return false
 		end
 		city.building = true
-		if city.show_generation_screen then
+		if not additional and city.show_generation_screen then
 			city.show_generation_screen(name)
 		end
 		local x = math.floor(pos.x) - math.floor(city.plot_width / 2)
 		local z = math.floor(pos.z) - math.floor(city.plot_depth / 2)
-		if city.island_world then
+		if city.island_world and not additional then
 			x = -math.floor(city.plot_width / 2)
 			z = -math.floor(city.plot_depth / 2)
 		end
@@ -893,6 +909,11 @@ return function(city)
 				end
 				core.chat_send_player(name,
 					S("Choose a clear, unprotected plot with natural terrain nodes."))
+				return
+			end
+
+			if additional then
+				core.chat_send_player(name, S("Additional city created."))
 				return
 			end
 
@@ -929,7 +950,7 @@ return function(city)
 								or not city.can_build_at(origin, name) then
 							return nil
 						end
-						return city.build_site(origin)
+						return city.build_site(origin, {additional = additional})
 					end, traceback)
 					if not ok then
 						complete(false, result)

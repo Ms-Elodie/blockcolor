@@ -32,8 +32,12 @@ encouraging players to create with shapes, contrast, and architecture.
 - Police, hospital, fire, and taxi vehicles are parked beside their buildings
   in blue, white, red, and yellow. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
-- The city has a fixed footprint and cannot be extended or duplicated, but
-  players can freely customize and build within it.
+- The city has a fixed footprint, but players can freely customize and build
+  within it. In singleplayer, or in multiplayer with the `server` privilege,
+  `/city create` builds another complete city plot centered on the caller's
+  current position. It is rejected if it overlaps a city or rural home, or if the area
+  is protected or contains non-natural nodes. Additional cities do not add
+  rural homes or landscape outside their plot, and do not move the caller.
 - A village starts with 16 residents, one per home; the host can adjust the
   population up to 48 in the game settings. Residents have needs-driven routines,
   small mood and activity symbols, pathfinding, furniture activities, occasional
