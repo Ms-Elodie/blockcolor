@@ -25,7 +25,7 @@ core = {
 
 local city = {
 	sites = {},
-	S = function(message) return message end,
+	S = function(message) return "translated: " .. message end,
 	can_change_world_settings = function() return false end,
 	log = function() end,
 }
@@ -33,15 +33,16 @@ dofile("mods/city/ambience.lua")(city)
 
 local ok, allowed, message = pcall(city.set_weather_enabled, {}, false)
 assert(ok, allowed)
-assert(not allowed and message == "Only the host or a server administrator can change this.")
+assert(not allowed and message ==
+	"translated: Only the host or a server administrator can change this.")
 
 city.can_change_world_settings = function() return true end
 ok, allowed, message = pcall(city.set_weather_enabled, {}, "rain")
 assert(ok, allowed)
-assert(not allowed and message == "Invalid weather setting.")
+assert(not allowed and message == "translated: Invalid weather setting.")
 
 ok, allowed, message = pcall(city.set_ambience_gain, nil, 1)
 assert(ok, allowed)
-assert(not allowed and message == "Invalid city ambience volume.")
+assert(not allowed and message == "translated: Invalid city ambience volume.")
 
 print("city ambience error handling passed")
