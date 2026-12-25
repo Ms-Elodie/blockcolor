@@ -95,10 +95,16 @@ shops, a park, streets, and traffic. Residents follow daily routines and use
 the character model's available animations. Test the city in Luanti before
 relying on its generated layout in a production world.
 
-## House layout work
+## City development status
 
 ### Fait
 
+- Dialogue et menu des habitants, chaînes en français, style de formspec
+  partagé et sons et icônes d'humeur implémentés. La musique de fond sous
+  licence est déjà intégrée.
+- Centre-ville fixe de 180 × 176 blocs : 16 maisons, 10 bâtiments publics,
+  parc, routes et ceinture de montagnes.
+- Génération du village à la connexion avec écran noir de chargement.
 - Tests vérifiant le dégagement des portes, la couverture et l'espace intérieur
   des toits, et l'accès aux escaliers des maisons standard.
 - Le plancher de l'étage est retiré de la cage d'escalier des maisons standard.
@@ -112,15 +118,17 @@ relying on its generated layout in a production world.
 
 - La [PR #41](https://github.com/Ms-Elodie/blockcolor/pull/41) pour la
   correction de l'animation de sommeil est ouverte en brouillon.
-- Le miroir standalone du correctif d'ambiance est local dans la branche de la
-  PR #1; il n'est pas encore poussé.
-- Synchronisation des autres corrections vers le dépôt standalone.
-- Vérifications requises à distance.
+- Le terrain plat de départ est en cours de traitement dans une branche source
+  distincte.
+- L'intégration standalone est bloquée par la vérification des métadonnées PNG.
+  Le miroir du correctif d'ambiance reste local et n'a pas été poussé.
 
 ### À réaliser
 
-- Pousser et valider le miroir standalone, puis fusionner les corrections
-  lorsque les vérifications distantes requises auront réussi.
+- Vérifier en jeu le retour à l'apparence d'origine du personnage et valider
+  la ville dans Luanti. La reprise du trafic reste bloquée.
+- Valider et synchroniser le miroir standalone, puis fusionner les corrections
+  après réussite des vérifications distantes requises.
 
 ## Install
 
