@@ -16,6 +16,7 @@ local skin_default = {
 }
 
 local SIZE_VERSION = "6"
+local MIN_SIZE, MAX_SIZE = 1, 5
 
 local skins = character_creator.skins
 local skins_array = {}
@@ -125,7 +126,7 @@ local function get_size(player, name)
 	local value = player:get_attribute("character_creator:" .. name)
 	local size = tonumber(value)
 	-- written as a positive range check so that NaN is rejected too
-	if size and size > 0 and size <= 5 then
+	if size and size >= MIN_SIZE and size <= MAX_SIZE then
 		return size
 	end
 	return skin_default[name]
@@ -138,8 +139,8 @@ local function load_skin(player)
 			local key = "character_creator:" .. name
 			local value = player:get_attribute(key)
 			local saved_size = tonumber(value)
-			if saved_size == 0.48 or saved_size == 1 then
-				player:set_attribute(key, 3.8)
+			if saved_size == 1 then
+				player:set_attribute(key, skin_default[name])
 			end
 		end
 		player:set_attribute("character_creator:size_version", SIZE_VERSION)
@@ -202,7 +203,7 @@ end
 function character_creator.set_size(player, size)
 	size = tonumber(size)
 	if not player or not player:is_player() or not size
-			or size ~= size or size < 1 or size > 5 then
+			or size ~= size or size < MIN_SIZE or size > MAX_SIZE then
 		return false
 	end
 	size = math.floor(size * 10 + 0.5) / 10
