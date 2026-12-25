@@ -354,6 +354,7 @@ end
 
 local water_level = tonumber(minetest.get_mapgen_setting("water_level")) or 1
 local sea_floor = water_level - 12
+local city_flat_radius = 160
 local air = minetest.CONTENT_AIR
 local island_nodes
 local islands = {
@@ -422,11 +423,12 @@ minetest.register_on_generated(function(minp, maxp)
 					end
 				elseif island.main and radius < island.radius then
 					local progress = math.max(0, math.min(1,
-						(radius - inner_radius) / island.shore))
+						(radius - city_flat_radius)
+							/ (inner_radius - city_flat_radius)))
 					progress = progress * progress * (3 - 2 * progress)
 					local noise = 2 * math.sin(x * 0.02) + 2 * math.cos(z * 0.02)
-					local candidate = math.floor(water_level + 18 * (1 - progress)
-						- 12 * progress + noise * (1 - progress))
+					local candidate = math.floor(water_level + 18
+						- 12 * progress + noise * progress * (1 - progress))
 					if not top or candidate > top then
 						top = candidate
 						grassy = candidate > water_level + 4

@@ -15,8 +15,9 @@ encouraging players to create with shapes, contrast, and architecture.
 
 - Creative building with Blockcolor's eight-color palette and integrated mods.
 - New worlds generate a roughly 600-node-wide island, with a beach and ocean
-  around its edge. Distant terrain fades into fog rather than ending at a
-  visible wall.
+  around its edge. The starting city sits on a flat central plateau that slopes
+  into the island's natural shoreline. Distant terrain fades into fog rather
+  than ending at a visible wall.
 - The first player automatically gets the bounded **City Center** with a
   temporary loading screen. Generation only accepts air and BlockColor mapgen
   nodes; it does not build over standard Minetest terrain or other nodes.

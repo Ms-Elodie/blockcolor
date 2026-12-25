@@ -1,0 +1,85 @@
+-- Run from the repository root with: lua tests/island_worldgen.lua
+local callbacks = {}
+local content_ids = {
+	air = 0,
+	["comboblock:slab_yellow_onc_slab_yellow"] = 1,
+	["color:green"] = 2,
+	["color:black"] = 3,
+	["water:blue_water_source"] = 4,
+	["color:white"] = 5,
+}
+
+local minp, maxp
+local data
+local voxelmanip = {
+	get_data = function() return data end,
+	set_data = function(_, updated) data = updated end,
+	write_to_map = function() end,
+}
+
+minetest = {
+	CONTENT_AIR = 0,
+	registered_nodes = {},
+	register_alias = function() end,
+	register_biome = function() end,
+	register_decoration = function() end,
+	register_on_mods_loaded = function(callback)
+		callbacks.mods_loaded = callback
+	end,
+	register_on_generated = function(callback)
+		callbacks.generated = callback
+	end,
+	get_mapgen_setting = function(name)
+		if name == "mg_name" then return "flat" end
+		if name == "water_level" then return "1" end
+	end,
+	get_content_id = function(name) return content_ids[name] end,
+	get_mapgen_object = function(name)
+		if name == "voxelmanip" then return voxelmanip, minp, maxp end
+	end,
+}
+
+VoxelArea = {
+	new = function(_, bounds)
+		local size_x = bounds.MaxEdge.x - bounds.MinEdge.x + 1
+		local size_z = bounds.MaxEdge.z - bounds.MinEdge.z + 1
+		return {
+			index = function(_, x, y, z)
+				return 1 + (x - bounds.MinEdge.x)
+					+ size_x * ((z - bounds.MinEdge.z)
+						+ size_z * (y - bounds.MinEdge.y))
+			end,
+		}
+	end,
+}
+
+bc_core = {}
+dofile("mods/bc_core/mapgen.lua")
+callbacks.mods_loaded()
+
+local function surface_at(x, z)
+	local chunk_x = math.floor(x / 16) * 16
+	local chunk_z = math.floor(z / 16) * 16
+	minp = {x = chunk_x, y = -20, z = chunk_z}
+	maxp = {x = chunk_x + 15, y = 30, z = chunk_z + 15}
+	data = {}
+	callbacks.generated(minp, maxp)
+
+	local area = VoxelArea:new({MinEdge = minp, MaxEdge = maxp})
+	for y = maxp.y, minp.y, -1 do
+		local node = data[area:index(x, y, z)]
+		if node and node ~= content_ids.air then return y end
+	end
+end
+
+local center_height = surface_at(0, 0)
+local plateau_height = surface_at(120, 100)
+local slope_height = surface_at(200, 0)
+
+assert(center_height == 19, "island center should have the fixed plateau height")
+assert(plateau_height == center_height,
+	"the full starting city footprint should remain level")
+assert(slope_height < center_height and slope_height > 7,
+	"the island should slope naturally beyond the city plateau")
+
+print("flat starting island terrain validation passed")
