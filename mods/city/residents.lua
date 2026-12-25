@@ -1037,7 +1037,7 @@ return function(city)
 					})
 					self.object:set_rotation(V(math.pi / 2,
 						core.dir_to_yaw(direction), 0))
-					animate(self, "stand")
+					animate(self, "sleep")
 					say(self, action_symbols.sleep)
 				end
 				local hour = core.get_timeofday()
