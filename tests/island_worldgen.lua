@@ -55,6 +55,8 @@ VoxelArea = {
 
 bc_core = {}
 dofile("mods/bc_core/mapgen.lua")
+assert(not bc_core.island_worldgen_enabled,
+	"island mapgen should remain disabled until a world opts in")
 callbacks.mods_loaded()
 
 local function surface_at(x, z)
@@ -71,6 +73,10 @@ local function surface_at(x, z)
 		if node and node ~= content_ids.air then return y end
 	end
 end
+
+assert(surface_at(0, 0) == nil,
+	"unmarked worlds should keep their existing mapgen terrain")
+bc_core.island_worldgen_enabled = true
 
 local center_height = surface_at(0, 0)
 local plateau_height = surface_at(120, 100)

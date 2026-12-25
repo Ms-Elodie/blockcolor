@@ -365,7 +365,7 @@ local islands = {
 	{x = 34, z = 340, radius = 30, shore = 12, peak = 12, drop = 8},
 }
 
-bc_core.island_worldgen_enabled = true
+bc_core.island_worldgen_enabled = false
 minetest.register_on_mods_loaded(function()
 	island_nodes = {
 		beach = minetest.get_content_id("comboblock:slab_yellow_onc_slab_yellow"),

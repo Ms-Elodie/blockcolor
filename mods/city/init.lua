@@ -40,7 +40,12 @@ function city.put_letters(pos, text, color, direction)
 	end
 end
 
-local saved = core.deserialize(storage:get_string("city"))
+local load_city_state = dofile(path .. "/world_state.lua")
+local saved, island_world = load_city_state(
+	storage,
+	core.deserialize,
+	core.serialize,
+	core.settings:get_bool("blockcolor_city_island_world") == true)
 local function valid_site(site)
 	return type(site) == "table"
 		and type(site.origin) == "table"
@@ -67,7 +72,7 @@ if type(saved) == "table" then
 		city.sites[1] = saved
 	end
 end
-city.island_world = type(saved) ~= "table" or saved.island_world == true
+city.island_world = island_world
 bc_core.island_worldgen_enabled = city.island_world
 if city.island_world then
 	city.player_lot = {x = 128, z = 148, width = 28, depth = 28}
