@@ -107,7 +107,8 @@ relying on its generated layout in a production world.
 
 ### En cours
 
-- Ouverture de la PR source pour la correction de l'animation de sommeil.
+- La [PR #41](https://github.com/Ms-Elodie/blockcolor/pull/41) pour la
+  correction de l'animation de sommeil est ouverte en brouillon.
 - Synchronisation des corrections vers le dépôt standalone.
 - Vérifications requises à distance.
 
