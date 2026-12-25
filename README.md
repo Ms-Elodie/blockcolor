@@ -33,8 +33,8 @@ encouraging players to create with shapes, contrast, and architecture.
 - Police, hospital, fire, and taxi vehicles are parked beside their buildings
   in blue, white, red, and yellow. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
-- The city has a fixed footprint and cannot be extended or duplicated, but
-  players can freely customize and build within it.
+- The initial City Center has a fixed footprint. Players can freely
+  customize and build within it.
 - A village starts with 16 residents, one per home; the host can adjust the
   population up to 48 in the game settings. Residents have needs-driven routines,
   small mood and activity symbols, pathfinding, furniture activities, occasional
@@ -120,6 +120,9 @@ relying on its generated layout in a production world.
   correction de l'animation de sommeil est ouverte en brouillon.
 - Le terrain plat de départ est en cours de traitement dans une branche source
   distincte.
+- La création manuelle de villages supplémentaires sur le modèle du village
+  initial, dans d'autres zones du monde, est en cours de développement
+  dans la [PR #39](https://github.com/Ms-Elodie/blockcolor/pull/39).
 - L'intégration standalone est bloquée par la vérification des métadonnées PNG.
   Le miroir du correctif d'ambiance reste local et n'a pas été poussé.
 
