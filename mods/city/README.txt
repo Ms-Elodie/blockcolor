@@ -15,8 +15,7 @@ Four small islands are connected to the main island by paved causeways.
 New islands also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
 with the new island city; existing worlds are not altered.
-Use `/spawn` to return to the starting plot. If movement remains blocked for
-several seconds, the player is returned there automatically.
+Use `/spawn` to return to the starting plot.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
 Create a new world to get the island layout and first generated city. Existing
 world terrain is not converted automatically.
@@ -86,7 +85,8 @@ game's response library, can follow or stop following the player, and reacts to
 virtual hugs and comfort requests.
 
 The village menu has controls for roofs and wall height, plus day/night and
-sunny/rainy weather. Roof and city data persist with the world.
+sunny/rainy weather. In multiplayer, only the host or a server administrator
+can change the time and weather. Roof and city data persist with the world.
 
 City generation reshapes only its fixed plot and checks protection before
 building. Existing worlds and city sites are not converted automatically.

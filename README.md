@@ -28,8 +28,7 @@ encouraging players to create with shapes, contrast, and architecture.
 - The player starts on a vacant 28 x 28 home plot marked **YOUR HOME** in
   letter blocks, connected to the city by an access road. Public buildings
   have English names made from BlockColor letter blocks.
-- Use `/spawn` to return to this starting plot. If movement remains blocked
-  for several seconds, the player is returned there automatically.
+- Use `/spawn` to return to this starting plot.
 - Police, hospital, fire, and taxi vehicles are parked beside their buildings
   in blue, white, red, and yellow. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
@@ -76,6 +75,8 @@ encouraging players to create with shapes, contrast, and architecture.
 - Moving cars appear automatically in each residential neighborhood;
   `/city cars` adds extra cars to the latest one. Service vehicles remain
   parked by their buildings.
+- Only the host or a server administrator can change the city menu's time and
+  weather settings in multiplayer.
 - Use `/city animals` to add animals to an existing village, or
   `/city weather rain|clear` to preview weather ambience.
 

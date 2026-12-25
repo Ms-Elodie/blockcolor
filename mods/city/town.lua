@@ -1014,59 +1014,6 @@ return function(city)
 		end)
 	end)
 
-	local stuck_players = {}
-	local stuck_sample_interval = 1
-	local stuck_movement_threshold = 0.25
-	local stuck_timeout = 8
-
-	core.register_globalstep(function(dtime)
-		for _, player in ipairs(core.get_connected_players()) do
-			local name = player:get_player_name()
-			local controls = player:get_player_control()
-			local moving = controls.up or controls.down
-				or controls.left or controls.right or controls.jump
-			local attached = bc_core.player_attached
-				and bc_core.player_attached[name]
-			local position = player:get_pos()
-
-			if not moving or attached or not city.player_start_position() then
-				stuck_players[name] = nil
-			else
-				local state = stuck_players[name]
-				if not state then
-					state = {position = position, sample_time = 0, blocked_time = 0}
-					stuck_players[name] = state
-				end
-
-				state.sample_time = state.sample_time + dtime
-				if state.sample_time >= stuck_sample_interval then
-					local moved_x = math.abs(position.x - state.position.x)
-					local moved_z = math.abs(position.z - state.position.z)
-					if moved_x > stuck_movement_threshold
-							or moved_z > stuck_movement_threshold then
-						state.blocked_time = 0
-					else
-						state.blocked_time = state.blocked_time + state.sample_time
-					end
-
-					state.position = position
-					state.sample_time = 0
-					if state.blocked_time >= stuck_timeout then
-						player:set_pos(city.player_start_position())
-						player:set_velocity(V(0, 0, 0))
-						core.chat_send_player(name, S(
-							"You were stuck and have been returned to the starting area."))
-						stuck_players[name] = nil
-					end
-				end
-			end
-		end
-	end)
-
-	core.register_on_leaveplayer(function(player)
-		stuck_players[player:get_player_name()] = nil
-	end)
-
 	do
 		local function car_texture(color)
 			local item = "driftcar:driftcar_nodebox" .. color

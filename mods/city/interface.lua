@@ -190,6 +190,12 @@ return function(city)
 			return true
 		elseif form == "city:menu" then
 			local refresh_menu = false
+			if (fields.day or fields.night or fields.sunny or fields.rain)
+					and not city.can_change_world_settings(player) then
+				core.chat_send_player(name,
+					S("Only the host or a server administrator can change this."))
+				return true
+			end
 			if fields.day then core.set_timeofday(0.3) end
 			if fields.night then core.set_timeofday(0.85) end
 			if fields.day or fields.night then refresh_menu = true end
