@@ -301,19 +301,50 @@ function bc_core.vehicle_textures(colour, accent, signal)
 	return textures
 end
 
+-- The smiling sun and the sleeping moon. The engine shows them upside down in
+-- the second half of the day: they are turned back then.
+local turned_skies = {}
+local function set_faces(player)
+	local turned = (minetest.get_timeofday() or 0) > 0.5
+	local name = player:get_player_name()
+	if turned_skies[name] == turned then return end
+	turned_skies[name] = turned
+	local turn = turned and "^[transformR180" or ""
+	-- An empty tonemap keeps their colours at sunrise and sunset.
+	player:set_sun({texture = "bc_sky_sun.png" .. turn, tonemap = "", scale = 1.8})
+	player:set_moon({texture = "bc_sky_moon.png" .. turn, tonemap = "", scale = 1.8})
+end
+
+local function set_sky(player)
+	if not (player.set_sky and player.set_sun) then return end
+	player:set_sky({
+		fog = {
+			fog_distance = 200,
+			fog_start = 0.72,
+		},
+	})
+	turned_skies[player:get_player_name()] = nil
+	set_faces(player)
+end
+
+if minetest.register_globalstep then
+	local sky_timer = 0
+	minetest.register_globalstep(function(dtime)
+		sky_timer = sky_timer + dtime
+		if sky_timer < 2 then return end
+		sky_timer = 0
+		for _, player in ipairs(minetest.get_connected_players()) do
+			if player.set_sun then set_faces(player) end
+		end
+	end)
+end
+
 -- Update appearance when the player joins
 minetest.register_on_joinplayer(function(player)
 	local name = player:get_player_name()
 	bc_core.player_attached[name] = false
 	bc_core.player_set_model(player, bc_core.character_models.female)
-	if player.set_sky and player.set_sun then
-		player:set_sky({
-			fog = {
-				fog_distance = 200,
-				fog_start = 0.72,
-			},
-		})
-	end
+	set_sky(player)
 	player:set_local_animation({x=0, y=0}, {x=0, y=0}, {x=0, y=0}, {x=0, y=0}, 0)
 
 	-- One slot only: the items and colours are chosen on the phone.
