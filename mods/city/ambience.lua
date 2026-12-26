@@ -1,5 +1,6 @@
 return function(city)
 	local core = core
+	local S = city.S
 	local storage = core.get_mod_storage()
 	local music_gain = tonumber(core.settings:get("blockcolor_city_ambience_gain")) or 0.18
 	music_gain = math.max(0, math.min(0.4, music_gain))
