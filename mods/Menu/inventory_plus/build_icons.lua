@@ -559,8 +559,59 @@ icons.time = function()
 	ellipse(D, 50, 50, 6)
 end
 
+-- Spray drawings, tinted with the colour of the can.
+icons.bc_spray_heart = function()
+	ellipse(W, 30, 34, 23)
+	ellipse(W, 70, 34, 23)
+	poly(W, 9, 44, 30, 32, 50, 30, 70, 32, 91, 44, 50, 92)
+	line(L, 20, 30, 28, 20, 7)
+end
+icons.bc_spray_star = function()
+	local points = {}
+	for i = 0, 9 do
+		local a, r = math.rad(i * 36 - 90), i % 2 == 0 and 48 or 21
+		points[#points + 1] = 50 + r * math.cos(a)
+		points[#points + 1] = 53 + r * math.sin(a)
+	end
+	poly(W, table.unpack(points))
+end
+icons.bc_spray_paw = function()
+	ellipse(W, 50, 68, 27, 23)
+	ellipse(W, 16, 47, 11, 14)
+	ellipse(W, 37, 22, 12, 16)
+	ellipse(W, 63, 22, 12, 16)
+	ellipse(W, 84, 47, 11, 14)
+end
+icons.bc_spray_smiley = function()
+	ellipse(W, 50, 50, 45)
+	ellipse(CLEAR, 34, 38, 6, 10)
+	ellipse(CLEAR, 66, 38, 6, 10)
+	ring(CLEAR, 50, 48, 22, 30, 25, 155)
+end
+icons.bc_spray_flower = function()
+	for a = 0, 5 do
+		local r = math.rad(a * 60)
+		ellipse(W, 50 + 28 * math.cos(r), 50 + 28 * math.sin(r), 19)
+	end
+	ellipse(G, 50, 50, 16)
+end
+icons.bc_spray_bolt = function()
+	poly(W, 56, 3, 16, 56, 43, 56, 34, 97, 84, 38, 55, 38, 70, 3)
+end
+icons.bc_spraycan = function()
+	rect(L, 26, 30, 68, 96, 8)
+	rect(G, 32, 18, 62, 32, 6)
+	rect(D, 40, 8, 54, 20, 2)
+	ellipse(W, 76, 10, 4)
+	ellipse(W, 86, 4, 3)
+	ellipse(W, 88, 18, 3)
+end
+icons.bc_spraycap = function()
+	rect(W, 26, 44, 68, 80, 0)
+end
+
 -- A small deflate with fixed codes: enough for flat drawings.
-local function deflate(data, stride)
+local function deflate(data, stride, step)
 	local out, bits, count = {"\x78\x01"}, 0, 0
 	local function put(value, n)
 		bits, count = bits | (value << count), count + n
@@ -596,7 +647,7 @@ local function deflate(data, stride)
 	local i = 1
 	while i <= #data do
 		local best, distance = 0, 0
-		for _, d in ipairs({2, stride}) do
+		for _, d in ipairs({step or 2, stride}) do
 			local n = 0
 			if i > d then
 				while n < 257 and i + n <= #data and data:byte(i + n) == data:byte(i + n - d) do
@@ -769,4 +820,58 @@ for folder, glyphs in pairs({
 		end
 		save(name, folder)
 	end
+end
+
+-- Coloured phone icons, on the same rounded square and white disc as the others.
+SIZE = 128
+N = SIZE * SS
+local WHITE, NAVY, YELLOW, PINK = 0xFFFFFF, 0x1E3050, 0xFDD835, 0xE91E63
+
+local phone_icons = {
+	bc_phone_app_dances = {0x8E24AA, function()
+		line(NAVY, 42, 36, 42, 66, 5)
+		line(NAVY, 67, 30, 67, 60, 5)
+		poly(NAVY, 40, 33, 69, 26, 69, 36, 40, 43)
+		ellipse(NAVY, 35, 67, 9, 7)
+		ellipse(PINK, 60, 61, 9, 7)
+	end},
+	bc_phone_app_sprays = {0xF4511E, function()
+		rect(NAVY, 34, 40, 56, 75, 5)
+		rect(NAVY, 39, 32, 51, 40, 2)
+		rect(YELLOW, 34, 50, 56, 63, 0)
+		ellipse(PINK, 62, 31, 4)
+		ellipse(YELLOW, 70, 25, 4)
+		ellipse(NAVY, 72, 37, 4)
+	end},
+}
+
+for name, icon in pairs(phone_icons) do
+	blank()
+	rect(icon[1], 2, 2, 98, 98, 22)
+	ellipse(WHITE, 50, 50, 36)
+	icon[2]()
+	local rows = {}
+	for y = 0, SIZE - 1 do
+		local row = {"\0"}
+		for x = 0, SIZE - 1 do
+			local r, g, b, covered = 0, 0, 0, 0
+			for sy = 0, SS - 1 do
+				for sx = 0, SS - 1 do
+					local v = canvas[(y * SS + sy) * N + x * SS + sx + 1]
+					if v ~= CLEAR then
+						r, g, b, covered = r + (v >> 16), g + (v >> 8 & 255),
+							b + (v & 255), covered + 1
+					end
+				end
+			end
+			local n = math.max(covered, 1)
+			row[#row + 1] = string.char(r // n, g // n, b // n, 255 * covered // (SS * SS))
+		end
+		rows[#rows + 1] = table.concat(row)
+	end
+	local file = assert(io.open("textures/" .. name .. ".png", "wb"))
+	file:write("\137PNG\r\n\26\n",
+		chunk("IHDR", string.pack(">I4I4BBBBB", SIZE, SIZE, 8, 6, 0, 0, 0)),
+		chunk("IDAT", deflate(table.concat(rows), SIZE * 4 + 1, 4)), chunk("IEND", ""))
+	file:close()
 end

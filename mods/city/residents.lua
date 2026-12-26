@@ -555,6 +555,21 @@ return function(city)
 	end
 	city.resident_go, city.resident_animate = go, animate
 
+	-- Idle villagers nearby dance along with the player.
+	city.join_dance = function(player, dance)
+		local center = player:get_pos()
+		for _, object in ipairs(core.get_objects_inside_radius(center, 7)) do
+			local self = object:get_luaentity()
+			if self and self.name == "city:resident"
+					and not (self.task or self.riding or self.trip) then
+				self.dancing, self.pause = 12, math.max(self.pause or 0, 12)
+				set_yaw(object, core.dir_to_yaw(
+					vector.subtract(center, object:get_pos())))
+				animate(self, dance)
+			end
+		end
+	end
+
 	local function unstick_resident(self)
 		if not self or not self.object or not self.object:get_pos() then
 			return false
@@ -1071,6 +1086,15 @@ return function(city)
 			local site = city.get_site(self.city_id)
 			if not site then self.object:remove() return end
 			update_needs(self, dtime)
+			if self.dancing then
+				self.dancing = self.dancing - dtime
+				if self.riding or self.task then
+					self.dancing = nil
+				elseif self.dancing <= 0 then
+					self.dancing = nil
+					animate(self, "stand")
+				end
+			end
 			if self.riding then ride(self) return end
 			if self.following_player and not core.get_player_by_name(self.following_player) then
 				self.following_player = nil

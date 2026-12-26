@@ -99,7 +99,8 @@ banner across 90% of the screen appears for a few seconds (`Esc` skips it).
 
 The inventory menu (key `I` by default) is shown as a smartphone. Its home screen
 opens the character editor, the vehicle and block collections, the letters and
-numbers pages, the settings, the village screen and the games. The bar at the
+numbers pages, the settings, the village screen, the games, the dances and the
+sprays. The bar at the
 bottom of the screen returns to the home screen. The character editor is a page
 of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
 The **Wallpaper** app changes the background of the phone: eight are provided,
@@ -166,6 +167,16 @@ in English and French.
 
 The **Maths** pages have a **Calculator** button: add, subtract, multiply and
 divide, with decimal numbers.
+
+The **Dances** app has seven dances: wave hello, disco, robot, the wave,
+windmill, French cancan and star jumps. The camera turns to face you, and idle
+villagers nearby join in for a few seconds. Move, jump, sneak, click or press
+**Stop** to end the dance.
+
+The **Sprays** app paints a heart, star, paw, smiley, flower or lightning bolt on
+walls, in the eight colours. Pick a colour and a drawing: the spray can goes in
+your hand, then use it on a wall. Punch a drawing to remove it, repaint it with
+the brush, or take it back with **Undo**.
 
 The **Infos** button in **Settings** says what BlockColor is, a simple and creative game without
 violence for children and adults, and that Ms Elodie created it.

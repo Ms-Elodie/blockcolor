@@ -33,6 +33,13 @@ local character_animations = {
 	eat = {x = 374, y = 413},
 	work = {x = 414, y = 443},
 	jump = {x = 444, y = 463},
+	dance_wave = {x = 464, y = 523},
+	dance_disco = {x = 524, y = 583},
+	dance_robot = {x = 584, y = 643},
+	dance_sway = {x = 644, y = 703},
+	dance_windmill = {x = 704, y = 763},
+	dance_kick = {x = 764, y = 823},
+	dance_star = {x = 824, y = 883},
 }
 
 bc_core.character_models = {
@@ -147,6 +154,8 @@ local player_textures = {}
 local player_anim = {}
 local player_sneak = {}
 local player_sitting = {}
+-- Dance animation and the time before moving stops it.
+local player_dancing = {}
 local interaction_huds = {}
 local interaction_texts = {}
 bc_core.player_attached = {}
@@ -170,6 +179,7 @@ function bc_core.player_set_model(player, model_name)
 		end
 		player_model[name] = model_name
 		player_sitting[name] = nil
+		bc_core.player_stop_dance(player)
 		player:set_properties({
 			mesh = model_name,
 			textures = player_textures[name] or model.textures,
@@ -216,9 +226,42 @@ function bc_core.player_sit(player)
 	if not player or not player:is_player() then return end
 	local name = player:get_player_name()
 	if not player_model[name] then return end
+	bc_core.player_stop_dance(player)
 	player_sitting[name] = true
 	player_anim[name] = nil
 	bc_core.player_set_animation(player, "sit")
+end
+
+-- The player is shown from the front while dancing.
+function bc_core.player_dance(player, dance)
+	local name = player:get_player_name()
+	local model = player_model[name] and models[player_model[name]]
+	if bc_core.player_attached[name] or not (model and model.animations[dance]) then
+		return false
+	end
+	player_sitting[name] = nil
+	player_dancing[name] = {animation = dance, grace = 0.5}
+	player_anim[name] = nil
+	bc_core.player_set_animation(player, dance)
+	if player.set_camera then player:set_camera({mode = "third_front"}) end
+	return true
+end
+
+function bc_core.player_stop_dance(player)
+	local name = player:get_player_name()
+	if not player_dancing[name] then return end
+	player_dancing[name] = nil
+	player_anim[name] = nil
+	bc_core.player_set_animation(player, "stand")
+	if player.set_camera then
+		local mode = player:get_attribute("blockcolor:camera_mode")
+		player:set_camera({mode = (mode == "first" or mode == "third") and mode or "any"})
+	end
+end
+
+function bc_core.player_get_dance(player)
+	local dance = player_dancing[player:get_player_name()]
+	return dance and dance.animation
 end
 
 function bc_core.player_interact_seat(player, itemstack, pointed_thing)
@@ -230,6 +273,7 @@ end
 -- Seats a player on a vehicle; height is in tenths of a node from its center.
 function bc_core.player_board(player, vehicle, height, pose)
 	local name = player:get_player_name()
+	bc_core.player_stop_dance(player)
 	player:set_attach(vehicle, "", {x = 0, y = height, z = 0}, {x = 0, y = 0, z = 0})
 	bc_core.player_attached[name] = true
 	player:set_eye_offset({x = 0, y = -4, z = 0}, {x = 0, y = -4, z = 0})
@@ -304,6 +348,7 @@ minetest.register_on_leaveplayer(function(player)
 	player_anim[name] = nil
 	player_textures[name] = nil
 	player_sitting[name] = nil
+	player_dancing[name] = nil
 	interaction_huds[name] = nil
 	interaction_texts[name] = nil
 	bc_core.player_attached[name] = nil
@@ -405,6 +450,16 @@ minetest.register_globalstep(function(dtime)
 					or controls.jump or controls.LMB then
 				player_sitting[name] = nil
 			end
+			local dance = player_dancing[name]
+			if dance then
+				dance.grace = dance.grace - dtime
+				if player:get_hp() == 0 or dance.grace <= 0 and (controls.up
+						or controls.down or controls.left or controls.right
+						or controls.jump or controls.sneak or controls.LMB) then
+					bc_core.player_stop_dance(player)
+				end
+			end
+
 			if player_sitting[name] then
 				player_set_animation(player, "sit")
 			elseif controls.up or controls.down or controls.left or controls.right then
@@ -420,6 +475,8 @@ minetest.register_globalstep(function(dtime)
 			if player:get_hp() == 0 then
 				player_sitting[name] = nil
 				player_set_animation(player, "die")
+			elseif player_dancing[name] then
+				player_set_animation(player, player_dancing[name].animation)
 			elseif player_sitting[name] then
 				player_set_animation(player, "sit")
 			elseif controls.jump then
