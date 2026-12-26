@@ -9,7 +9,7 @@ msgstr ""
 msgid "Build / page 2"
 msgstr ""
 
-msgid "Animals and tools"
+msgid "Animals and villagers"
 msgstr ""
 
 msgid "Decorations"

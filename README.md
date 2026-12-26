@@ -132,7 +132,7 @@ tree and a little house. **Build here** shows see-through blocks a few steps in
 front of you (on flat, empty ground); take each colour from the phone and fill
 them. A finished model is marked as done.
 
-The **Animals and tools** app creates animals and villagers. Choose a dog, a cat,
+The **Animals and villagers** app creates animals and villagers. Choose a dog, a cat,
 a girl or a boy, its size (small, medium or large) and its colours (seven coats
 for dogs and cats; skin, hair, outfit and pants for villagers), watch the 3D
 preview, then press **Make it appear**: it shows up in front of you. The **Lasso**
