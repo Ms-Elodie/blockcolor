@@ -132,6 +132,12 @@ sprays.spray(player, {above = {x = -1, y = 0, z = 0}, under = {x = 0, y = 0, z =
 	"inventory_plus:tag_star_red")
 assert(nodes["0,0,0"].name == "inventory_plus:tag_star_red" and nodes["0,0,0"].param2 == 2,
 	"spraying a drawing replaces it in place")
+minetest.remove_node = function(pos) minetest.set_node(pos, {name = "air"}) end
+sprays.erase(player, {under = {x = 1, y = 0, z = 0}})
+assert(nodes["1,0,0"].name == "test:wall", "walls cannot be wiped off")
+sprays.erase(player, {under = {x = 0, y = 0, z = 0}})
+assert(nodes["0,0,0"].name == "air" and recorded[1].before.name == "inventory_plus:tag_star_red",
+	"a spray can wipes a drawing off, and undo can bring it back")
 minetest.registered_nodes = nil
 
 -- Each tab of the sprays page fits the phone, letters and maths included.

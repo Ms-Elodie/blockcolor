@@ -73,6 +73,17 @@ function sprays.spray(player, pointed, tag)
 	undo.record(player, {{pos = pos, before = before, after = tag}})
 end
 
+function sprays.erase(player, pointed)
+	local pos = pointed.under
+	local before = minetest.get_node(pos)
+	if not is_tag(before.name)
+			or minetest.is_protected(pos, player:get_player_name()) then
+		return
+	end
+	minetest.remove_node(pos)
+	undo.record(player, {{pos = pos, before = before, after = "air"}})
+end
+
 for _, drawing in ipairs(drawings) do
 	for _, color in ipairs(colors) do
 		local image = "bc_spray_" .. drawing[1] .. ".png^[multiply:" .. tints[color]
@@ -100,6 +111,13 @@ for _, drawing in ipairs(drawings) do
 			on_use = function(stack, player, pointed)
 				if player and pointed and pointed.type == "node" then
 					sprays.spray(player, pointed, tag)
+				end
+				return stack
+			end,
+			-- Right click on a drawing wipes it off.
+			on_place = function(stack, player, pointed)
+				if player and pointed and pointed.type == "node" then
+					sprays.erase(player, pointed)
 				end
 				return stack
 			end,
