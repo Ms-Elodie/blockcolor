@@ -51,7 +51,7 @@ end
 
 local collection_pages = {
 	animals = {items = cards(
-		{field = "panda", icon = "mobs.png",
+		{field = "animal_items", icon = "mobs.png",
 			label = "Animals and tools"}
 	)},
 	nodes = {items = cards(
@@ -611,8 +611,8 @@ function draw_page(player, page)
 		 formspec = formspec
 
 
-.. "image_button_exit[0,0.5;1,1;mobs_chicken_egg_overlay.png;panda;]"
-.. "tooltip[panda;Animals & Tools]"
+.. "image_button_exit[0,0.5;1,1;mobs_chicken_egg_overlay.png;animal_items;]"
+.. "tooltip[animal_items;Animals & Tools]"
 
 .. "image_button[0,6.5;1,1;gauche.png;main;]"
 .. "tooltip[main;Back to Menu]"
