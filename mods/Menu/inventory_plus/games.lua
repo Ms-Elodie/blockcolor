@@ -14,41 +14,54 @@ local directions = {
 	up = {0, -1}, down = {0, 1}, left = {-1, 0}, right = {1, 0},
 }
 
-function snake.place_food(game)
-	local free = {}
+local function occupied(game)
 	local used = {}
 	for _, part in ipairs(game.body) do
 		used[part[2] * snake.width + part[1]] = true
 	end
+	if game.food then used[game.food[2] * snake.width + game.food[1]] = true end
+	if game.bonus then used[game.bonus[2] * snake.width + game.bonus[1]] = true end
+	return used
+end
+
+local function free_cell(game)
+	local free, used = {}, occupied(game)
 	for index = 0, snake.width * snake.height - 1 do
 		if not used[index] then free[#free + 1] = index end
 	end
-	if #free == 0 then
-		game.food, game.over = nil, true
-		return
-	end
+	if #free == 0 then return nil end
 	local index = free[math.random(#free)]
-	game.food = {index % snake.width, math.floor(index / snake.width)}
+	return {index % snake.width, math.floor(index / snake.width)}
+end
+
+function snake.place_food(game)
+	game.food = nil
+	game.food = free_cell(game)
+	if not game.food then game.over = true end
 end
 
 function snake.new()
 	local game = {body = {{5, 6}, {4, 6}, {3, 6}}, direction = "right",
-		wanted = "right", score = 0}
+		turns = {}, eaten = 0, score = 0}
 	snake.place_food(game)
 	return game
 end
 
+-- Two turns can be queued, so a quick corner is not lost between two steps.
 function snake.input(game, action)
-	local wanted, current = directions[action], directions[game.direction]
-	-- Turning straight back into the body is not allowed.
-	if wanted and (wanted[1] + current[1] ~= 0 or wanted[2] + current[2] ~= 0) then
-		game.wanted = action
+	local wanted = directions[action]
+	local last = game.turns[#game.turns] or game.direction
+	local current = directions[last]
+	-- Going the same way or straight back into the body is not a turn.
+	if wanted and #game.turns < 2 and action ~= last
+			and (wanted[1] + current[1] ~= 0 or wanted[2] + current[2] ~= 0) then
+		game.turns[#game.turns + 1] = action
 	end
 end
 
 function snake.step(game)
 	if game.over then return end
-	game.direction = game.wanted
+	game.direction = table.remove(game.turns, 1) or game.direction
 	local move = directions[game.direction]
 	local x, y = game.body[1][1] + move[1], game.body[1][2] + move[2]
 	local eats = game.food and x == game.food[1] and y == game.food[2]
@@ -64,16 +77,34 @@ function snake.step(game)
 		end
 	end
 	table.insert(game.body, 1, {x, y})
+	if game.bonus and x == game.bonus[1] and y == game.bonus[2] then
+		game.score = game.score + 50
+		game.bonus = nil
+	end
+	if game.bonus then
+		game.bonus_time = game.bonus_time - 1
+		if game.bonus_time == 0 then game.bonus = nil end
+	end
 	if eats then
 		game.score = game.score + 10
+		game.eaten = game.eaten + 1
 		snake.place_food(game)
+		-- A golden fruit shows up for a short while every five fruits.
+		if game.eaten % 5 == 0 and game.food then
+			game.bonus, game.bonus_time = nil, 30
+			game.bonus = free_cell(game)
+		end
 	else
 		table.remove(game.body)
 	end
 end
 
-function snake.interval()
-	return 0.4
+function snake.level(game)
+	return math.floor(game.eaten / 5) + 1
+end
+
+function snake.interval(game)
+	return math.max(0.2, 0.4 - game.eaten * 0.01)
 end
 
 ----------------------------------------------------------------------------
@@ -102,8 +133,22 @@ function tetris.fits(game, cells, x, y)
 	return true
 end
 
+-- Pieces come out of a shuffled bag holding one of each, so none is missing
+-- for too long.
+local function draw_piece(game)
+	if #game.bag == 0 then
+		for kind = 1, #pieces do
+			table.insert(game.bag, math.random(#game.bag + 1), kind)
+		end
+	end
+	return table.remove(game.bag)
+end
+
 function tetris.spawn(game, kind)
-	local piece = pieces[kind or math.random(#pieces)]
+	if not kind then
+		kind, game.next = game.next, draw_piece(game)
+	end
+	local piece = pieces[kind]
 	game.piece = {cells = piece.cells, size = piece.size, color = piece.color,
 		x = math.floor((tetris.width - piece.size) / 2), y = 0}
 	if not tetris.fits(game, piece.cells, game.piece.x, game.piece.y) then
@@ -112,9 +157,22 @@ function tetris.spawn(game, kind)
 end
 
 function tetris.new()
-	local game = {board = {}, score = 0, lines = 0}
+	local game = {board = {}, bag = {}, score = 0, lines = 0}
+	game.next = draw_piece(game)
 	tetris.spawn(game)
 	return game
+end
+
+function tetris.level(game)
+	return math.floor(game.lines / 5) + 1
+end
+
+-- Row where the falling piece would land, shown as a shadow.
+function tetris.landing(game)
+	local piece = game.piece
+	local y = piece.y
+	while tetris.fits(game, piece.cells, piece.x, y + 1) do y = y + 1 end
+	return y
 end
 
 local function move_piece(game, dx, dy)
@@ -194,7 +252,7 @@ function tetris.input(game, action)
 end
 
 function tetris.interval(game)
-	return math.max(0.25, 0.8 - math.floor(game.lines / 5) * 0.07)
+	return math.max(0.25, 0.8 - (tetris.level(game) - 1) * 0.07)
 end
 
 ----------------------------------------------------------------------------
@@ -227,7 +285,7 @@ function glouton.wall(x, y)
 end
 
 local function reset_positions(game)
-	game.scared, game.ticks = 0, 0
+	game.scared, game.ticks, game.chain = 0, 0, 0
 	game.direction, game.wanted = "left", "left"
 	game.ghosts = {}
 	local colors = {"#E53935", "#F06292", "#FB8C00"}
@@ -247,7 +305,7 @@ local function reset_positions(game)
 end
 
 local function fill_dots(game)
-	game.dots, game.left = {}, 0
+	game.dots, game.left, game.eaten, game.cherry = {}, 0, 0, nil
 	for y = 0, glouton.height - 1 do
 		for x = 0, glouton.width - 1 do
 			local mark = glouton.maze[y + 1]:sub(x + 1, x + 1)
@@ -283,7 +341,9 @@ local function touch(game)
 				end
 				return true
 			end
-			game.score = game.score + 200
+			-- Each ghost eaten with the same power pellet is worth double.
+			game.score = game.score + 200 * 2 ^ game.chain
+			game.chain = game.chain + 1
 			ghost.x, ghost.y, ghost.wait = ghost.home_x, ghost.home_y, 8
 			ghost.direction = nil
 		end
@@ -341,7 +401,25 @@ function glouton.step(game)
 		game.dots[index] = nil
 		game.left = game.left - 1
 		game.score = game.score + (dot == "o" and 50 or 10)
-		if dot == "o" then game.scared = 25 end
+		if dot == "o" then game.scared, game.chain = 25, 0 end
+		-- A cherry appears at the start square after thirty dots.
+		game.eaten = game.eaten + 1
+		if game.eaten == 30 then
+			for y, row in ipairs(glouton.maze) do
+				local x = row:find("P", 1, true)
+				if x then game.cherry = {x = x - 1, y = y - 1, time = 40} end
+			end
+		end
+	end
+	local cherry = game.cherry
+	if cherry then
+		if cherry.x == player.x and cherry.y == player.y then
+			game.score = game.score + 100 * game.level
+			game.cherry = nil
+		else
+			cherry.time = cherry.time - 1
+			if cherry.time == 0 then game.cherry = nil end
+		end
 	end
 	if touch(game) then return end
 	if game.left == 0 then
@@ -426,11 +504,12 @@ function boards.snake(game)
 		cell(part, index == 1 and "#FDD835" or "#43A047")
 	end
 	if game.food then cell(game.food, "#E53935") end
+	if game.bonus then cell(game.bonus, "#FFB300") end
 	return table.concat(form)
 end
 
 function boards.tetris(game)
-	local size, left, top = 0.38, 1.3, 1.55
+	local size, left, top = 0.38, 0.65, 1.55
 	local form = {("box[%.2f,%.2f;%.2f,%.2f;#000000FF]"):format(
 		left, top, tetris.width * size, tetris.height * size)}
 	local function cell(column, row, color)
@@ -441,10 +520,27 @@ function boards.tetris(game)
 		cell(index % tetris.width, math.floor(index / tetris.width), color)
 	end
 	if not game.over then
+		local landing = tetris.landing(game)
+		for _, part in ipairs(game.piece.cells) do
+			form[#form + 1] = ("box[%.2f,%.2f;%.2f,%.2f;#FFFFFF40]"):format(
+				left + (game.piece.x + part[1]) * size + 0.02,
+				top + (landing + part[2]) * size + 0.02, size - 0.04, size - 0.04)
+		end
 		for _, part in ipairs(game.piece.cells) do
 			cell(game.piece.x + part[1], game.piece.y + part[2], game.piece.color)
 		end
 	end
+
+	form[#form + 1] = "label[4.65,1.8;" .. minetest.formspec_escape(S("Next")) .. "]"
+	local next_piece = pieces[game.next]
+	for _, part in ipairs(next_piece.cells) do
+		form[#form + 1] = square(4.65 + part[1] * 0.28, 2.35 + part[2] * 0.28,
+			0.25, next_piece.color)
+	end
+	form[#form + 1] = "label[4.65,3.4;" .. minetest.formspec_escape(
+		S("Level: @1", tetris.level(game))) .. "]"
+	form[#form + 1] = "label[4.65,3.9;" .. minetest.formspec_escape(
+		S("Lines: @1", game.lines)) .. "]"
 	return table.concat(form)
 end
 
@@ -467,9 +563,13 @@ function boards.glouton(game)
 			cell(x, y, 0.2, "#FFE0B2")
 		end
 	end
+	if game.cherry then cell(game.cherry.x, game.cherry.y, 0.55, "#D50000") end
 	cell(game.player.x, game.player.y, 0.82, "#FDD835")
+	-- Scared ghosts flash shortly before turning dangerous again.
+	local flash = game.scared <= 7 and game.scared % 2 == 0
 	for _, ghost in ipairs(game.ghosts) do
-		local color = game.scared > 0 and "#1E88E5" or ghost.color
+		local color = game.scared == 0 and ghost.color
+			or (flash and "#FFFFFF" or "#1E88E5")
 		cell(ghost.x, ghost.y, 0.74, color)
 		-- Two eyes tell the ghosts apart from the player.
 		for _, eye in ipairs({0.27, 0.57}) do
@@ -488,7 +588,7 @@ local function draw_list(formspec, player)
 			.. "label[0.65," .. (y + 1.3) .. ";" .. minetest.formspec_escape(
 				S("Best score: @1", best(player, entry.id))) .. "]"
 	end
-	return formspec
+	return formspec .. button(0.55, 10.1, 5.3, 0.7, "main", S("Back to menu"))
 end
 
 local function draw_game(formspec, player, id)
@@ -506,6 +606,11 @@ local function draw_game(formspec, player, id)
 	if game.lives then
 		formspec = formspec .. "label[0.65,7.62;" .. minetest.formspec_escape(
 			S("Lives: @1", game.lives)) .. "]"
+	end
+	if id ~= "tetris" then
+		local level = game.level or games.logic[id].level(game)
+		formspec = formspec .. "label[4.4,7.62;" .. minetest.formspec_escape(
+			S("Level: @1", level)) .. "]"
 	end
 
 	local play = game.over and S("Replay") or (running and S("Pause") or S("Play"))
@@ -531,8 +636,9 @@ local function draw_game(formspec, player, id)
 			.. button(2.35, 8.4, 1.7, 0.75, "game_play", play, "#2E7D32")
 	end
 
-	formspec = formspec .. button(0.55, 10.2, 2.6, 0.6, "game_list", S("Games"))
-	return formspec .. button(3.25, 10.2, 2.6, 0.6, "game_new", S("New game"))
+	formspec = formspec .. button(0.55, 10.2, 1.7, 0.6, "main", S("Menu"))
+		.. button(2.35, 10.2, 1.7, 0.6, "game_list", S("Games"))
+	return formspec .. button(4.15, 10.2, 1.7, 0.6, "game_new", S("New game"))
 end
 
 function games.has_page(page)

@@ -52,6 +52,9 @@ msgstr "Enregistrer"
 msgid "Cancel"
 msgstr "Annuler"
 
+msgid "Back"
+msgstr "Retour"
+
 msgid "Character"
 msgstr "Personnage"
 

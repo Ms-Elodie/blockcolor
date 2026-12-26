@@ -42,29 +42,23 @@ local skin_indexes = {}
 local skin_temp = {}
 local get_texture
 
-local function show_formspec(player)
+-- Players editing their character inside the phone (the inventory menu).
+local editing = {}
+
+-- The editor is a phone page; `standalone` is the window opened by /skin,
+-- which closes instead of going back to the menu.
+local function get_formspec(player, standalone)
 	local indexes = skin_indexes[player]
 	local model_name = "character_animated.b3d"
 	local textures = minetest.formspec_escape(table.concat(get_texture(player), ","))
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
-	local formspec = bc_core.gui_base(10.5, 7.5)
-		.. "box[0,0;10.5,7.5;#121B2B]"
-		.. "style_type[button;bgcolor=#31455F;textcolor=#F5F7FA;border=false]"
-		.. "box[0.2,0.16;10.1,0.68;#243449]"
-		.. "box[0.2,0.16;0.12,0.68;" .. bc_core.gui_accent_color .. "]"
-		.. "label[0.52,0.35;" .. minetest.formspec_escape(
-			S("BlockColor")) .. "]"
-		.. "box[0.2,1.02;4.15,6.15;#1B2738]"
-		.. "box[4.55,1.02;5.75,6.15;#1B2738]"
-		.. "label[0.55,1.24;" .. minetest.formspec_escape(S("Character preview")) .. "]"
-		.. "box[0.45,1.62;3.65,5.15;#111A28]"
-		.. "model[0.53,1.7;3.49,4.99;character_preview;" .. model_name .. ";"
+	local exit = standalone and "button_exit" or "button"
+	local formspec = bc_core.gui_phone(S("Customize your character"),
+			standalone and "skin_cancel" or "main", standalone)
+		.. "box[0.55,1.5;5.3,4.2;#111A28]"
+		.. "model[1.6,1.55;3.2,4.1;character_preview;" .. model_name .. ";"
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
-		.. "label[4.92,1.24;" .. minetest.formspec_escape(
-			S("Customize your character")) .. "]"
-		.. "style[cancel;bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "style[save;bgcolor=#2E7D32;textcolor=#FFFFFF;border=false]"
 
 	local palette_order = {
 		skin = {"light", "medium", "dark"},
@@ -77,47 +71,58 @@ local function show_formspec(player)
 		local current_value = skins_array[data_name][indexes[data_name]]
 		local value_label = minetest.formspec_escape(S(current_value))
 		formspec = formspec
-			.. "box[4.82," .. y .. ";5.2,1.15;#26364C]"
-			.. "box[4.82," .. (y + 0.1) .. ";0.08,0.95;"
-			.. values[current_value] .. "]"
-			.. "label[5.12," .. (y + 0.18) .. ";"
+			.. "box[0.55," .. y .. ";5.3,1.2;#26364C]"
+			.. "label[0.75," .. (y + 0.28) .. ";"
 			.. minetest.formspec_escape(S(title)) .. "]"
-			.. "label[5.12," .. (y + 0.58) .. ";"
+			.. "label[3.9," .. (y + 0.28) .. ";"
 			.. value_label .. "]"
 
 		for index, color_name in ipairs(palette_order[data_name]) do
 			local color = values[color_name]
 			local field = data_name .. "_color_" .. color_name
-			local x = 6.15 + (index - 1) * 0.46
-			local swatch_y = y + 0.39
+			local x = 0.75 + (index - 1) * 0.63
+			local swatch_y = y + 0.55
 			if color_name == current_value then
 				formspec = formspec
-					.. "box[" .. (x - 0.04) .. "," .. (swatch_y - 0.04)
-					.. ";0.44,0.52;#F5F7FA]"
+					.. "box[" .. (x - 0.05) .. "," .. (swatch_y - 0.05)
+					.. ";0.6,0.6;#F5F7FA]"
 			end
 			formspec = formspec
 				.. "box[" .. x .. "," .. swatch_y
-				.. ";0.36,0.44;" .. color .. "]"
+				.. ";0.5,0.5;" .. color .. "]"
 				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
 				.. "button[" .. x .. "," .. swatch_y
-				.. ";0.36,0.44;" .. field .. "; ]"
+				.. ";0.5,0.5;" .. field .. "; ]"
 				.. "tooltip[" .. field .. ";"
 				.. minetest.formspec_escape(S(color_name)) .. "]"
 		end
 	end
 
-	add_color_row(1.75, "Skin tone", "skin")
-	add_color_row(3.15, "Outfit", "tshirt")
-	add_color_row(4.55, "Pants", "pants")
+	add_color_row(5.9, "Skin tone", "skin")
+	add_color_row(7.25, "Outfit", "tshirt")
+	add_color_row(8.6, "Pants", "pants")
 
-	formspec = formspec
-		.. "box[4.82,6.0;5.2,0.03;#42536B]"
-		.. "button_exit[5.6,6.38;1.75,0.46;cancel;"
-		.. minetest.formspec_escape(S("Cancel")) .. "]"
-		.. "button_exit[7.55,6.38;1.75,0.46;save;"
+	return formspec
+		.. "box[0.55,10;2.6,0.7;#455A64]"
+		.. exit .. "[0.55,10;2.6,0.7;skin_cancel;"
+		.. minetest.formspec_escape(S("Back")) .. "]"
+		.. "box[3.25,10;2.6,0.7;#2E7D32]"
+		.. exit .. "[3.25,10;2.6,0.7;skin_save;"
 		.. minetest.formspec_escape(S("Save")) .. "]"
+end
 
-	minetest.show_formspec(player:get_player_name(), "character_creator", formspec)
+local function show_formspec(player)
+	minetest.show_formspec(player:get_player_name(), "character_creator",
+		get_formspec(player, true))
+end
+
+function character_creator.get_formspec(player)
+	return get_formspec(player, false)
+end
+
+local function show_page(player, page)
+	inventory_plus.set_inventory_formspec(player,
+		inventory_plus.get_formspec(player, page))
 end
 
 local function get_size(player, name)
@@ -251,10 +256,16 @@ minetest.register_on_leaveplayer(function(player)
 	end
 	skin_indexes[player] = nil
 	skin_temp[player] = nil
+	editing[player] = nil
 end)
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
-	if formname ~= "character_creator" then
+	local phone = formname == ""
+	if phone then
+		if not editing[player] then
+			return
+		end
+	elseif formname ~= "character_creator" then
 		return
 	end
 
@@ -311,18 +322,11 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	do
 		local quit = false
 
-		if fields.cancel then
-			local temp = skin_temp[player]
-			player:set_attribute("character_creator:width", temp.width)
-			player:set_attribute("character_creator:height", temp.height)
-			skin_indexes[player] = table.copy(temp.indexes)
-			skin_temp[player] = nil
-			quit = true
-		elseif fields.save then
+		if fields.skin_save then
 			save_skin(player)
 			skin_temp[player] = nil
 			quit = true
-		elseif fields.quit then
+		elseif fields.skin_cancel or fields.quit or fields.main then
 			local temp = skin_temp[player]
 			player:set_attribute("character_creator:width", temp.width)
 			player:set_attribute("character_creator:height", temp.height)
@@ -332,7 +336,15 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		end
 
 		if not quit then
-			show_formspec(player)
+			if phone then
+				show_page(player, "character")
+			else
+				show_formspec(player)
+			end
+		elseif phone then
+			editing[player] = nil
+			-- Reopening the phone after closing it shows the home screen.
+			show_page(player, "main")
 		end
 	end
 	change_skin(player)
@@ -371,7 +383,8 @@ elseif minetest.global_exists("inventory_plus") then
 	end)
 	minetest.register_on_player_receive_fields(function(player, _, fields)
 		if fields.character_creator then
-			show_formspec(player)
+			editing[player] = true
+			show_page(player, "character")
 		end
 	end)
 end

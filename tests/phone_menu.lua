@@ -84,7 +84,7 @@ game.food = {6, 6}
 snake.step(game)
 assert(game.score == 10 and #game.body == 4, "the snake must grow when it eats")
 snake.input(game, "left")
-assert(game.wanted == "right", "the snake cannot turn back on itself")
+assert(#game.turns == 0, "the snake cannot turn back on itself")
 for _ = 1, snake.width do snake.step(game) end
 assert(game.over, "hitting a wall ends the game")
 
@@ -155,5 +155,109 @@ assert(formspec:find("bc_phone_app_games.png", 1, true), "home bar returns home"
 still = formspec
 tick()
 assert(formspec == still, "a game must not overwrite the home screen")
+
+-- Game improvements.
+game = snake.new()
+game.food = {0, 0}
+snake.input(game, "up")
+snake.input(game, "left")
+snake.step(game)
+snake.step(game)
+assert(game.body[1][1] == 4 and game.body[1][2] == 5, "two quick turns must both apply")
+game = snake.new()
+game.eaten, game.food = 4, {6, 6}
+snake.step(game)
+assert(game.bonus and snake.level(game) == 2, "the fifth fruit brings a golden one")
+assert(snake.interval(game) < snake.interval(snake.new()), "the snake speeds up")
+game.bonus, game.food = {7, 6}, {0, 0}
+local score = game.score
+snake.step(game)
+assert(game.score == score + 50 and #game.body == 4, "the golden fruit is worth 50")
+
+game = tetris.new()
+local seen_kinds = {[game.next] = true}
+for _ = 1, 6 do
+	game.board = {}
+	tetris.spawn(game)
+	seen_kinds[game.next] = true
+end
+local kinds = 0
+for _ in pairs(seen_kinds) do kinds = kinds + 1 end
+assert(kinds >= 6, "pieces come from a shuffled bag")
+tetris.spawn(game, 2)
+assert(tetris.landing(game) == tetris.height - 2, "the shadow shows the landing row")
+
+game = glouton.new()
+game.scared, game.chain = 10, 1
+ghost = game.ghosts[1]
+ghost.x, ghost.y = game.player.x - 1, game.player.y
+score = game.score
+glouton.step(game)
+assert(game.score >= score + 400, "a second ghost is worth double")
+game = glouton.new()
+game.eaten = 29
+game.dots[game.player.y * glouton.width + game.player.x - 1] = "."
+glouton.step(game)
+assert(game.cherry, "a cherry appears after thirty dots")
+score = game.score
+game.wanted = "right"
+glouton.step(game)
+assert(not game.cherry and game.score >= score + 100, "the cherry can be eaten")
+
+-- Every game screen and the games list lead back to the main menu.
+for _, page in ipairs({"games", "game_snake", "game_tetris", "game_glouton"}) do
+	formspec = inventory_plus.get_formspec(player, page)
+	assert(formspec:find(";main;Menu]", 1, true)
+		or formspec:find(";main;Back to menu]", 1, true), page .. " needs a menu button")
+	check_bounds(page)
+end
+
+-- The character editor is a page of the phone.
+local joins = {}
+minetest.get_modpath = function(name)
+	if name == "character_creator" then return "mods/Player/character_creator" end
+end
+minetest.global_exists = function(name) return name == "inventory_plus" end
+minetest.register_on_joinplayer = function(f) joins[#joins + 1] = f end
+minetest.after = ignore
+function table.indexof(list, value)
+	for index, item in ipairs(list) do
+		if item == value then return index end
+	end
+	return -1
+end
+function table.copy(list)
+	local copy = {}
+	for key, value in pairs(list) do copy[key] = value end
+	return copy
+end
+bc_core.registered_player_models = {}
+bc_core.character_texture = function(...) return table.concat({...}, "+") end
+bc_core.player_set_model, bc_core.player_set_textures = ignore, ignore
+player.set_properties = ignore
+dofile("mods/Player/character_creator/init.lua")
+joins[1](player)
+
+local function open_editor()
+	press("character_creator")
+	assert(formspec:find("size[6.4,11.6]", 1, true), "the editor must be in the phone")
+	assert(formspec:find(";skin_cancel;Back]", 1, true), "the editor needs a back button")
+	check_bounds("character")
+end
+
+open_editor()
+press("skin_color_dark")
+press("skin_cancel")
+assert(formspec:find("bc_phone_app_games.png", 1, true), "Back returns to the menu")
+assert(attributes["character_creator:skin"] == nil, "Back must not save")
+open_editor()
+assert(not formspec:find("label[3.9,6.18;dark]", 1, true), "Back must undo the choice")
+press("skin_color_dark")
+press("skin_save")
+assert(formspec:find("bc_phone_app_games.png", 1, true), "Save returns to the menu")
+assert(attributes["character_creator:skin"] == "dark", "Save keeps the choice")
+open_editor()
+press("main")
+assert(formspec:find("bc_phone_app_games.png", 1, true), "the home bar leaves the editor")
 
 print("phone menu and mini-game checks passed")
