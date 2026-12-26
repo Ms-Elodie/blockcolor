@@ -20,6 +20,7 @@ minetest = {
 	register_globalstep = function(f) steps[#steps + 1] = f end,
 	get_player_by_name = function() return player end,
 	chat_send_player = ignore,
+	registered_items = {},
 }
 core = minetest
 minetest.register_tool, minetest.register_on_mods_loaded = ignore, ignore
@@ -327,5 +328,46 @@ press("landscape_toggle")
 check_wide("current")
 press("landscape_toggle")
 assert(formspec:find("size[6.4,11.6]", 1, true), "the toggle must turn off again")
+
+-- The palette replaces the hotbar: a collection offers its colours on the phone.
+local main_list, closed = {}, false
+ItemStack = function(name)
+	return {get_name = function() return name end, is_empty = function() return name == "" end}
+end
+player.get_inventory = function()
+	return {
+		get_list = function() return main_list end,
+		set_list = function(_, _, list) main_list = list end,
+	}
+end
+local deferred = {}
+minetest.after = function(_, f, ...) deferred[#deferred + 1] = {f, {...}} end
+minetest.close_formspec = function() closed = true end
+minetest.registered_items["city:wand"] = {}
+-- Like the collection handlers, which are registered after the menu.
+receivers[#receivers + 1] = function(_, _, fields)
+	if fields.chair then
+		main_list = {ItemStack("chair:white"), ItemStack("chair:red")}
+	end
+end
+
+press("chair")
+for _, call in ipairs(deferred) do call[1](table.unpack(call[2])) end
+assert(#main_list == 1 and main_list[1]:get_name() == "chair:white",
+	"only the item in hand stays in the hotbar")
+assert(formspec:find(";chair:red;pick_2;]", 1, true), "the phone offers the colours")
+press("pick_2")
+assert(main_list[1]:get_name() == "chair:red" and closed, "a colour closes the phone")
+press("shape_glass")
+press("pick_3")
+assert(main_list[1]:get_name() == "glass:red")
+assert(attributes["blockcolor:recent"] == "glass:red,chair:red,chair:white")
+press("recent_2")
+assert(main_list[1]:get_name() == "chair:red", "a recent item can be taken again")
+press("pick_wand")
+assert(main_list[1]:get_name() == "city:wand")
+check_bounds("palette")
+window.touch_controls, window.size = true, {x = 2400, y = 1080}
+check_wide("palette")
 
 print("phone menu and mini-game checks passed")
