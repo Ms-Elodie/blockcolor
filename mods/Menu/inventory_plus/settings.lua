@@ -35,18 +35,18 @@ local function percentage(value)
 end
 
 local function option_row(formspec, y, title, description, field, value, disabled)
-	local x, width, height = 0.35, 7.3, 0.78
+	local x, width, height = 0.4, 5.6, 1.3
 	formspec = formspec
 		.. "box[" .. x .. "," .. y .. ";" .. width .. "," .. height .. ";#1B2738]"
 		.. "box[" .. x .. "," .. y .. ";0.08," .. height .. ";#00BCD4]"
-		.. "label[0.62," .. (y + 0.08) .. ";"
+		.. "label[0.62," .. (y + 0.22) .. ";"
 		.. minetest.formspec_escape(S(title)) .. "]"
-		.. "label[0.62," .. (y + 0.41) .. ";"
+		.. "label[0.62," .. (y + 0.57) .. ";"
 		.. minetest.formspec_escape(S(description)) .. "]"
 
 	if disabled then
 		formspec = formspec
-			.. "label[5.2," .. (y + 0.26) .. ";"
+			.. "label[2.8," .. (y + 1.01) .. ";"
 			.. minetest.formspec_escape(S(disabled)) .. "]"
 		return formspec
 	end
@@ -55,33 +55,36 @@ local function option_row(formspec, y, title, description, field, value, disable
 	formspec = formspec
 		.. "style[" .. down .. ";bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
 		.. "style[" .. up .. ";bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-		.. "button[5.05," .. (y + 0.13) .. ";0.62,0.5;" .. down .. ";-]"
-		.. "label[5.84," .. (y + 0.26) .. ";"
+		.. "box[3.55," .. (y + 0.8) .. ";0.62,0.42;#31455F]"
+		.. "button[3.55," .. (y + 0.8) .. ";0.62,0.42;" .. down .. ";-]"
+		.. "label[4.45," .. (y + 1.01) .. ";"
 		.. minetest.formspec_escape(value) .. "]"
-		.. "button[6.55," .. (y + 0.13) .. ";0.62,0.5;" .. up .. ";+]"
+		.. "box[5.25," .. (y + 0.8) .. ";0.62,0.42;#31455F]"
+		.. "button[5.25," .. (y + 0.8) .. ";0.62,0.42;" .. up .. ";+]"
 	return formspec
 end
 
 local function toggle_row(formspec, y, title, description, field, enabled, editable)
-	local x, width, height = 0.35, 7.3, 0.78
+	local x, width, height = 0.4, 5.6, 1.3
 	local value = enabled and S("On") or S("Off")
 	formspec = formspec
 		.. "box[" .. x .. "," .. y .. ";" .. width .. "," .. height .. ";#1B2738]"
 		.. "box[" .. x .. "," .. y .. ";0.08," .. height .. ";#00BCD4]"
-		.. "label[0.62," .. (y + 0.08) .. ";"
+		.. "label[0.62," .. (y + 0.22) .. ";"
 		.. minetest.formspec_escape(S(title)) .. "]"
-		.. "label[0.62," .. (y + 0.41) .. ";"
+		.. "label[0.62," .. (y + 0.57) .. ";"
 		.. minetest.formspec_escape(S(description)) .. "]"
 	if editable then
 		local field_name = field .. "_toggle"
 		formspec = formspec
 			.. "style[" .. field_name
 			.. ";bgcolor=#31455F;textcolor=#FFFFFF;border=false]"
-			.. "button[5.55," .. (y + 0.13) .. ";1.75,0.5;"
+			.. "box[3.55," .. (y + 0.8) .. ";2.32,0.42;#31455F]"
+			.. "button[3.55," .. (y + 0.8) .. ";2.32,0.42;"
 			.. field_name .. ";" .. minetest.formspec_escape(value) .. "]"
 	else
 		formspec = formspec
-			.. "label[5.45," .. (y + 0.26) .. ";"
+			.. "label[2.8," .. (y + 1.01) .. ";"
 			.. minetest.formspec_escape(S("Host only")) .. "]"
 	end
 	return formspec
@@ -93,59 +96,53 @@ function settings.draw(formspec, player)
 	local music_disabled = blockcolor_music and blockcolor_music.is_enabled
 		and not blockcolor_music.is_enabled()
 
-	formspec = formspec
-		.. "box[0.25,0.25;7.5,0.88;#243449]"
-		.. "box[0.25,0.25;0.12,0.88;#00BCD4]"
-		.. "label[0.58,0.39;"
-		.. minetest.formspec_escape(S("Customize your game")) .. "]"
-
 	local size = player_size(player)
-	formspec = option_row(formspec, 1.28, "Player size",
+	formspec = option_row(formspec, 1.5, "Player size",
 		"Change character size.", "settings_size",
 		string.format("%.1f", size))
-	formspec = option_row(formspec, 2.13, "Music volume",
+	formspec = option_row(formspec, 2.9, "Music volume",
 		"Background music level.", "settings_music",
 		percentage(music_gain(player)), music_disabled and "Disabled by server" or nil)
 
 	local ambience_gain = city and city.get_ambience_gain
 		and city.get_ambience_gain(player) or 1
-	formspec = option_row(formspec, 2.98, "City ambience",
+	formspec = option_row(formspec, 4.3, "City ambience",
 		"Bird and rain volume.", "settings_ambience",
 		percentage(ambience_gain), not city and "Unavailable" or nil)
 
 	if city and city.get_traffic_enabled then
-		formspec = toggle_row(formspec, 3.83, "City traffic",
+		formspec = toggle_row(formspec, 5.7, "City traffic",
 			"Toggle automatic cars.", "settings_traffic",
 			city.get_traffic_enabled(), can_edit_world)
 	else
-		formspec = toggle_row(formspec, 3.83, "City traffic",
+		formspec = toggle_row(formspec, 5.7, "City traffic",
 			"Toggle automatic cars.", "settings_traffic", false, false)
 	end
 
 	if city and city.get_weather_enabled then
-		formspec = toggle_row(formspec, 4.68, "Weather effects",
+		formspec = toggle_row(formspec, 7.1, "Weather effects",
 			"Enable rain and particles.", "settings_weather",
 			city.get_weather_enabled(), can_edit_world)
 	else
-		formspec = toggle_row(formspec, 4.68, "Weather effects",
+		formspec = toggle_row(formspec, 7.1, "Weather effects",
 			"Enable rain and particles.", "settings_weather", false, false)
 	end
 
 	if city and city.get_population_limit then
-		formspec = option_row(formspec, 5.53, "Village residents",
+		formspec = option_row(formspec, 8.5, "Village residents",
 			"Maximum village population.", "settings_population",
 			tostring(city.get_population_limit()), not can_edit_world and "Host only" or nil)
 	else
-		formspec = option_row(formspec, 5.53, "Village residents",
+		formspec = option_row(formspec, 8.5, "Village residents",
 			"Maximum village population.", "settings_population",
 			"Unavailable", "Unavailable")
 	end
 
 	formspec = formspec
-		.. "image_button[0.45,6.45;0.68,0.68;gauche.png;main;]"
+		.. "image_button[0.5,10;0.7,0.7;gauche.png;main;]"
 		.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
-		.. "label[1.35,6.58;"
-		.. minetest.formspec_escape(S("Changes are saved automatically.")) .. "]"
+		.. bc_core.gui_caption(1.35, 10, 4.6, 0.8, "saved",
+			S("Changes are saved automatically."))
 	return formspec
 end
 

@@ -72,6 +72,24 @@ encouraging players to create with shapes, contrast, and architecture.
 - A contextual interaction prompt near chairs and interactive blocks; the
   existing right-click or touch control can activate it.
 
+## The phone menu
+
+The inventory menu (key `I` by default) is shown as a smartphone. Its home screen
+opens the character editor, the vehicle and block collections, the letters and
+numbers pages, the settings, the village screen and the games. The bar at the
+bottom of the screen returns to the home screen.
+
+The **Games** app contains three mini-games played with on-screen buttons (a
+menu cannot read the keyboard):
+
+- **Snake**: eat the food without hitting the walls or your own tail.
+- **Tetris**: move, rotate and drop the pieces to complete lines.
+- **Glouton**: eat every dot of the maze while avoiding the ghosts. A big dot
+  lets you eat them for a few moments. You have three lives.
+
+A game pauses when you leave its screen or close the phone, and the best score
+of each player is saved.
+
 ## City controls
 
 - Use the city wand on a resident to select or interact with them.

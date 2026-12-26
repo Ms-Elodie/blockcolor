@@ -23,6 +23,30 @@ function bc_core.gui_base(width, height, title)
 	return form
 end
 
+-- Smartphone-shaped screen (6.4 x 11.6). The bar at the bottom is a button:
+-- it sends `home_field`, and also closes the formspec when `home_closes` is set.
+function bc_core.gui_phone(title, home_field, home_closes)
+	local form = "formspec_version[4]size[6.4,11.6]no_prepend[]"
+		.. "bgcolor[#00000000;false]"
+		.. "background[0,0;6.4,11.6;bc_phone.png]"
+		.. "style_type[label;textcolor=#F5F7FA]"
+		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
+		.. "label[0.65,0.55;BlockColor]"
+		.. "style[" .. home_field .. ";border=false]"
+		.. (home_closes and "image_button_exit" or "image_button")
+		.. "[2.2,10.95;2,0.3;bc_phone_home.png;" .. home_field .. ";]"
+	if title then
+		form = form .. "label[0.55,1.2;" .. minetest.formspec_escape(title) .. "]"
+	end
+	return form
+end
+
+-- Centred text that wraps, for narrow spaces.
+function bc_core.gui_caption(x, y, width, height, name, text)
+	return ("hypertext[%.2f,%.2f;%.2f,%.2f;%s;%s]"):format(x, y, width, height, name,
+		minetest.formspec_escape("<global halign=center color=#F5F7FA size=13>" .. text))
+end
+
 local function safe_color(color, fallback)
 	if type(color) == "string" and color:match("^#%x%x%x%x%x%x$") then
 		return color:lower()

@@ -16,8 +16,7 @@ return function(city)
 		local time_label = (timeofday < 0.21 or timeofday > 0.79)
 			and S("Night") or S("Day")
 		local weather_label = city.weather == "rain" and S("Rain") or S("Sunny")
-		local form = bc_core.gui_base(6.5, 7.5, S("Village and weather"))
-			.. "box[0.25,0.65;6,6.65;" .. bc_core.gui_panel_color .. "]"
+		local form = bc_core.gui_phone(S("Village and weather"), "close", true)
 		local function card(x, y, field, icon, label)
 			local escaped_label = core.formspec_escape(S(label))
 			return ("box[%f,%f;2.65,2.1;#26364C]"
@@ -30,16 +29,17 @@ return function(city)
 					x + 0.35, y + 1.48, escaped_label,
 					field, escaped_label)
 		end
-		local close_button = ("button_exit[0.5,6.25;5.5,0.68;close;%s]")
+		local close_button = ("box[0.45,9.4;5.5,0.75;#455A64]"
+			.. "button_exit[0.45,9.4;5.5,0.75;close;%s]")
 			:format(core.formspec_escape(S("Close")))
 		core.show_formspec(name, "city:menu",
 			form
-			.. card(0.5, 1.0, "day", "city_weather_day.png", "Day")
-			.. card(3.35, 1.0, "night", "city_weather_night.png", "Night")
-			.. card(0.5, 3.35, "sunny", "city_weather_sunny.png", "Sunny")
-			.. card(3.35, 3.35, "rain", "city_weather_rain.png", "Rain")
-			.. "label[0.55,5.75;" .. core.formspec_escape(
-				S("Current: @1 weather, @2", weather_label, time_label)) .. "]"
+			.. card(0.45, 1.8, "day", "city_weather_day.png", "Day")
+			.. card(3.3, 1.8, "night", "city_weather_night.png", "Night")
+			.. card(0.45, 4.2, "sunny", "city_weather_sunny.png", "Sunny")
+			.. card(3.3, 4.2, "rain", "city_weather_rain.png", "Rain")
+			.. bc_core.gui_caption(0.45, 6.8, 5.5, 1, "current",
+				S("Current: @1 weather, @2", weather_label, time_label))
 			.. close_button)
 	end
 

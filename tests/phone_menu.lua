@@ -1,0 +1,156 @@
+-- Run from the repository root with: lua tests/phone_menu.lua
+local S = function(message, ...)
+	local arguments = {...}
+	return (message:gsub("@(%d)", function(n) return tostring(arguments[tonumber(n)]) end))
+end
+
+local receivers, steps, player = {}, {}, nil
+local function ignore() end
+minetest = {
+	get_translator = function() return S end,
+	get_modpath = function() return "mods/Menu/inventory_plus" end,
+	formspec_escape = function(text)
+		return (tostring(text):gsub("([%[%];,\\])", "\\%1"))
+	end,
+	settings = {get_bool = function() return false end},
+	create_detached_inventory = function() return {set_size = ignore} end,
+	register_on_joinplayer = ignore,
+	register_on_leaveplayer = ignore,
+	register_on_player_receive_fields = function(f) receivers[#receivers + 1] = f end,
+	register_globalstep = function(f) steps[#steps + 1] = f end,
+	get_player_by_name = function() return player end,
+	chat_send_player = ignore,
+}
+core = minetest
+minetest.register_tool, minetest.register_on_mods_loaded = ignore, ignore
+minetest.register_chatcommand, minetest.register_craftitem = ignore, ignore
+
+local attributes, formspec, camera = {}, "", nil
+player = {
+	get_player_name = function() return "test" end,
+	get_attribute = function(_, key) return attributes[key] end,
+	set_attribute = function(_, key, value) attributes[key] = value end,
+	set_inventory_formspec = function(_, form) formspec = form end,
+	get_inventory = function() return {} end,
+	set_camera = function(_, value) camera = value end,
+}
+
+bc_core = {
+	gui_accent_color = "#00BCD4",
+	gui_panel_color = "#243449",
+}
+-- Load only the formspec helpers of bc_core.
+local source = assert(io.open("mods/bc_core/init.lua")):read("*a")
+assert(load(assert(source:match("(function bc_core%.gui_phone.-)local function safe_color"))))()
+
+dofile("mods/Menu/inventory_plus/menu.lua")
+inventory_plus.open_city_menu = ignore
+
+local function press(field)
+	local fields = {[field] = "1"}
+	for _, receive in ipairs(receivers) do receive(player, "", fields) end
+end
+
+-- Every element of a page must stay on the phone screen.
+local function check_bounds(page)
+	for element, x, y, width, height in formspec:gmatch(
+			"([%a_]+)%[([%d.]+),([%d.]+);([%d.]+),([%d.]+)[;%]]") do
+		if element ~= "size" then
+			assert(tonumber(x) + tonumber(width) <= 6.41
+					and tonumber(y) + tonumber(height) <= 11.61,
+				element .. " leaves the phone on page " .. page)
+		end
+	end
+end
+
+for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nodes2",
+		"nodes3", "furnitures", "furnitures2", "furnitures3", "lettermenu",
+		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
+		"game_snake", "game_tetris", "game_glouton"}) do
+	formspec = inventory_plus.get_formspec(player, page)
+	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
+	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
+	check_bounds(page)
+end
+
+local games = dofile("mods/Menu/inventory_plus/games.lua")
+local snake, tetris, glouton = games.logic.snake, games.logic.tetris, games.logic.glouton
+
+local game = snake.new()
+game.food = {6, 6}
+snake.step(game)
+assert(game.score == 10 and #game.body == 4, "the snake must grow when it eats")
+snake.input(game, "left")
+assert(game.wanted == "right", "the snake cannot turn back on itself")
+for _ = 1, snake.width do snake.step(game) end
+assert(game.over, "hitting a wall ends the game")
+
+game = tetris.new()
+tetris.spawn(game, 1)
+for column = 0, tetris.width - 1 do
+	if column < 3 or column > 6 then
+		game.board[(tetris.height - 1) * tetris.width + column] = "#FFFFFF"
+	end
+end
+tetris.input(game, "drop")
+assert(game.lines == 1 and game.score == 100 and next(game.board) == nil,
+	"a full line must be cleared")
+for _ = 1, tetris.height * 2 do tetris.input(game, "drop") end
+assert(game.over, "a full well ends the game")
+
+-- Every dot of the maze can be reached from the start.
+game = glouton.new()
+local seen, queue = {}, {{game.player.x, game.player.y}}
+seen[game.player.y * glouton.width + game.player.x] = true
+for _, at in ipairs(queue) do
+	for _, move in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+		local x, y = at[1] + move[1], at[2] + move[2]
+		local index = y * glouton.width + x
+		if not glouton.wall(x, y) and not seen[index] then
+			seen[index] = true
+			queue[#queue + 1] = {x, y}
+		end
+	end
+end
+for index in pairs(game.dots) do assert(seen[index], "unreachable dot " .. index) end
+
+local ghost = game.ghosts[1]
+ghost.x, ghost.y = game.player.x - 1, game.player.y
+glouton.step(game)
+assert(game.lives == 2 and not game.over, "a ghost costs one life")
+game.scared, ghost = 10, game.ghosts[1]
+ghost.x, ghost.y = game.player.x - 1, game.player.y
+local before = game.score
+glouton.step(game)
+assert(game.lives == 2 and game.score >= before + 200, "a scared ghost can be eaten")
+game = glouton.new()
+game.dots, game.left = {[game.player.y * glouton.width + game.player.x - 1] = "."}, 1
+glouton.step(game)
+assert(game.level == 2 and game.left > 1, "eating the last dot starts a new level")
+for _ = 1, 2000 do glouton.step(game) end
+assert(game.over, "an idle player is eventually caught three times")
+
+-- Menu navigation: a game runs only while its screen is open.
+press("games")
+assert(formspec:find("game_open_glouton", 1, true), "the games list must open")
+press("game_open_snake")
+local still = formspec
+local function tick() for _, step in ipairs(steps) do step(1) end end
+tick()
+assert(formspec == still, "a game must wait for the play button")
+press("game_play")
+still = formspec
+tick()
+assert(formspec ~= still, "a started game must move")
+press("quit")
+still = formspec
+tick()
+assert(formspec == still, "closing the phone must pause the game")
+press("game_play")
+press("main")
+assert(formspec:find("bc_phone_app_games.png", 1, true), "home bar returns home")
+still = formspec
+tick()
+assert(formspec == still, "a game must not overwrite the home screen")
+
+print("phone menu and mini-game checks passed")

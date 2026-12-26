@@ -24,6 +24,10 @@ inventory_plus.default = "main"
 
 local page_titles = {
 	settings = S("Settings"),
+	games = S("Games"),
+	game_snake = "Snake",
+	game_tetris = "Tetris",
+	game_glouton = "Glouton",
 	nodes = S("Build"),
 	nodes2 = S("Build / page 2"),
 	nodes3 = S("Build / page 3"),
@@ -167,54 +171,39 @@ local collection_pages = {
 }
 
 local settings_menu = dofile(minetest.get_modpath("inventory_plus") .. "/settings.lua")
+local games_menu = dofile(minetest.get_modpath("inventory_plus") .. "/games.lua")
 
-local function draw_collection(formspec, page)
-	local collection = collection_pages[page]
-	if not collection then return formspec end
-
-	formspec = formspec
-		.. "box[0.12,0.65;9.76,6.7;#121B2B]"
-		.. "box[0.3,6.15;9.4,0.92;#1B2738]"
-		.. "style_type[label;font_size=*0.9]"
-
-	for index, card in ipairs(collection.items) do
-		local column = (index - 1) % 3
-		local row = math.floor((index - 1) / 3)
-		local x = 0.42 + column * 3.05
-		local y = 0.78 + row * 1.3
+-- Grid of items, three per row, followed by the bottom toolbar
+local function draw_items(formspec, items, previous, next_page)
+	for index, card in ipairs(items) do
+		local x = 0.45 + ((index - 1) % 3) * 1.87
+		local y = 1.6 + math.floor((index - 1) / 3) * 2.05
 		local field = minetest.formspec_escape(card.field)
-		local label = minetest.formspec_escape(S(card.label))
 		formspec = formspec
-			.. "box[" .. x .. "," .. y .. ";2.9,1.18;#26364C]"
-			.. "box[" .. x .. "," .. y .. ";0.07,1.18;"
-			.. bc_core.gui_accent_color .. "]"
-		formspec = formspec
-			.. "image_button_exit[" .. (x + 0.93) .. "," .. (y + 0.04)
-			.. ";1.04,0.82;" .. card.icon .. ";" .. field .. ";]"
-			.. "label[" .. (x + 0.12) .. "," .. (y + 0.91) .. ";" .. label .. "]"
-			.. "tooltip[" .. field .. ";" .. label .. "]"
+			.. "box[" .. x .. "," .. y .. ";1.75,1.95;#26364C]"
+			.. "image_button_exit[" .. (x + 0.32) .. "," .. (y + 0.08)
+			.. ";1.1,1;" .. card.icon .. ";" .. field .. ";]"
+			.. bc_core.gui_caption(x, y + 1.12, 1.75, 0.8, "caption_" .. index, S(card.label))
+			.. "tooltip[" .. field .. ";"
+			.. minetest.formspec_escape(S(card.tooltip or card.label)) .. "]"
 	end
 
 	formspec = formspec
-		.. "style[main;bgcolor=#31455F;border=false]"
-		.. "style[rotate;bgcolor=#31455F;border=false]"
-		.. "style[none;bgcolor=#31455F;border=false]"
-		.. "image_button[0.45,6.27;0.68,0.68;gauche.png;main;]"
+		.. "box[0.4,9.95;5.6,0.8;#1B2738]"
+		.. "image_button[0.5,10;0.7,0.7;gauche.png;main;]"
 		.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
-		.. "image_button_exit[1.32,6.27;0.68,0.68;rotate.png;rotate;]"
+		.. "image_button_exit[1.4,10;0.7,0.7;rotate.png;rotate;]"
 		.. "tooltip[rotate;" .. minetest.formspec_escape(S("Rotate")) .. "]"
-		.. "image_button_exit[2.19,6.27;0.68,0.68;nones.png;none;]"
+		.. "image_button_exit[2.3,10;0.7,0.7;nones.png;none;]"
 		.. "tooltip[none;" .. minetest.formspec_escape(S("None")) .. "]"
 
-	if collection.previous then
+	if previous then
 		formspec = formspec
-			.. "image_button[7.55,6.27;0.68,0.68;gauche.png;"
-			.. collection.previous .. ";]"
+			.. "image_button[4.3,10;0.7,0.7;gauche.png;" .. previous .. ";]"
 	end
-	if collection.next then
+	if next_page then
 		formspec = formspec
-			.. "image_button[8.55,6.27;0.68,0.68;droite.png;"
-			.. collection.next .. ";]"
+			.. "image_button[5.2,10;0.7,0.7;droite.png;" .. next_page .. ";]"
 	end
 	return formspec
 end
@@ -268,10 +257,11 @@ inventory_plus.get_formspec = function(player, page)
 	end
 
 	local title = page ~= "main" and (page_titles[page] or "Blockcolor") or nil
-	local width = collection_pages[page] and 10 or 8
-	local formspec = bc_core.gui_base(width, 7.5, title)
-	if collection_pages[page] then
-		return draw_collection(formspec, page)
+	local home = page == "main"
+	local formspec = bc_core.gui_phone(title, home and "close" or "main", home)
+	local collection = collection_pages[page]
+	if collection then
+		return draw_items(formspec, collection.items, collection.previous, collection.next)
 	end
 	if page == "settings" then
 		return settings_menu.draw(formspec, player)
@@ -573,10 +563,6 @@ if page == "furnitures" then
 			return
 		end
 
-		formspec = formspec
-			.. "box[0.12,0.65;7.76,6.7;#121B2B]"
-			.. "box[0.3,6.15;7.4,0.92;#1B2738]"
-
 		local vehicles = {
 			{field = "cars", icon = "cars.png", label = "Car"},
 			{field = "surfboard", icon = "surfboard.png", label = "Surfboard"},
@@ -589,38 +575,7 @@ if page == "furnitures" then
 			{field = "rails", icon = "carts_rail_straight_pwr.png", label = "Rail"},
 		}
 
-		for index, vehicle in ipairs(vehicles) do
-			local column = (index - 1) % 4
-			local row = math.floor((index - 1) / 4)
-			local x = 0.4 + column * 1.85
-			local y = 1.0 + row * 2.05
-			local field = minetest.formspec_escape(vehicle.field)
-			local label = minetest.formspec_escape(S(vehicle.label))
-
-			formspec = formspec
-				.. "box[" .. x .. "," .. y .. ";1.65,1.75;#26364C]"
-				.. "box[" .. x .. "," .. y .. ";0.07,1.75;"
-				.. bc_core.gui_accent_color .. "]"
-				.. "style[" .. field
-				.. ";bgcolor=#00000000;border=false;textcolor=#F5F7FA]"
-				.. "image_button_exit[" .. (x + 0.35) .. "," .. (y + 0.12)
-				.. ";0.95,0.95;" .. vehicle.icon .. ";" .. field .. ";]"
-				.. "button_exit[" .. x .. "," .. (y + 1.25)
-				.. ";1.65,0.38;" .. field .. ";" .. label .. "]"
-				.. "tooltip[" .. field .. ";"
-				.. minetest.formspec_escape(S(vehicle.tooltip or vehicle.label)) .. "]"
-		end
-
-		formspec = formspec
-			.. "style[main;bgcolor=#31455F;border=false]"
-			.. "style[rotate;bgcolor=#31455F;border=false]"
-			.. "style[none;bgcolor=#31455F;border=false]"
-			.. "image_button[0.45,6.27;0.68,0.68;gauche.png;main;]"
-			.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
-			.. "image_button_exit[1.32,6.27;0.68,0.68;rotate.png;rotate;]"
-			.. "tooltip[rotate;" .. minetest.formspec_escape(S("Rotate")) .. "]"
-			.. "image_button_exit[2.19,6.27;0.68,0.68;nones.png;none;]"
-			.. "tooltip[none;" .. minetest.formspec_escape(S("None")) .. "]"
+		formspec = draw_items(formspec, vehicles)
 
 	end
 
@@ -855,75 +810,54 @@ if page == "planets" then
 		local player_name = player:get_player_name()
 		inventory_plus.buttons[player_name] = inventory_plus.buttons[player_name] or {}
 
-		formspec = formspec
-			.. "box[0.25,0.25;7.5,0.95;#243449]"
-			.. "box[0.25,0.25;0.12,0.95;#00BCD4]"
-			.. "label[0.58,0.34;" .. minetest.formspec_escape(S("BlockColor")) .. "]"
-			.. "label[0.58,0.72;"
-			.. minetest.formspec_escape(S("Choose a collection to fill your inventory")) .. "]"
-			.. "box[5.72,0.58;0.18,0.18;#FFFFFF]"
-			.. "box[5.97,0.58;0.18,0.18;#171717]"
-			.. "box[6.22,0.58;0.18,0.18;#E53935]"
-			.. "box[6.47,0.58;0.18,0.18;#FB8C00]"
-			.. "box[6.72,0.58;0.18,0.18;#FDD835]"
-			.. "box[6.97,0.58;0.18,0.18;#E91E63]"
-			.. "box[7.22,0.58;0.18,0.18;#43A047]"
-			.. "box[7.47,0.58;0.18,0.18;#1E88E5]"
+		formspec = formspec .. bc_core.gui_caption(0.5, 0.9, 5.4, 0.8, "greeting",
+			S("Choose a collection to fill your inventory"))
 
-		local cards = {
-			{ name = "character_creator", label = S("Character"),
-				icon = "bc_ui_character.png", color = "#6A1B9A" },
-			{ name = "vehicules", label = S("Vehicles"),
-				icon = "bc_ui_vehicules.png", color = "#C62828" },
-			{ name = "animals", label = S("Animals"),
-				icon = "bc_ui_animals.png", color = "#0277BD" },
-			{ name = "nodes", label = S("Build"), icon = "bc_ui_nodes.png", color = "#8D6E00" },
-			{ name = "furnitures", label = S("Decorations"),
-				icon = "bc_ui_furnitures.png", color = "#BF360C" },
-			{ name = "lettermenu", label = S("Letters"),
-				icon = "bc_ui_lettermenu.png", color = "#AD1457" },
-			{ name = "mathmenu", label = S("Maths"),
-				icon = "bc_ui_mathmenu.png", color = "#00838F" },
-			{ name = "settings", label = S("Settings"),
-				icon = "bc_ui_settings.png", color = "#455A64" },
+		local apps = {
+			{name = "character_creator", icon = "character", label = S("Character")},
+			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
+			{name = "animals", icon = "animals", label = S("Animals")},
+			{name = "nodes", icon = "nodes", label = S("Build")},
+			{name = "furnitures", icon = "furnitures", label = S("Decorations")},
+			{name = "lettermenu", icon = "lettermenu", label = S("Letters")},
+			{name = "mathmenu", icon = "mathmenu", label = S("Maths")},
+			{name = "settings", icon = "settings", label = S("Settings")},
+			{name = "games", icon = "games", label = S("Games")},
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
-			cards[#cards + 1] = {
-				name = "village", label = S("Village"),
-				icon = "bc_ui_village.png", color = "#558B2F",
-			}
+			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
 		end
 
-		for index, card in ipairs(cards) do
-			local column = (index - 1) % 3
-			local row = math.floor((index - 1) / 3)
-			local x = 0.25 + column * 2.58
-			local y = 1.38 + row * 1.62
-			local field = minetest.formspec_escape(card.name)
-			local label = minetest.formspec_escape(card.label)
-
+		for index, app in ipairs(apps) do
+			local center = 1.3 + ((index - 1) % 3) * 1.9
+			local y = 1.75 + math.floor((index - 1) / 3) * 1.85
 			formspec = formspec
-				.. "box[" .. x .. "," .. y .. ";2.4,1.45;" .. card.color .. "]"
-				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
-				.. "image_button[" .. (x + 0.8) .. "," .. (y + 0.06)
-				.. ";0.8,0.8;" .. card.icon .. ";" .. field .. ";]"
-				.. "button[" .. x .. "," .. (y + 0.93)
-				.. ";2.4,0.4;" .. field .. ";" .. label .. "]"
-				.. "tooltip[" .. field .. ";" .. label .. "]"
+				.. "style[" .. app.name .. ";border=false]"
+				.. "image_button[" .. (center - 0.6) .. "," .. y .. ";1.2,1.2;bc_phone_app_"
+				.. app.icon .. ".png;" .. app.name .. ";]"
+				.. bc_core.gui_caption(center - 0.9, y + 1.25, 1.8, 0.55,
+					"caption_" .. index, app.label)
+				.. "tooltip[" .. app.name .. ";" .. minetest.formspec_escape(app.label) .. "]"
 		end
 
+		formspec = formspec .. "box[0.4,9.35;5.6,1.15;#243449]"
 		if type(player.set_camera) == "function" then
 			local camera_mode = player:get_attribute("blockcolor:camera_mode")
 			local camera_label = camera_mode == "third"
 				and S("Third person") or S("First person")
 			formspec = formspec
-				.. "button[0.35,6.45;3.2,0.62;camera_toggle;"
+				.. "box[0.55,9.55;2.6,0.75;#455A64]"
+				.. "button[0.55,9.55;2.6,0.75;camera_toggle;"
 				.. minetest.formspec_escape(camera_label) .. "]"
 		end
 		formspec = formspec
-			.. "style[quit;bgcolor=#243449;textcolor=#F5F7FA;border=false]"
-			.. "button_exit[4.45,6.45;3.2,0.62;quit;"
+			.. "box[3.25,9.55;2.6,0.75;#455A64]"
+			.. "button_exit[3.25,9.55;2.6,0.75;quit;"
 			.. minetest.formspec_escape(S("Back to game")) .. "]"
+	end
+
+	if games_menu.has_page(page) then
+		formspec = games_menu.draw(formspec, player, page)
 	end
 
 	return formspec
@@ -946,6 +880,10 @@ end)
 
 -- register_on_player_receive_fields
 minetest.register_on_player_receive_fields(function(player, formname, fields)
+
+	if games_menu.handle(player, formname, fields) then
+		return
+	end
 
 	-- main
 
