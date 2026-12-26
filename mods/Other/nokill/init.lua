@@ -1,3 +1,14 @@
+-- Nobody gets hurt in BlockColor. A world can turn damage on, overriding the
+-- game's minetest.conf, so make every player immortal: no damage from falls,
+-- drowning or punches.
+minetest.register_on_joinplayer(function(player)
+	local groups = player:get_armor_groups()
+	groups.immortal = 1
+	player:set_armor_groups(groups)
+	-- Heal anyone who was hurt before.
+	player:set_hp(player:get_properties().hp_max)
+end)
+
 -- Prevent certain players from killing / PvP
 
 minetest.register_privilege("nokill", "Per-player hit prevention")
