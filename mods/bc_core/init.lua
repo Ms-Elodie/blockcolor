@@ -143,7 +143,7 @@ end
 function bc_core.boot_screen(name, formname, message)
 	local form = "formspec_version[4]size[16,9]padding[0,0]no_prepend[]"
 		.. "bgcolor[#000000;true;#000000]"
-		.. "image[2,3.14;12,2.72;bc_boot_banner.png]"
+		.. "image[2,3;12,3;bc_boot_banner.png]"
 	if message then
 		form = form .. "hypertext[1,6.5;14,1;message;" .. minetest.formspec_escape(
 			"<global halign=center color=#FFFFFF>" .. message) .. "]"
