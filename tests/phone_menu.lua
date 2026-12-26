@@ -563,9 +563,16 @@ minetest.get_translated_string = function(_, text)
 	return text == "Tree" and "Arbre" or text
 end
 press("dictionary")
-assert(formspec:find(";dict_letter_A;A]", 1, true)
-	and not formspec:find(";dict_letter_J;", 1, true), "only letters with words are pressable")
+for byte = string.byte("A"), string.byte("Z") do
+	local letter = string.char(byte)
+	assert(formspec:find(";dict_letter_" .. letter .. ";" .. letter .. "]", 1, true),
+		"the dictionary shows the letter " .. letter)
+end
 check_bounds("dictionary")
+press("dict_letter_X")
+assert(formspec:find("No word of the game", 1, true), "an empty letter says so")
+check_bounds("empty dictionary letter")
+press("dictionary")
 press("dict_letter_A")
 assert(formspec:find(";Tree]", 1, true), "Tree is filed under its French name")
 check_bounds("dictionary words")

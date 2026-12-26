@@ -34,15 +34,22 @@ local entries = {
 	{S("Flag"), S("A piece of colored cloth used as a symbol or a decoration."), "flag.png"},
 	{S("Flower"), S("A plant that brings color to gardens."), "flowers.png"},
 	{S("Fridge"), S("It keeps food cold in the kitchen."), "frigo.png"},
+	{S("Eyes"), S("Part of your character. You can choose their color."), "bc_phone_app_palette.png"},
+	{S("Factory"), S("A family of industrial blocks: traps, stairs and ladders."), "fbstair.png"},
+	{S("Garden"), S("A piece of land with flowers and trees, often behind a fence."), "flowers.png"},
 	{S("GPS"), S("A phone app that takes you to your plot, to the city or to your saved places."), "bc_phone_app_gps.png"},
 	{S("Glass"), S("A see-through block used to make windows."), "windows.png"},
 	{S("Hovercraft"), S("A vehicle that glides on a cushion of air, over land and water."), "hovercraft_inv.png"},
+	{S("Island"), S("A piece of land surrounded by water."), "surfboard.png"},
+	{S("Jump"), S("Press the jump key to leave the ground and climb on a block."), "trampo.png"},
 	{S("Kitten"), S("A baby cat."), "mobs.png"},
 	{S("Ladder"), S("It lets you climb up or down."), "fbladder.png"},
 	{S("Lasso"), S("Right-click a pet with it to pick the pet up and carry it elsewhere."), nil},
 	{S("Light"), S("A block that shines and lights up the night."), "lights.png"},
 	{S("Mayor"), S("The person in charge of the village. Here, it is Elodie."), "village.png"},
 	{S("Name tag"), S("Right-click a pet with it to give it a name."), nil},
+	{S("Night"), S("The dark part of the day. Villagers go home to sleep."), "beds.png"},
+	{S("Orange"), S("One of the eight colors of the game."), "bc_phone_app_palette.png"},
 	{S("Portcullis"), S("The heavy grille that closes the entrance of a castle."), "cgherse.png"},
 	{S("Puppy"), S("A baby dog."), "mobs.png"},
 	{S("Quest"), S("A building challenge sent by Elodie. Complete it to win a trophy."), "bc_phone_app_messages.png"},
@@ -60,8 +67,10 @@ local entries = {
 	{S("Trapdoor"), S("A small door in the floor or the ceiling."), "trapdoor.png"},
 	{S("Tree"), S("A plant with a trunk and leaves, small, normal or big."), "normaltrees.png"},
 	{S("Trophy"), S("The reward shown when you finish a quest."), nil},
+	{S("Undo"), S("A button that takes back the last block you changed."), "bc_brush.png"},
 	{S("Villager"), S("A person who lives in the city, with a first name, a home and daily habits."), "village.png"},
 	{S("Water"), S("A liquid in several colors, for ponds, rivers and fountains."), "waters.png"},
+	{S("Yellow"), S("One of the eight colors of the game."), "bc_phone_app_palette.png"},
 }
 
 local plain_letters = {
@@ -149,6 +158,12 @@ local function draw_words(formspec, state, numbers, wide)
 			or ("0.45,%.2f;5.5,0.82"):format(1.75 + (index - 1) * 0.95)
 		formspec = formspec .. card(area, "dict_word_" .. index, entries[number][1], "#31455F")
 	end
+	if #numbers == 0 then
+		formspec = formspec .. ("hypertext[%s;empty;%s]"):format(
+			wide and "3,3.5;11.6,2" or "0.45,3.5;5.5,2",
+			minetest.formspec_escape("<global color=#F5F7FA halign=center>"
+				.. S("No word of the game starts with this letter yet.")))
+	end
 	if pages > 1 then
 		formspec = formspec
 			.. card(wide and "5.3,7.4;1.5,0.7" or "0.45,9.4;1.5,0.45",
@@ -177,10 +192,8 @@ function dictionary.draw(formspec, player, wide)
 		local letter = string.char(65 + index)
 		local area = ("%.2f,%.2f;%s"):format(left + index % columns * step_x,
 			top + math.floor(index / columns) * step_y, size)
-		-- Letters without any word cannot be pressed.
-		formspec = formspec .. (by_letter[letter]
-			and card(area, "dict_letter_" .. letter, letter, "#1565C0")
-			or "box[" .. area .. ";#26364C]")
+		formspec = formspec .. card(area, "dict_letter_" .. letter, letter,
+			by_letter[letter] and "#1565C0" or "#455A64")
 	end
 	return formspec
 		.. card(wide and "3,8.2;5.5,0.85" or "0.45,9.95;2.65,0.75",
