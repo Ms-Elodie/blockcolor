@@ -65,6 +65,11 @@ encouraging players to create with shapes, contrast, and architecture.
   player and reacts to virtual hugs and comfort requests.
 - Female and male block characters with live preview and color options. The
   first-person arm and the hand holding a colour use the same skin and outfit.
+- Mayor Elodie has her own look: she is a nekomimi (cat ears), with a long side
+  braid, a swept fringe and bunches of hydrangeas in her dark hair.
+- Furniture in the eight colours: chairs, sofas, tables, beds, fridges,
+  wardrobes, desks, computers and benches. Glass makes thin framed windows that
+  join the walls and the panes next to them.
 - Open-cockpit cars, airboats and spaceships: the character stays visible while
   riding.
 - The ambient music loop and neighborhood traffic are active by default.
@@ -153,6 +158,9 @@ in English and French.
 
 The **Maths** pages have a **Calculator** button: add, subtract, multiply and
 divide, with decimal numbers.
+
+The **Infos** app says what BlockColor is, a simple and creative game without
+violence for children and adults, and that Ms Elodie created it.
 
 The phone and the game messages are translated; the French translation is the most
 complete.

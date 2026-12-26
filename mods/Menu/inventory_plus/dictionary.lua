@@ -40,6 +40,7 @@ local entries = {
 	{S("GPS"), S("A phone app that takes you to your plot, to the city or to your saved places."), "bc_phone_app_gps.png"},
 	{S("Glass"), S("A see-through block used to make windows."), "windows.png"},
 	{S("Hovercraft"), S("A vehicle that glides on a cushion of air, over land and water."), "hovercraft_inv.png"},
+	{S("Nekomimi"), S("A character with cat ears, like Mayor Elodie."), "bc_phone_app_infos.png"},
 	{S("Island"), S("A piece of land surrounded by water."), "surfboard.png"},
 	{S("Jump"), S("Press the jump key to leave the ground and climb on a block."), "trampo.png"},
 	{S("Kitten"), S("A baby cat."), "mobs.png"},

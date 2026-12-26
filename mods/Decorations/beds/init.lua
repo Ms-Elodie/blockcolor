@@ -18,26 +18,21 @@ local colour2 = beds_list[i][3]
 
 	minetest.register_node("beds:bed_bottom_"..colour, {
 		description = beddesc,
-		drawtype = "nodebox",
-		tiles = {"color_white.png^[colorize:#"..colour2..":70", "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70"},
+		drawtype = "mesh",
+		mesh = "bc_bed_foot.obj",
+		tiles = bc_core.furniture_tiles(colour),
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour2..":70)",
 		wield_scale = {x=1,y=1,z=0.5},
 		inventory_image = "beds.png^[colorize:#".. colour2 .. ":70",
 		paramtype = "light",
 		paramtype2 = "facedir",
+		sunlight_propagates = true,
 		stack_max = 1,
 		groups = {snappy=1,choppy=2,oddly_breakable_by_hand=2,flammable=3},
 		sounds = bc_core.sound_wood(),
-		node_box = {
+		collision_box = {
 			type = "fixed",
-			fixed = {
-						-- bed
-               	{-0.5, -0.25, -0.5, 0.5, 0, 0.5},
-					 	{-0.4375, 0, 0.1, -0.4375, 0, 0.1},
-						-- legs
-				{-0.5, -0.5, -0.5, -0.4, -0.25, -0.4},
-				{0.4, -0.25, -0.4, 0.5, -0.5, -0.5},
-					}
+			fixed = {-0.5, -0.5, -0.5, 0.5, 0, 0.5},
 		},
 		selection_box = {
 			type = "fixed",
@@ -91,25 +86,19 @@ local colour2 = beds_list[i][3]
 	})
 
 	minetest.register_node("beds:bed_top_"..colour, {
-		drawtype = "nodebox",
-		tiles = {"beds_bed_top_top.png^[colorize:#"..colour2..":70", "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70",  "color_white.png^[colorize:#"..color5..":70"},
+		drawtype = "mesh",
+		mesh = "bc_bed_head.obj",
+		tiles = bc_core.furniture_tiles(colour),
 		paramtype = "light",
 		paramtype2 = "facedir",
+		sunlight_propagates = true,
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour2..":70)",
 		 wield_scale = {x=1,y=1,z=0.5},
 		groups = {snappy=1,choppy=2,oddly_breakable_by_hand=2,flammable=3},
 		sounds = bc_core.sound_wood(),
-		node_box = {
-		type = "fixed",
-			fixed = {
-						-- bed
-						{-0.5, -0.25, -0.5, 0.5, 0, 0.5},
-						{-0.4375, 0, 0.05, 0.4375, 0.10, 0.45},
-
-						-- legs
-				{-0.4, -0.5, 0.4, -0.5, -0.25, 0.5},
-				{0.5, -0.25, 0.5, 0.4, -0.5, 0.4},
-					}
+		collision_box = {
+			type = "fixed",
+			fixed = {-0.5, -0.5, -0.5, 0.5, 0, 0.5},
 		},
 		selection_box = {
 			type = "fixed",

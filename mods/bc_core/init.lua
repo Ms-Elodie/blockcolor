@@ -192,6 +192,25 @@ function bc_core.character_texture(skin, outfit, pants, hair)
 		.. layer("hair", hair, "#5d4037")
 end
 
+-- The colours of the furniture, the same as the character's clothes.
+bc_core.furniture_colours = {black = "#3c3c44", blue = "#1e88e5", green = "#43a047",
+	white = "#e4e4e8", orange = "#fb8c00", red = "#e53935", yellow = "#fdd835",
+	pink = "#ec5f95"}
+
+-- The tiles of a furniture mesh: the colour, a soft tint of it, wood, white and
+-- dark parts.
+function bc_core.furniture_tiles(name)
+	local colour = bc_core.furniture_colours[name]
+	local soft = colour:gsub("%x%x", function(part)
+		return ("%02x"):format(math.floor((tonumber(part, 16) + 2 * 255) / 3))
+	end)
+	local tiles = {}
+	for index, value in ipairs({colour, soft, "#a8744a", "#f4f1ea", "#55565e"}) do
+		tiles[index] = {name = "[fill:16x16:" .. value, backface_culling = false}
+	end
+	return tiles
+end
+
 minetest.register_item(":", {
 	type = "none",
 	wield_image = "wieldhand.png",

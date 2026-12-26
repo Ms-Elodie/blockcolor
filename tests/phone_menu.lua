@@ -96,7 +96,7 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nod
 		"nodes3", "furnitures", "furnitures2", "furnitures3", "lettermenu",
 		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
 		"game_snake", "game_tetris", "game_glouton", "gps", "messages",
-		"calculator", "plans", "contacts"}) do
+		"calculator", "plans", "contacts", "infos"}) do
 	formspec = inventory_plus.get_formspec(player, page)
 	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
 	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")

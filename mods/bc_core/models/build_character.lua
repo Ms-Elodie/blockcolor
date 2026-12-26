@@ -95,6 +95,114 @@ local function body_plan(female)
 	return bones, boxes
 end
 
+-- Mayor Elodie has her own colours: a fixed texture with one column per colour.
+local ELODIE = {
+	{"skin", "#f6d3b8"}, {"top", "#e91e63"}, {"pants", "#eeeeee"}, {"hair", "#3a2721"},
+	{"shoes", "#2e2e33"}, {"eyes", "#4a302b"}, {"white", "#ffffff"}, {"mouth", "#c4546a"},
+	{"shine", "#6b4a3c"}, {"blush", "#ee9d9d"}, {"inner", "#e8a3ad"},
+	{"petal", "#f7b8d4"}, {"lilac", "#c9b3f0"}, {"cream", "#fdf3f8"},
+	{"leaf", "#4f8a45"}, {"ribbon", "#e91e63"},
+}
+
+-- The female body with cat ears, a long braid on her left shoulder, a swept
+-- fringe and hydrangeas in her hair.
+local function elodie_plan()
+	local bones, boxes = body_plan(true)
+	local function box(...) boxes[#boxes + 1] = {...} end
+	-- The plain face and hair are replaced.
+	for i = #boxes, 1, -1 do
+		if boxes[i][1] == "head" then table.remove(boxes, i) end
+	end
+
+	box("head", "skin", -0.6, 1.24, -0.55, 0.6, 2.36, 0.55)
+	for _, sign in ipairs({-1, 1}) do
+		local function face(color, x1, y1, x2, y2, depth)
+			local a, b = sign * x1, sign * x2
+			box("head", color, math.min(a, b), y1, 0.55, math.max(a, b), y2, depth)
+		end
+		face("white", 0.13, 1.72, 0.45, 1.96, 0.565)
+		face("eyes", 0.18, 1.72, 0.37, 1.95, 0.58)
+		face("hair", 0.12, 1.95, 0.46, 2.0, 0.59) -- lashes
+		face("hair", 0.44, 1.98, 0.5, 2.05, 0.59)
+		face("hair", 0.15, 2.09, 0.43, 2.12, 0.575) -- brows
+		face("blush", 0.34, 1.55, 0.5, 1.63, 0.56)
+		face("mouth", 0.12, 1.48, 0.18, 1.52, 0.58) -- the corners of the smile
+	end
+	box("head", "white", 0.28, 1.86, 0.55, 0.34, 1.92, 0.595)
+	box("head", "white", -0.27, 1.86, 0.55, -0.21, 1.92, 0.595)
+	box("head", "mouth", -0.12, 1.43, 0.55, 0.12, 1.49, 0.58)
+	box("head", "skin", -0.05, 1.62, 0.55, 0.05, 1.72, 0.62)
+
+	-- Hair, with the fringe swept from her right to her left side.
+	box("head", "hair", -0.66, 2.24, -0.61, 0.66, 2.5, 0.61)
+	box("head", "hair", -0.66, 1.3, -0.68, 0.66, 2.24, -0.5)
+	box("head", "hair", -0.69, 1.3, -0.5, -0.58, 2.24, 0.25)
+	box("head", "hair", 0.58, 1.3, -0.5, 0.69, 2.24, 0.25)
+	box("head", "hair", 0.56, 1.75, 0.25, 0.68, 2.24, 0.6)
+	box("head", "hair", -0.1, 2.16, 0.55, 0.6, 2.25, 0.64)
+	box("head", "hair", -0.45, 2.04, 0.55, 0.12, 2.24, 0.65)
+	box("head", "hair", -0.62, 1.84, 0.55, -0.34, 2.16, 0.66)
+	box("head", "hair", -0.68, 1.45, 0.3, -0.52, 1.92, 0.65)
+	box("head", "shine", -0.05, 2.5, -0.3, 0.12, 2.52, 0.5)
+	box("head", "shine", -0.38, 2.19, 0.55, -0.1, 2.23, 0.66)
+
+	-- The braid, from behind the left ear down to the front of the dress.
+	local braid = {
+		{"head", -0.62, 1.58, 0.0}, {"head", -0.64, 1.36, 0.16},
+		{"torso", -0.56, 1.14, 0.34}, {"torso", -0.47, 0.92, 0.5},
+		{"torso", -0.42, 0.7, 0.55}, {"torso", -0.38, 0.49, 0.55},
+		{"torso", -0.35, 0.29, 0.48},
+	}
+	for i, knot in ipairs(braid) do
+		local bone, x, y, z = table.unpack(knot)
+		local twist = i % 2 == 0 and 0.06 or -0.06
+		local r = 0.19 - i * 0.012
+		box(bone, i % 2 == 0 and "shine" or "hair",
+			x + twist - r, y - 0.12, z - r * 0.8, x + twist + r, y + 0.12, z + r * 0.8)
+	end
+	box("torso", "ribbon", -0.45, 0.09, 0.39, -0.25, 0.18, 0.57)
+	box("torso", "hair", -0.42, -0.1, 0.42, -0.28, 0.09, 0.53)
+
+	-- Cat ears.
+	for _, sign in ipairs({-1, 1}) do
+		local function ear(color, x1, y1, x2, y2, z1, z2)
+			local a, b = sign * x1, sign * x2
+			box("head", color, math.min(a, b), y1, z1, math.max(a, b), y2, z2)
+		end
+		ear("hair", 0.16, 2.48, 0.64, 2.66, -0.12, 0.22)
+		ear("hair", 0.26, 2.66, 0.64, 2.82, -0.1, 0.2)
+		ear("hair", 0.38, 2.82, 0.62, 2.96, -0.08, 0.18)
+		ear("hair", 0.48, 2.96, 0.6, 3.06, -0.06, 0.16)
+		ear("inner", 0.28, 2.54, 0.52, 2.68, 0.2, 0.235)
+		ear("inner", 0.37, 2.68, 0.53, 2.82, 0.18, 0.215)
+		ear("inner", 0.45, 2.82, 0.54, 2.9, 0.16, 0.195)
+	end
+
+	-- Hydrangeas: small four petal flowers gathered in round bunches.
+	local function flower(color, x, y, z)
+		box("head", color, x - 0.13, y - 0.05, z - 0.05, x + 0.13, y + 0.05, z + 0.05)
+		box("head", color, x - 0.05, y - 0.13, z - 0.045, x + 0.05, y + 0.13, z + 0.045)
+		box("head", "shine", x - 0.03, y - 0.03, z + 0.05, x + 0.03, y + 0.03, z + 0.065)
+	end
+	local bunch = {
+		{"petal", 0.66, 2.46, 0.32}, {"cream", 0.9, 2.32, 0.24},
+		{"lilac", 0.74, 2.2, 0.46}, {"petal", 0.96, 2.08, 0.34},
+		{"cream", 0.72, 1.96, 0.3}, {"lilac", 0.92, 2.5, 0.06},
+		{"petal", 0.82, 1.8, 0.16}, {"lilac", 0.68, 2.62, 0.1},
+		{"cream", 0.98, 1.86, -0.04}, {"petal", 0.84, 2.3, -0.16},
+	}
+	for _, sign in ipairs({-1, 1}) do
+		box("head", "leaf", sign * 0.8 - 0.2, 1.66, 0.08, sign * 0.8 + 0.2, 1.8, 0.16)
+		box("head", "leaf", sign * 1.02 - 0.1, 2.24, 0.0, sign * 1.02 + 0.1, 2.48, 0.06)
+		for i, spot in ipairs(bunch) do
+			-- The two sides are not quite alike.
+			flower(spot[1], sign * spot[2], spot[3] + (sign < 0 and i % 3 * 0.03 or 0),
+				spot[4] + i * 0.002)
+		end
+	end
+	return bones, boxes
+end
+
 -- Poses are angles in degrees. A positive x raises a limb or a knee towards the
 -- front, except for shins, where it folds the knee backwards.
 local function sitting(pose)
@@ -212,13 +320,13 @@ local function quaternion(x, z)
 	return cos(hx) * cos(hz), sin(hx) * cos(hz), -sin(hx) * sin(hz), cos(hx) * sin(hz)
 end
 
-local function mesh(bones, boxes)
+local function mesh(bones, boxes, colors, columns)
 	local vertices, triangles, weights = {}, {}, {}
 	for _, bone in ipairs(bones) do weights[bone[1]] = {} end
 	local count = 0
 	for _, b in ipairs(boxes) do
 		local bone, color, x1, y1, z1, x2, y2, z2 = table.unpack(b)
-		local u = (COLORS[color] + 0.5) / 8
+		local u = (colors[color] + 0.5) / columns
 		-- Corners of each face, clockwise seen from outside.
 		for _, face in ipairs({
 			{{0, 0, -1}, {x1, y1, z1}, {x1, y2, z1}, {x2, y2, z1}, {x2, y1, z1}},
@@ -245,9 +353,8 @@ local function mesh(bones, boxes)
 	return data, weights
 end
 
-local function build(female)
-	local bones, boxes = body_plan(female)
-	local mesh_chunk, weights = mesh(bones, boxes)
+local function build(bones, boxes, colors, columns)
+	local mesh_chunk, weights = mesh(bones, boxes, colors, columns)
 	local poses = {}
 	for _, animation in ipairs(ANIMATIONS) do
 		for frame = 0, animation[2] - 1 do
@@ -298,11 +405,21 @@ local function build(female)
 	return chunk("BB3D", string.pack("<i4", 1) .. root)
 end
 
-for name, female in pairs({female = true, male = false}) do
-	local file = assert(io.open("bc_character_" .. name .. ".b3d", "wb"))
-	file:write(build(female))
+local function save(path, data)
+	local file = assert(io.open(path, "wb"))
+	file:write(data)
 	file:close()
 end
+
+for name, female in pairs({female = true, male = false}) do
+	local bones, boxes = body_plan(female)
+	save("bc_character_" .. name .. ".b3d", build(bones, boxes, COLORS, 8))
+end
+
+local elodie_colors = {}
+for index, color in ipairs(ELODIE) do elodie_colors[color[1]] = index - 1 end
+local bones, boxes = elodie_plan()
+save("bc_character_elodie.b3d", build(bones, boxes, elodie_colors, #ELODIE))
 
 -- The first person arm: the fist is at +y and the materials are the tiles of
 -- the hand node, skin then sleeve.
@@ -382,14 +499,12 @@ local function crc32(data)
 	return crc ~ 0xffffffff
 end
 
--- An uncompressed RGBA png is enough for a few hundred pixels.
-local function png(rows, levels)
+-- An uncompressed RGBA png is enough for a few hundred pixels. Each row is a
+-- string of RGBA pixels.
+local function rgba_png(width, rows)
 	local raw = {}
 	for _, row in ipairs(rows) do
-		raw[#raw + 1] = "\0" .. row:gsub(".", function(pixel)
-			local v = levels[pixel]
-			return v and string.char(v, v, v, 255) or "\0\0\0\0"
-		end)
+		raw[#raw + 1] = "\0" .. row
 	end
 	raw = table.concat(raw)
 	local a, b = 1, 0
@@ -402,17 +517,33 @@ local function png(rows, levels)
 			.. string.pack(">I4", crc32(tag .. data))
 	end
 	return "\137PNG\r\n\26\n"
-		.. part("IHDR", string.pack(">I4I4BBBBB", #rows[1], #rows, 8, 6, 0, 0, 0))
+		.. part("IHDR", string.pack(">I4I4BBBBB", width, #rows, 8, 6, 0, 0, 0))
 		.. part("IDAT", "\120\1\1" .. string.pack("<I2I2", #raw, ~#raw & 0xffff)
 			.. raw .. string.pack(">I4", b * 65536 + a))
 		.. part("IEND", "")
 end
 
-for name, levels in pairs(HAND_LAYERS) do
-	local file = assert(io.open("../textures/bc_hand_" .. name .. ".png", "wb"))
-	file:write(png(HAND, levels))
-	file:close()
+local function png(rows, levels)
+	local pixels = {}
+	for index, row in ipairs(rows) do
+		pixels[index] = row:gsub(".", function(pixel)
+			local v = levels[pixel]
+			return v and string.char(v, v, v, 255) or "\0\0\0\0"
+		end)
+	end
+	return rgba_png(#rows[1], pixels)
 end
+
+for name, levels in pairs(HAND_LAYERS) do
+	save("../textures/bc_hand_" .. name .. ".png", png(HAND, levels))
+end
+
+local strip = {}
+for index, color in ipairs(ELODIE) do
+	local r, g, b = color[2]:match("#(%x%x)(%x%x)(%x%x)")
+	strip[index] = string.char(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16), 255)
+end
+save("../textures/bc_character_elodie.png", rgba_png(#ELODIE, {table.concat(strip)}))
 
 local start = 0
 for _, animation in ipairs(ANIMATIONS) do

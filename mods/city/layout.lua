@@ -393,28 +393,30 @@ return function(city)
 		if label then return {label = label, action = action} end
 	end
 
-	local function register_fixture(name, description, color, boxes)
+	local function register_fixture(name, description, mesh, colour, boxes)
 		core.register_node(name, {
 			description = description,
-			drawtype = "nodebox",
-			tiles = {color},
+			drawtype = "mesh",
+			mesh = mesh,
+			tiles = bc_core.furniture_tiles(colour),
 			paramtype = "light",
 			paramtype2 = "facedir",
+			sunlight_propagates = true,
 			groups = {cracky = 2, oddly_breakable_by_hand = 2},
-			node_box = {type = "fixed", fixed = boxes},
+			collision_box = {type = "fixed", fixed = boxes},
 			selection_box = {type = "fixed", fixed = boxes},
 		})
 	end
 
-	register_fixture("city:cooktop", S("City cooktop"), "color_black.png", {
+	register_fixture("city:cooktop", S("City cooktop"), "bc_cooktop.obj", "red", {
 		{-0.45, -0.5, -0.4, 0.45, 0.2, 0.4},
 		{-0.5, 0.2, -0.5, 0.5, 0.3, 0.5},
 	})
-	register_fixture("city:sink", S("City wash basin"), "color_white.png", {
+	register_fixture("city:sink", S("City wash basin"), "bc_sink.obj", "blue", {
 		{-0.45, -0.5, -0.4, 0.45, 0.2, 0.4},
 		{-0.5, 0.2, -0.5, 0.5, 0.3, 0.5},
 	})
-	register_fixture("city:toilet", S("City toilet"), "color_white.png", {
+	register_fixture("city:toilet", S("City toilet"), "bc_toilet.obj", "blue", {
 		{-0.35, -0.5, -0.35, 0.35, 0.15, 0.35},
 		{-0.4, 0.15, 0.2, 0.4, 0.4, 0.5},
 	})
