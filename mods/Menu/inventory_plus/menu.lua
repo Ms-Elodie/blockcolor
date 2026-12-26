@@ -209,11 +209,15 @@ local contacts_menu = dofile(path .. "/contacts.lua")
 local calculator_menu = dofile(path .. "/calculator.lua")
 local dictionary_menu = dofile(path .. "/dictionary.lua")
 local creator_menu = dofile(path .. "/creator.lua")
+local dance_menu = dofile(path .. "/dance.lua")
+local sprays_menu = assert(loadfile(path .. "/sprays.lua"))(
+	brush.colors, brush.tints, undo, palette_menu.hold)
 
 -- Pages whose buttons only redraw themselves.
 local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
 	dictionary = dictionary_menu, animals = creator_menu,
+	dances = dance_menu, sprays = sprays_menu,
 	infos = dofile(path .. "/infos.lua")}
 
 -- Extra button above the cards of a collection.
@@ -232,6 +236,8 @@ page_titles.plans = S("Plans")
 page_titles.contacts = S("Contacts")
 page_titles.calculator = S("Calculator")
 page_titles.dictionary = S("Dictionary")
+page_titles.dances = S("Dances")
+page_titles.sprays = S("Sprays")
 page_titles.infos = S("Infos")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar.
@@ -1003,6 +1009,8 @@ if page == "planets" then
 			{name = "mathmenu", icon = "mathmenu", label = S("Maths")},
 			{name = "settings", icon = "settings", label = S("Settings")},
 			{name = "games", icon = "games", label = S("Games")},
+			{name = "dances", icon = "dances", label = S("Dances")},
+			{name = "sprays", icon = "sprays", label = S("Sprays")},
 			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
 		}
 		if type(inventory_plus.open_city_menu) == "function" then

@@ -6,10 +6,11 @@ local brush = {
 	colors = {"white", "black", "red", "orange", "yellow", "pink", "green", "blue"},
 }
 
-local tints = {
+brush.tints = {
 	white = "#F5F5F5", black = "#292421", red = "#FF0000", orange = "#FF6103",
 	yellow = "#FFE000", pink = "#FF69B4", green = "#00C853", blue = "#0000FF",
 }
+local tints = brush.tints
 
 -- The same block in another colour, or nil if there is none.
 function brush.painted_name(name, color)

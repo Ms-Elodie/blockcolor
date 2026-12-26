@@ -320,6 +320,79 @@ local ANIMATIONS = {
 			leg_l = {-8}, shin_l = {20},
 		}
 	end},
+	{"dance_wave", 60, function(t)
+		local hello = sin(t * 6 * pi)
+		return {
+			body = {0, x = 0, y = -0.45 - math.abs(sin(t * 2 * pi)) * 0.05, z = 0},
+			head = {sin(t * 4 * pi) * 4},
+			arm_r = {10, z = 145}, forearm_r = {0, z = hello * 30},
+			arm_l = {0, z = -8}, forearm_l = {8},
+		}
+	end},
+	{"dance_disco", 60, function(t)
+		local k = (1 + math.max(-1, math.min(1, sin(t * 4 * pi) * 2))) / 2
+		local bounce = math.abs(sin(t * 8 * pi))
+		return {
+			body = {0, x = (k - 0.5) * 0.2, y = -0.45 - bounce * 0.07, z = 0},
+			head = {k * 8 - 4},
+			arm_r = {35 - 35 * k, z = -35 + 180 * k},
+			arm_l = {0, z = -38}, forearm_l = {10, z = 75},
+			leg_r = {bounce * 8, z = 6}, shin_r = {bounce * 16},
+			leg_l = {bounce * 8, z = -6}, shin_l = {bounce * 16},
+		}
+	end},
+	{"dance_robot", 60, function(t)
+		local step = math.floor(t * 8) % 4
+		local arms = {{90, 0, 0, 90}, {0, 90, 90, 0}, {90, 90, 0, 0}, {0, 0, 90, 90}}
+		local a = arms[step + 1]
+		return {
+			body = {0, x = (step % 2) * 0.12 - 0.06, y = -0.45, z = 0},
+			torso = {step % 2 == 0 and -6 or 4}, head = {step % 2 == 0 and 10 or -10},
+			arm_r = {a[1]}, forearm_r = {a[2]},
+			arm_l = {a[3]}, forearm_l = {a[4]},
+		}
+	end},
+	{"dance_sway", 60, function(t)
+		local s = sin(t * 2 * pi)
+		return {
+			body = {0, x = s * 0.22, y = -0.45 - math.abs(s) * 0.06, z = 0},
+			head = {cos(t * 4 * pi) * 5},
+			arm_r = {0, z = 155 + s * 28}, arm_l = {0, z = -155 + s * 28},
+			forearm_r = {10, z = s * 18}, forearm_l = {10, z = s * 18},
+			leg_r = {math.max(0, s) * 18}, shin_r = {math.max(0, s) * 35},
+			leg_l = {math.max(0, -s) * 18}, shin_l = {math.max(0, -s) * 35},
+		}
+	end},
+	{"dance_windmill", 60, function(t)
+		local bounce = math.abs(sin(t * 4 * pi))
+		return {
+			body = {0, x = 0, y = -0.45 - bounce * 0.12, z = 0},
+			torso = {-bounce * 8},
+			arm_r = {t * 360, z = 18}, arm_l = {t * 360 + 180, z = -18},
+			leg_r = {bounce * 14, z = 8}, shin_r = {bounce * 28},
+			leg_l = {bounce * 14, z = -8}, shin_l = {bounce * 28},
+		}
+	end},
+	{"dance_kick", 60, function(t)
+		local s = sin(t * 4 * pi)
+		local right, left = math.max(0, s), math.max(0, -s)
+		return {
+			body = {0, x = 0, y = -0.45 + math.abs(s) * 0.05, z = 0},
+			torso = {math.abs(s) * 8}, head = {-math.abs(s) * 8},
+			arm_r = {0, z = 85}, arm_l = {0, z = -85},
+			forearm_r = {20 + left * 40}, forearm_l = {20 + right * 40},
+			leg_r = {right * 85}, leg_l = {left * 85},
+		}
+	end},
+	{"dance_star", 60, function(t)
+		local s = math.abs(sin(t * 3 * pi))
+		return {
+			body = {0, x = 0, y = -0.45 + s * 0.55, z = 0},
+			head = {s * 8},
+			arm_r = {0, z = 25 + s * 120}, arm_l = {0, z = -25 - s * 120},
+			leg_r = {0, z = s * 28}, leg_l = {0, z = -s * 28},
+		}
+	end},
 }
 
 local function chunk(tag, data) return tag .. string.pack("<i4", #data) .. data end

@@ -47,6 +47,7 @@ blockcolor_city = {
 }
 minetest.register_tool, minetest.register_on_mods_loaded = ignore, ignore
 minetest.register_chatcommand, minetest.register_craftitem = ignore, ignore
+minetest.register_node = ignore
 local placed, dug = {}, {}
 minetest.register_on_placenode = function(f) placed[#placed + 1] = f end
 minetest.register_on_dignode = function(f) dug[#dug + 1] = f end
@@ -96,7 +97,7 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nod
 		"nodes3", "furnitures", "furnitures2", "furnitures3", "lettermenu",
 		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
 		"game_snake", "game_tetris", "game_glouton", "gps", "messages",
-		"calculator", "plans", "contacts", "infos"}) do
+		"calculator", "plans", "contacts", "infos", "dances", "sprays"}) do
 	formspec = inventory_plus.get_formspec(player, page)
 	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
 	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
@@ -107,6 +108,31 @@ assert(inventory_plus.get_formspec(player, "settings"):find(";infos;", 1, true),
 	"Settings must open Infos")
 assert(not inventory_plus.get_formspec(player, "main"):find(";infos;", 1, true),
 	"Infos is no longer on the home screen")
+
+-- Sprays paint walls only, and undo takes them back.
+local nodes = {}
+local function key(pos) return pos.x .. "," .. pos.y .. "," .. pos.z end
+minetest.get_node = function(pos) return nodes[key(pos)] or {name = "air"} end
+minetest.set_node = function(pos, node) nodes[key(pos)] = node end
+minetest.is_protected = function() return false end
+minetest.dir_to_wallmounted = function(dir) return dir.x > 0 and 2 or 3 end
+minetest.registered_nodes = {["test:wall"] = {}}
+local recorded
+local sprays = assert(loadfile("mods/Menu/inventory_plus/sprays.lua"))(
+	{"red"}, {red = "#FF0000"}, {record = function(_, changes) recorded = changes end})
+nodes["1,0,0"] = {name = "test:wall"}
+local side = {above = {x = 0, y = 0, z = 0}, under = {x = 1, y = 0, z = 0}}
+sprays.spray(player, side, "inventory_plus:tag_heart_red")
+assert(nodes["0,0,0"].name == "inventory_plus:tag_heart_red" and nodes["0,0,0"].param2 == 2
+	and recorded[1].before.name == "air", "a spray must be painted on the wall")
+sprays.spray(player, {above = {x = 1, y = 1, z = 0}, under = {x = 1, y = 0, z = 0}},
+	"inventory_plus:tag_heart_red")
+assert(not nodes["1,1,0"], "the floor cannot be sprayed")
+sprays.spray(player, {above = {x = -1, y = 0, z = 0}, under = {x = 0, y = 0, z = 0}},
+	"inventory_plus:tag_star_red")
+assert(nodes["0,0,0"].name == "inventory_plus:tag_star_red" and nodes["0,0,0"].param2 == 2,
+	"spraying a drawing replaces it in place")
+minetest.registered_nodes = nil
 
 -- The hidden paw of the Infos page turns the player into the mayor.
 local infos = dofile("mods/Menu/inventory_plus/infos.lua")
