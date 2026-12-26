@@ -26,15 +26,4 @@ for i in ipairs(source_list) do
 			target = 999
 		}
 	})
-
-	awards.register_award("award_dead" .. color,{
-		title = "Oh nooooo .... My " .. color,
-		description = "Dig a " .. color,
-
-		trigger = {
-			type = "dig",
-			node = "color:" .. color,
-			target = 1
-		}
-	})
 end

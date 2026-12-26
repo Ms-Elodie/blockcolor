@@ -113,9 +113,26 @@ of your own. In multiplayer, travelling to a saved place needs the `teleport`
 privilege.
 
 In the **Messages** app, Mayor Elodie sends little building challenges, such as
-placing ten pink blocks. **Take what I need** puts the right item in your hand,
-and each finished challenge earns a star. A red dot on the icon means a message
-is waiting.
+placing ten pink blocks. **Take what I need** puts the right item in your hand.
+Each finished challenge unlocks a trophy named after it, announced like a console
+achievement: a round badge pops up at the bottom of the screen with a chime, then
+unfolds into a banner. **My trophies** lists the ones won. The awards for placing
+coloured blocks use the same banner; breaking a block no longer gives a reward.
+A red dot on the icon means a message is waiting.
+
+The **Plans** app teaches building block by block with three models: a heart, a
+tree and a little house. **Build here** shows see-through blocks a few steps in
+front of you (on flat, empty ground); take each colour from the phone and fill
+them. A finished model is marked as done.
+
+The **Contacts** app lists the villagers of the city; no two villagers of a
+village share a first name. Pick one to make them come
+and follow you, go and see them, say hello, ask how they are or send them back
+home. A villager who is far away is looked for where they were last seen. In
+multiplayer, **Go and see** needs the `teleport` privilege.
+
+The **Maths** pages have a **Calculator** button: add, subtract, multiply and
+divide, with decimal numbers.
 
 The phone and the game messages are translated; the French translation is the most
 complete.

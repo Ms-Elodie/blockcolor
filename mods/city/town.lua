@@ -10,18 +10,27 @@ return function(city)
 	local saved_population = tonumber(storage:get_string("city_population_limit"))
 	city.population_limit = math.floor(math.max(0, math.min(max_population_limit,
 		saved_population or default_population_limit)))
+	-- One list of first names per neighbourhood, so that no two villagers share one.
 	local families = {
 		{color = "white", roof = "red", door = "blue",
-			names = {"Alex", "Sam", "Lou"}, genders = {"Male", "Female", "Female"},
+			names = {{"Alex", "Sam", "Lou"}, {"Louis", "Alice", "Chloe"},
+				{"Adam", "Jade", "Lea"}, {"Jules", "Manon", "Rose"}},
+			genders = {"Male", "Female", "Female"},
 			shirts = {"blue", "green", "orange"}},
 		{color = "yellow", roof = "black", door = "red",
-			names = {"Hugo", "Nina", "Tom"}, genders = {"Male", "Female", "Male"},
+			names = {{"Hugo", "Nina", "Tom"}, {"Leo", "Sarah", "Nathan"},
+				{"Gabriel", "Julia", "Arthur"}, {"Raphael", "Eva", "Victor"}},
+			genders = {"Male", "Female", "Male"},
 			shirts = {"red", "pink", "green"}},
 		{color = "pink", roof = "pink", door = "white",
-			names = {"Max", "Emma", "Zoe"}, genders = {"Male", "Female", "Female"},
+			names = {{"Max", "Emma", "Zoe"}, {"Lucas", "Mila", "Anna"},
+				{"Ethan", "Louise", "Ines"}, {"Oscar", "Clara", "Camille"}},
+			genders = {"Male", "Female", "Female"},
 			shirts = {"black", "yellow", "pink"}},
 		{color = "orange", roof = "black", door = "white",
-			names = {"Paul", "Lina", "Noah"}, genders = {"Male", "Female", "Male"},
+			names = {{"Paul", "Lina", "Noah"}, {"Liam", "Juliette", "Axel"},
+				{"Theo", "Agathe", "Enzo"}, {"Nolan", "Lucie", "Gabin"}},
+			genders = {"Male", "Female", "Male"},
 			shirts = {"white", "blue", "red"}},
 	}
 	local resident_house_count = #families * #city.neighborhood_offsets
@@ -123,7 +132,51 @@ return function(city)
 			.. ".png^hair_" .. hair_color .. ".png^eyes_" .. eyes .. ".png"
 	end
 
+	local function resident_name(house_index, role)
+		local block_number = math.floor((house_index - 1) / #families) + 1
+		local names = families[(house_index - 1) % #families + 1].names
+		return names[(block_number - 1) % #names + 1][role]
+	end
+	city.resident_name = resident_name
+
+	-- The villagers who live in the village, whether or not they are loaded.
+	function city.census()
+		local list = {}
+		for _, site in ipairs(city.sites) do
+			local function add(name, house_index, role, gender)
+				local house = site.houses[house_index]
+				list[#list + 1] = {
+					id = site.id .. ":" .. name, name = name, role = role,
+					gender = gender,
+					home = city.at(house,
+						math.floor(house.width / 2), math.floor(house.depth / 2)),
+				}
+			end
+			if site.mayor_spawned and site.houses[3] then
+				add("Elodie", 3, 4, "Female")
+			end
+			local houses = math.min(#site.houses,
+				#(site.blocks or {site.origin}) * #families)
+			for house_index = 1, houses do
+				local family = families[(house_index - 1) % #families + 1]
+				for role = 1, 3 do
+					if city.resident_population_index(house_index, role)
+							<= city.population_limit then
+						add(resident_name(house_index, role), house_index, role,
+							family.genders[role])
+					end
+				end
+			end
+		end
+		return list
+	end
+
 	local function resident_exists(site, block_number, house_index, role)
+		-- A villager called away from the village is still loaded elsewhere.
+		if city.live and city.live_resident
+				and city.live_resident(site.id .. ":" .. resident_name(house_index, role)) then
+			return true
+		end
 		local origin = site.blocks[block_number]
 		for _, object in ipairs(core.get_objects_inside_radius(origin, 110)) do
 			local entity = object:get_luaentity()
@@ -404,14 +457,11 @@ return function(city)
 						or math.floor(h.width / 2) + (role - 2) * 2
 					local d = h.plan == "standard" and 8 or math.floor(h.depth / 2)
 					local p = city.at(h, x, d)
-					local resident_name = family.names[role]
-					if block_number > 1 then
-						resident_name = resident_name .. " " .. block_number
-					end
+					local name = resident_name(house_index, role)
 					local obj = core.add_entity(V(p.x,
 						p.y - 0.5 + (role == 3 and 0.7 or 1), p.z),
 						"city:resident", core.serialize({
-							name = resident_name,
+							name = name,
 							city_id = site.id,
 							house = house_index,
 							role = role,
@@ -425,7 +475,7 @@ return function(city)
 							hair_color = hair[(i + role) % #hair + 1],
 						}))
 					if not obj then
-						city.log("warning", "Could not spawn resident " .. resident_name)
+						city.log("warning", "Could not spawn resident " .. name)
 					end
 				end
 			end

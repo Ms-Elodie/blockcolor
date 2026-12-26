@@ -205,16 +205,24 @@ end)
 local palette_menu = assert(loadfile(path .. "/palette.lua"))(brush.colors, undo)
 messages_menu = assert(loadfile(path .. "/messages.lua"))(palette_menu.hold)
 local gps_menu = dofile(path .. "/gps.lua")
+local plans_menu = assert(loadfile(path .. "/plans.lua"))(palette_menu.hold)
+local contacts_menu = dofile(path .. "/contacts.lua")
+local calculator_menu = dofile(path .. "/calculator.lua")
 
 -- Pages whose buttons only redraw themselves.
-local app_menus = {gps = gps_menu, messages = messages_menu}
+local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
+	contacts = contacts_menu, calculator = calculator_menu}
 
 page_titles.palette = S("Palette")
 page_titles.gps = S("GPS")
 page_titles.messages = S("Messages")
+page_titles.plans = S("Plans")
+page_titles.contacts = S("Contacts")
+page_titles.calculator = S("Calculator")
 
--- Grid of items, three per row (six in landscape), followed by the bottom toolbar
-local function draw_items(formspec, player, items, previous, next_page, wide)
+-- Grid of items, three per row (six in landscape), followed by the bottom toolbar.
+-- With a header, the grid starts lower to leave room for it.
+local function draw_items(formspec, player, items, previous, next_page, wide, header)
 	local grid = wide
 		and {columns = 6, x = 0.925, y = 1.55, step_x = 2.65, step_y = 3.05,
 			width = 2.5, height = 2.85, image_x = 0.5, image_y = 0.2,
@@ -222,6 +230,11 @@ local function draw_items(formspec, player, items, previous, next_page, wide)
 		or {columns = 3, x = 0.45, y = 1.6, step_x = 1.87, step_y = 2.05,
 			width = 1.75, height = 1.95, image_x = 0.32, image_y = 0.08,
 			image = "1.1,1", caption = 1.12}
+	if header and wide then
+		grid.y, grid.step_y, grid.height = 2.25, 2.85, 2.65
+	elseif header then
+		grid.y, grid.step_y, grid.height = 2.4, 1.85, 1.75
+	end
 	for index, card in ipairs(items) do
 		local x = grid.x + ((index - 1) % grid.columns) * grid.step_x
 		local y = grid.y + math.floor((index - 1) / grid.columns) * grid.step_y
@@ -378,6 +391,14 @@ messages_menu.register(function(player)
 		redraw(player)
 	end
 end)
+plans_menu.register(function(player)
+	local screen = screens[player:get_player_name()]
+	if screen and screen.page == "plans" then redraw(player) end
+end)
+contacts_menu.register(function(player)
+	local screen = screens[player:get_player_name()]
+	if screen and screen.page == "contacts" then redraw(player) end
+end)
 
 -- The window information arrives after the player joins and changes when the
 -- device is rotated, so redraw the page when it no longer fits.
@@ -431,8 +452,15 @@ function draw_page(player, page)
 	end
 	local collection = collection_pages[page]
 	if collection then
+		local header = page == "mathmenu" or page == "mathmenu2"
+		if header then
+			local area = wide and "6.05,1.35;5.5,0.75" or "0.45,1.5;5.5,0.75"
+			formspec = formspec .. "box[" .. area .. ";#EF6C00]"
+				.. "button[" .. area .. ";calculator;"
+				.. minetest.formspec_escape(S("Calculator")) .. "]"
+		end
 		return draw_items(formspec, player, collection.items, collection.previous,
-			collection.next, wide)
+			collection.next, wide, header)
 	end
 	if page == "settings" then
 		return settings_menu.draw(formspec, player, wide)
@@ -979,6 +1007,7 @@ if page == "planets" then
 			{name = "palette", icon = "palette", label = S("Palette")},
 			{name = "messages", icon = "messages", label = S("Messages")},
 			{name = "gps", icon = "gps", label = S("GPS")},
+			{name = "plans", icon = "plans", label = S("Plans")},
 			{name = "character_creator", icon = "character", label = S("Character")},
 			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
 			{name = "animals", icon = "animals", label = S("Animals")},
@@ -993,14 +1022,17 @@ if page == "planets" then
 		if type(inventory_plus.open_city_menu) == "function" then
 			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
 		end
+		if contacts_menu.available() then
+			table.insert(apps, 3, {name = "contacts", icon = "contacts", label = S("Contacts")})
+		end
 
 		local columns, first, step_x, top, step_y, icon = 4, 0.98, 1.48, 1.7, 1.85, 1.1
 		local caption = 1.46
 		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
 			"0.5,9.55;3.2,0.75", "3.8,9.55;2.1,0.75"
 		if wide then
-			columns, first, step_x, top, step_y, icon = 7, 1.6, 2.4, 1.8, 2.7, 1.6
-			caption = 2.2
+			columns, first, step_x, top, step_y, icon = 8, 1.28, 2.15, 1.8, 2.7, 1.6
+			caption = 2.05
 			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
 				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
 		end

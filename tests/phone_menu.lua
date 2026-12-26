@@ -21,8 +21,30 @@ minetest = {
 	get_player_by_name = function() return player end,
 	chat_send_player = ignore,
 	registered_items = {},
+	register_entity = ignore,
 }
 core = minetest
+vector = {distance = function(a, b)
+	return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
+end}
+local reached = {}
+local banners = {}
+awards = {popup = function(_, title) banners[#banners + 1] = title end}
+local villagers = {{id = "1", name = "Elodie", role = 4, gender = "Female",
+	pos = {x = 3, y = 0, z = 4}}}
+for index = 2, 13 do
+	villagers[index] = {id = tostring(index), name = "Sam " .. index, role = 1,
+		gender = "Male", pos = {x = 0, y = 0, z = 0}}
+end
+blockcolor_city = {
+	sites = {},
+	contacts = function() return villagers end,
+	reach = function(contact, callback)
+		reached[#reached + 1] = contact.id
+		callback({})
+	end,
+	talk_reply = function(_, topic) return "reply to " .. topic end,
+}
 minetest.register_tool, minetest.register_on_mods_loaded = ignore, ignore
 minetest.register_chatcommand, minetest.register_craftitem = ignore, ignore
 local placed, dug = {}, {}
@@ -73,7 +95,8 @@ end
 for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nodes2",
 		"nodes3", "furnitures", "furnitures2", "furnitures3", "lettermenu",
 		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
-		"game_snake", "game_tetris", "game_glouton", "gps", "messages"}) do
+		"game_snake", "game_tetris", "game_glouton", "gps", "messages",
+		"calculator", "plans", "contacts"}) do
 	formspec = inventory_plus.get_formspec(player, page)
 	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
 	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
@@ -309,7 +332,7 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals",
 		"nodes", "nodes2", "nodes3", "furnitures", "furnitures2", "furnitures3",
 		"lettermenu", "lettermenu2", "lettermenu3", "mathmenu", "mathmenu2",
 		"wallpaper", "games", "game_snake", "game_tetris", "game_glouton",
-		"character", "gps", "messages"}) do
+		"character", "gps", "messages", "calculator", "plans", "contacts"}) do
 	check_wide(page)
 end
 press("games")
@@ -417,7 +440,7 @@ world[at(head)] = {name = "beds:bed_top_red", param2 = 0}
 painter.paint(player, spot, "pink")
 assert(minetest.get_node(head).name == "beds:bed_top_pink", "both bed halves are painted")
 
--- A challenge counts the blocks asked for and pays one star.
+-- A challenge counts the blocks asked for and earns a trophy bearing its name.
 player.get_player_name = function() return "test" end
 press("messages")
 assert(formspec:find(";quest_take;", 1, true), "the message offers the blocks")
@@ -426,8 +449,18 @@ for _ = 1, 10 do
 		callback(spot, {name = "color:pink"}, player, {name = "air"})
 	end
 end
-assert(attributes["blockcolor:stars"] == "1", "a finished challenge earns a star")
+assert(#banners == 1 and banners[1] == "Pink house",
+	"a finished challenge shows its trophy once")
 press("messages")
+press("quest_trophies")
+assert(formspec:find("Pink house", 1, true) and formspec:find("? ? ?", 1, true),
+	"the trophy view shows won and locked trophies")
+check_bounds("trophies")
+window.touch_controls = true
+check_wide("trophies")
+window.touch_controls = false
+press("quest_back")
+assert(formspec:find("My trophies (1/8)", 1, true))
 press("quest_next")
 assert(attributes["blockcolor:quest"] == "2,0", "the next message arrives")
 
@@ -457,5 +490,68 @@ press("main")
 assert(formspec:find(";phone_clock;12:00]", 1, true), "the phone shows the time")
 press("phone_clock")
 assert(time == 0.85 and formspec:find(";phone_clock;20:00]", 1, true))
+
+-- The calculator opens from the Maths pages.
+press("mathmenu")
+assert(formspec:find(";calculator;Calculator]", 1, true), "Maths offers a calculator")
+press("calculator")
+local function calculate(keys)
+	press("calc_clear")
+	for key in keys:gmatch("%S+") do press("calc_" .. key) end
+	return formspec:match("<style color=#FFFFFF size=%d+>([^<]*)</style>")
+end
+assert(calculate("1 2 add 3 mul 2 equal") == "30", "operations apply in order")
+assert(calculate("7 comma 5 sub 8 equal") == "-0\\,5")
+assert(calculate("8 div 0 equal") == "Error")
+assert(calculate("8 div 0 equal 4") == "4", "typing leaves the error")
+
+-- A plan is filled block by block.
+player.get_look_horizontal = function() return 0 end
+minetest.registered_nodes.air = {buildable_to = true}
+minetest.add_entity = ignore
+here, world = {x = 0, y = 0, z = 0}, {}
+local function build_heart()
+	press("plans")
+	press("plan_start_heart")
+	local origin = attributes["blockcolor:plan"]
+	assert(origin == "heart,0,0,3,0,1", "the plan starts in front of the player")
+	press("plans")
+	assert(formspec:find("0 / 16", 1, true) and formspec:find(";color:red;plan_take_1;", 1, true))
+	check_bounds("plan")
+	for up, row in ipairs({"..X..", ".XXX.", "XXXXX", "XXXXX", ".X.X."}) do
+		for column = 1, 5 do
+			if row:sub(column, column) == "X" then
+				minetest.set_node({x = column - 3, y = up - 1, z = 3},
+					{name = "color:red"})
+			end
+		end
+	end
+	tick()
+	assert(attributes["blockcolor:plan"] == "", "a finished plan is closed")
+	world = {}
+end
+build_heart()
+build_heart()
+assert(attributes["blockcolor:plans_done"] == "heart", "a finished model is remembered once")
+world["0,0,3"] = {name = "color:pink"}
+press("plans")
+press("plan_start_heart")
+assert(attributes["blockcolor:plan"] == "", "a plan needs free space")
+
+-- The contacts list the villagers and pass messages on.
+press("main")
+press("contacts")
+assert(formspec:find("Elodie - Mayor", 1, true) and formspec:find("1 / 2", 1, true))
+press("contact_next")
+assert(formspec:find("Sam 13", 1, true), "every villager can be found")
+press("contact_previous")
+press("contact_1")
+assert(formspec:find("Elodie", 1, true) and formspec:find(";contact_call;", 1, true))
+check_bounds("contact")
+press("contact_how")
+assert(reached[#reached] == "1" and formspec:find("Elodie : reply to how", 1, true))
+window.touch_controls = true
+check_wide("contacts")
+window.touch_controls = false
 
 print("phone menu and mini-game checks passed")
