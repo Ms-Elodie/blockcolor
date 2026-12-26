@@ -1,6 +1,5 @@
 -- The animals and villagers page: choose a kind, a size and colours, see the
 -- result, then make it appear.
-local hold = ...
 local S = minetest.get_translator("inventory_plus")
 
 local creator = {}
@@ -37,16 +36,14 @@ function creator.draw(formspec, player, wide)
 		size = {x = 7.4, y = 2.55, width = 3.05, step = 3.15},
 		row = {x = 7.4, y = 3.65, step = 0.82, swatch_x = 9.2, swatch = 0.65,
 			swatch_step = 0.92},
-		make = "7.4,7.05;9.4,0.8", lasso = "2.8,8.2;3.7,0.85",
-		nametag = "6.7,8.2;3.7,0.85", back = "10.6,8.2;4.7,0.85",
+		make = "7.4,7.05;9.4,0.8", back = "7.4,8.2;9.4,0.85",
 	} or {
 		kind = {x = 0.45, y = 1.45, width = 1.3, step = 1.4},
 		preview = "0.45,2.2;5.5,3.3", model = "1.2,2.25;4,3.2",
 		size = {x = 0.45, y = 5.65, width = 1.75, step = 1.87},
 		row = {x = 0.45, y = 6.45, step = 0.62, swatch_x = 1.7, swatch = 0.42,
 			swatch_step = 0.54},
-		make = "0.45,9.05;5.5,0.7", lasso = "0.45,9.95;1.45,0.75",
-		nametag = "2,9.95;1.55,0.75", back = "3.65,9.95;2.3,0.75",
+		make = "0.45,9.05;5.5,0.7", back = "0.45,9.95;5.5,0.75",
 	}
 
 	for index, kind in ipairs(mobs_animal.kinds) do
@@ -94,8 +91,6 @@ function creator.draw(formspec, player, wide)
 
 	return formspec
 		.. card(layout.make, "creature_make", S("Make it appear"), "#2E7D32")
-		.. card(layout.lasso, "creature_lasso", S("Lasso"), "#6D4C41")
-		.. card(layout.nametag, "creature_nametag", S("Name tag"), "#6D4C41")
 		.. card(layout.back, "main", S("Back to menu"), "#455A64")
 end
 
@@ -111,13 +106,6 @@ function creator.handle(player, fields)
 			minetest.chat_send_player(name, S("There is no room here."))
 		end
 		return true
-	end
-	for _, tool in ipairs({"lasso", "nametag"}) do
-		if fields["creature_" .. tool] then
-			hold(player, "mobs_animal:" .. tool)
-			minetest.close_formspec(name, "")
-			return true
-		end
 	end
 	for field in pairs(fields) do
 		local part, value = field:match("^creature_(%a+)_(%w+)$")

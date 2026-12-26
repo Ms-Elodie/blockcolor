@@ -218,7 +218,7 @@ function Animal:dress(data)
 	if self.size == "small" then self.pitch = 1.5 end
 end
 
--- What a lasso keeps so that the same creature comes back.
+-- What makes this creature itself, saved with it.
 function Animal:look()
 	return {coat = self.coat, size = self.size, pet_name = self.pet_name}
 end
@@ -269,30 +269,7 @@ function Animal:on_punch()
 	return true
 end
 
-local naming = {}
-
-function Animal:on_rightclick(player)
-	local item = player:get_wielded_item():get_name()
-	local name = player:get_player_name()
-	if item == "mobs_animal:lasso" then
-		-- Only the item in hand can be seen: the creature takes the lasso's
-		-- place, and the lasso comes back once it is put down.
-		local stack = ItemStack(self.name)
-		local look = self:look()
-		look.lasso = true
-		stack:get_meta():set_string("look", core.serialize(look))
-		player:set_wielded_item(stack)
-		self.object:remove()
-		return
-	end
-	if item == "mobs_animal:nametag" then
-		naming[name] = self.object
-		core.show_formspec(name, "mobs_animal:name", "formspec_version[4]size[6,3]"
-			.. "field[0.5,0.8;5,0.8;pet_name;" .. core.formspec_escape(S("Name")) .. ";"
-			.. core.formspec_escape(self.pet_name or "") .. "]"
-			.. "button_exit[1.5,1.9;3,0.8;save;" .. core.formspec_escape(S("Save")) .. "]")
-		return
-	end
+function Animal:on_rightclick()
 	local pos = self.object:get_pos()
 	core.add_particlespawner({
 		amount = 6, time = 0.2,
@@ -304,22 +281,6 @@ function Animal:on_rightclick(player)
 	})
 	self:speak()
 end
-
-core.register_on_player_receive_fields(function(player, formname, fields)
-	if formname ~= "mobs_animal:name" then return end
-	local name = player:get_player_name()
-	local object = naming[name]
-	local animal = object and object:get_luaentity()
-	if fields.pet_name and (fields.save or fields.key_enter_field) and animal then
-		animal:show_name(fields.pet_name:sub(1, 40))
-	end
-	if fields.quit then naming[name] = nil end
-	return true
-end)
-
-core.register_on_leaveplayer(function(player)
-	naming[player:get_player_name()] = nil
-end)
 
 -- Puts a creature with the given look on top of the cell.
 local function add_creature(name, cell, data)
@@ -340,10 +301,7 @@ local function spawn_item(name, description, texture)
 			if pointed_thing.type ~= "node" then return end
 			local look = itemstack:get_meta():get_string("look")
 			local data = look ~= "" and core.deserialize(look) or {}
-			local lasso = data.lasso
-			data.lasso = nil
 			if not add_creature(name, pointed_thing.above, data) then return end
-			if lasso then return ItemStack("mobs_animal:lasso") end
 			local player_name = placer and placer:get_player_name() or ""
 			if not core.is_creative_enabled(player_name) then
 				itemstack:take_item()
@@ -570,18 +528,6 @@ for old, new in pairs({adultpig = "adultdog", babypig = "babydog",
 	core.register_alias("mobs_animal:" .. old, "mobs_animal:" .. new)
 end
 
-core.register_craftitem("mobs_animal:lasso", {
-	description = S("Lasso (right-click an animal to pick it up)"),
-	inventory_image = "mobs_magic_lasso.png",
-	stack_max = 1,
-})
-core.register_craftitem("mobs_animal:nametag", {
-	description = S("Name tag (right-click an animal to name it)"),
-	inventory_image = "mobs_nametag.png",
-})
-core.register_alias("mobs:lasso", "mobs_animal:lasso")
-core.register_alias("mobs:magic_lasso", "mobs_animal:lasso")
-core.register_alias("mobs:nametag", "mobs_animal:nametag")
 
 mobs_animal = creator
 

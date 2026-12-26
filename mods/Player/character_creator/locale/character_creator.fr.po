@@ -108,3 +108,9 @@ msgstr "blond"
 
 msgid "Customize your character"
 msgstr "Mon personnage"
+
+msgid "Meow! You are now Mayor Elodie."
+msgstr "Miaou ! Tu es maintenant la maire Elodie."
+
+msgid "You are yourself again."
+msgstr "Tu as retrouvé ton personnage."

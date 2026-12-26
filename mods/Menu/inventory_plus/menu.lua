@@ -207,7 +207,7 @@ local plans_menu = assert(loadfile(path .. "/plans.lua"))(palette_menu.hold)
 local contacts_menu = dofile(path .. "/contacts.lua")
 local calculator_menu = dofile(path .. "/calculator.lua")
 local dictionary_menu = dofile(path .. "/dictionary.lua")
-local creator_menu = assert(loadfile(path .. "/creator.lua"))(palette_menu.hold)
+local creator_menu = dofile(path .. "/creator.lua")
 
 -- Pages whose buttons only redraw themselves.
 local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
@@ -1003,7 +1003,6 @@ if page == "planets" then
 			{name = "settings", icon = "settings", label = S("Settings")},
 			{name = "games", icon = "games", label = S("Games")},
 			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
-			{name = "infos", icon = "infos", label = S("Infos")},
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
 			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}

@@ -246,16 +246,42 @@ for _, gender in ipairs(skins_array.gender) do
 	end
 end
 
+local MAYOR = "blockcolor:mayor"
+
 local function change_skin(player)
 	local width   = get_size(player, "width")
 	local height  = get_size(player, "height")
-	bc_core.player_set_model(player, model_of(player))
-	bc_core.player_set_textures(player, get_texture(player))
-	bc_core.player_set_hand(player,
-		skins_array.gender[skin_indexes[player].gender],
-		color_of(player, "skin"), color_of(player, "tshirt"))
+	if player:get_attribute(MAYOR) == "on" then
+		bc_core.player_set_model(player, bc_core.mayor_model)
+		bc_core.player_set_textures(player, {"bc_character_elodie.png"})
+		bc_core.player_set_hand(player, "female",
+			skins.skin.light, skins.tshirt.pink)
+	else
+		bc_core.player_set_model(player, model_of(player))
+		bc_core.player_set_textures(player, get_texture(player))
+		bc_core.player_set_hand(player,
+			skins_array.gender[skin_indexes[player].gender],
+			color_of(player, "skin"), color_of(player, "tshirt"))
+	end
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
 end
+
+-- A secret, hence not a chat command, which /help would list: saying the words
+-- turns the player into Mayor Elodie, and saying them again undoes it.
+minetest.register_on_chat_message(function(name, message)
+	local words = message:lower():gsub("é", "e"):gsub("É", "e")
+		:gsub("^%s+", ""):gsub("%s+$", "")
+	if words ~= "miaou elodie" then return end
+	local player = minetest.get_player_by_name(name)
+	if not player or not skin_indexes[player] then return end
+	local mayor = player:get_attribute(MAYOR) ~= "on"
+	player:set_attribute(MAYOR, mayor and "on" or "")
+	change_skin(player)
+	minetest.chat_send_player(name, mayor
+		and S("Meow! You are now Mayor Elodie.")
+		or S("You are yourself again."))
+	return true
+end)
 
 function character_creator.get_size(player)
 	return get_size(player, "height")
@@ -381,6 +407,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 
 		if fields.skin_save then
 			save_skin(player)
+			player:set_attribute(MAYOR, "")
 			skin_temp[player] = nil
 			quit = true
 		elseif fields.skin_cancel or fields.quit or fields.main then
