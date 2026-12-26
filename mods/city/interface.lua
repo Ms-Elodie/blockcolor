@@ -228,6 +228,10 @@ return function(city)
 				end
 				return
 			end
+			-- The clock of the status bar, in the window of the wand.
+			if fields.phone_clock then
+				fields[bc_core.is_night() and "day" or "night"] = "true"
+			end
 			local refresh_menu = false
 			if (fields.day or fields.night or fields.sunny or fields.rain)
 					and not city.can_change_world_settings(player) then

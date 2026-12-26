@@ -90,3 +90,6 @@ msgstr "jaune"
 
 msgid "pink"
 msgstr "rose"
+
+msgid "Customize your character"
+msgstr "Mon personnage"

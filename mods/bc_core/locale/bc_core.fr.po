@@ -9,3 +9,9 @@ msgstr "S'asseoir"
 
 msgid "Interact"
 msgstr "Interagir"
+
+msgid "Minimap off"
+msgstr "Mini-carte désactivée"
+
+msgid "World map"
+msgstr "Carte du monde"

@@ -93,11 +93,32 @@ the bottom of the Wallpaper app. A smaller game window (or a higher
 client setting imitates a touch device.
 
 The **Palette** app replaces the eight-slot hotbar, which only shows the item in
-hand. Pick a shape (block, carpet, glass, light, fence or flower), then one of
-the eight colours: the item goes in your hand and the phone closes. Choosing a
-collection (chairs, letters, vehicles, …) shows its items in the Palette too. The
-last three choices stay under **Recent**, the city wand has its own button and
-**Back to menu** returns to the home screen.
+hand. Pick a shape (block, carpet, glass, light, fence, flower or brush), then
+one of the eight colours: the item goes in your hand and the phone closes.
+Choosing a collection (chairs, letters, vehicles, …) shows its items in the
+Palette too. The last three choices stay under **Recent**, the city wand has its
+own button and **Back to menu** returns to the home screen.
+
+- **Brush**: use it on a block, carpet, pane, light, fence, flower, letter, chair
+  or bed to repaint it in the brush colour without breaking it.
+- **Undo** (in the Palette) takes back your last placed, broken or painted blocks,
+  up to 20. The text of a broken sign is not restored.
+
+The top of the screen shows the game time (by half hour) and the weather. Tapping
+the time switches between day and night; in multiplayer this needs the `server`
+privilege.
+
+The **GPS** app takes you to your plot or to the city, and saves up to four places
+of your own. In multiplayer, travelling to a saved place needs the `teleport`
+privilege.
+
+In the **Messages** app, Mayor Elodie sends little building challenges, such as
+placing ten pink blocks. **Take what I need** puts the right item in your hand,
+and each finished challenge earns a star. A red dot on the icon means a message
+is waiting.
+
+The phone and the game messages are translated; the French translation is the most
+complete.
 
 The **Games** app contains three mini-games played with on-screen buttons (a
 menu cannot read the keyboard):
