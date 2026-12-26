@@ -102,6 +102,7 @@ return function(city)
 		local pos = player:get_pos()
 		if not pos then return end
 		local raining = weather_enabled and city.weather == "rain"
+		if bc_core and bc_core.set_clouds then bc_core.set_clouds(player, raining) end
 		local daytime = core.get_timeofday() > 0.21 and core.get_timeofday() < 0.79
 		local birds = not raining and daytime and near_village(pos)
 		local saved_gain = player:get_attribute("blockcolor:city_ambience_gain")
