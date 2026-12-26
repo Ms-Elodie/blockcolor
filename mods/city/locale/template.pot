@@ -368,5 +368,5 @@ msgstr ""
 
 msgid "@1: @2"
 msgstr ""
-msgid "Get in my car"
+msgid "Ride with me"
 msgstr ""

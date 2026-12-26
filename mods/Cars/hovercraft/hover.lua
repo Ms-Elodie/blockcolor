@@ -15,6 +15,7 @@ function hover:register_hovercraft(name, def)
 		fall_velocity = def.fall_velocity,
 		bounce = def.bounce,
 		player = nil,
+		passenger_seat = {x = -7, y = 9.2, z = 0, yaw = 90},
 		sound = nil,
 		thrust = 0,
 		velocity = {x=0, y=0, z=0},

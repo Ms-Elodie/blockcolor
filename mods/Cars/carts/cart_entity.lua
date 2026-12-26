@@ -16,6 +16,7 @@ local cart_entity = {
 },
 
 	driver = nil,
+	passenger_seat = {y = -1.3, z = -4},
 	punched = false, -- used to re-send velocity and position
 	velocity = {x=0, y=0, z=0}, -- only used on punch
 	old_dir = {x=1, y=0, z=0}, -- random value to start the cart on punch

@@ -48,6 +48,7 @@ local surfboard = {
 	mesh = "surfboard.x",
    textures = {"color_white.png^[colorize:#"..colour..":70"},
 	driver = nil,
+	passenger_seat = {y = 0.5, z = -5, pose = "stand"},
 	v = 0,
 	last_v = 0,
 	removed = false

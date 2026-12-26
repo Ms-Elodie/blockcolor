@@ -26,6 +26,14 @@ local SCOOTER_TOP = 9 -- Speed where the scooter motor stops pushing, in nodes/s
 -- The other services only have a horn.
 local SIRENS = {police = true, ambulance = true, firetruck = true}
 
+local BACK_SEAT = {y = 1.2, z = -9}
+-- On top of the cargo box or the ladder.
+local SERVICE_SEATS = {
+	ambulance = {y = 8, z = -10.5},
+	post = {y = 8, z = -10.5},
+	firetruck = {y = 6.2, z = -10},
+}
+
 -- Functions
 
 local function get_sign(n)
@@ -127,8 +135,8 @@ local function honk(self, siren)
 	self.jump_held = jump
 end
 
--- options: siren, passenger_floor (height of the back seat, in tenths of a
--- node) and scooter (ridden standing up).
+-- options: siren, seat (where the passenger rides, in tenths of a node) and
+-- scooter (ridden standing up).
 local function register_car(id, description, mesh, textures, icon, options)
 
 local width = options.scooter and 0.3 or 0.53
@@ -150,7 +158,7 @@ local car = {
 	driver = nil,
 	removed = false,
 	rot = 0,
-	passenger_floor = options.passenger_floor,
+	passenger_seat = options.seat,
 }
 
 function car.on_rightclick(self, clicker)
@@ -465,10 +473,11 @@ for _, entry in ipairs(source_list) do
 	local name, colour = entry[1], entry[3]
 	register_car("driftcar" .. name, "Drift Car" .. name, "driftcar.obj",
 		bc_core.vehicle_textures(colour), "cars.png^[colorize:#" .. colour .. ":70",
-		{passenger_floor = 1.2})
+		{seat = BACK_SEAT})
 	register_car("scooter" .. name, "Scooter " .. name, "driftcar_scooter.obj",
 		bc_core.vehicle_textures(colour, "ffffff"), "driftcar_scooter.png^(driftcar_scooter_paint.png"
-			.. "^[multiply:#" .. colour .. ")", {scooter = true})
+			.. "^[multiply:#" .. colour .. ")",
+		{scooter = true, seat = {y = -4.8, z = -4.5, pose = "stand"}})
 end
 
 -- A free car or scooter takes the colour of the brush.
@@ -496,8 +505,7 @@ for _, entry in ipairs(SERVICES) do
 		textures = bc_core.vehicle_textures(paint, accent, signal),
 	}
 	driftcar.services[id] = service
-	-- The cargo vehicles and the fire truck have no room at the back.
 	register_car(id, description, service.mesh, service.textures,
 		"driftcar_" .. id .. ".png", {siren = SIRENS[id],
-			passenger_floor = (id == "police" or id == "taxi") and 1.2 or nil})
+			seat = SERVICE_SEATS[id] or BACK_SEAT})
 end
