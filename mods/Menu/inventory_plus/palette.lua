@@ -76,11 +76,13 @@ function palette.draw(formspec, player, wide)
 		and {shape_columns = 6, shape_x = 0.9, shape_y = 1.7, shape_step = 2.7,
 			shape_size = "2.5,0.9", columns = 8, x = 0.9, y = 3.2, step = 2,
 			size = "1.8,1.8", recent_label = "0.9,5.8", recent_y = 6.2,
-			recent_step = 1.6, recent_size = "1.4,1.4", wand = "9.1,6.5;5.8,0.85"}
+			recent_step = 1.6, recent_size = "1.4,1.4", wand = "9.1,6.5;5.8,0.85",
+			back = "6.05,8.2;5.5,0.85"}
 		or {shape_columns = 3, shape_x = 0.45, shape_y = 1.7, shape_step = 1.87,
 			shape_size = "1.75,0.8", columns = 4, x = 0.5, y = 3.9, step = 1.35,
 			size = "1.25,1.25", recent_label = "0.55,7", recent_y = 7.3,
-			recent_step = 1.35, recent_size = "1.1,1.1", wand = "0.45,9;5.5,0.75"}
+			recent_step = 1.35, recent_size = "1.1,1.1", wand = "0.45,9;5.5,0.75",
+			back = "0.45,9.95;5.5,0.75"}
 	local items = current_items(player)
 
 	for index, shape in ipairs(shapes) do
@@ -121,6 +123,9 @@ function palette.draw(formspec, player, wide)
 			.. minetest.formspec_escape(S("City wand")) .. "]"
 	end
 	return formspec
+		.. "box[" .. grid.back .. ";#455A64]"
+		.. "button[" .. grid.back .. ";main;"
+		.. minetest.formspec_escape(S("Back to menu")) .. "]"
 end
 
 function palette.handle(player, fields)

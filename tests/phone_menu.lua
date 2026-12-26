@@ -369,5 +369,10 @@ assert(main_list[1]:get_name() == "city:wand")
 check_bounds("palette")
 window.touch_controls, window.size = true, {x = 2400, y = 1080}
 check_wide("palette")
+window.touch_controls = false
+press("palette")
+assert(formspec:find(";main;Back to menu]", 1, true), "the palette needs a menu button")
+press("main")
+assert(formspec:find("bc_phone_app_palette.png", 1, true), "the menu button goes home")
 
 print("phone menu and mini-game checks passed")
