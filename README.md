@@ -99,8 +99,8 @@ banner across 90% of the screen appears for a few seconds (`Esc` skips it).
 
 The inventory menu (key `I` by default) is shown as a smartphone. Its home screen
 opens the character editor, the vehicle and block collections, the letters and
-numbers pages, the settings, the village screen, the games, the dances and the
-sprays. The bar at the
+numbers pages, the settings, the village screen, the games, the dances, the
+sprays and the piano. The bar at the
 bottom of the screen returns to the home screen. The character editor is a page
 of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
 The **Wallpaper** app changes the background of the phone: eight are provided,
@@ -187,7 +187,10 @@ by falling, drowning or being hit, even in a world with damage enabled.
 The phone and the game messages are translated; the French translation is the most
 complete.
 
-The **Games** app contains three mini-games played with on-screen buttons (a
+The **Piano** app plays one octave and the next C on coloured keys, with the
+black keys; the players around hear it too.
+
+The **Games** app contains four mini-games played with on-screen buttons (a
 menu cannot read the keyboard):
 
 - **Snake**: eat the food without hitting the walls or your own tail. The snake
@@ -199,6 +202,8 @@ menu cannot read the keyboard):
   lets you eat them for a few moments, each one worth double the previous one;
   they flash just before turning dangerous again. A cherry appears after thirty
   dots. You have three lives.
+- **Memory**: turn over two cards at a time to find the eight pairs of coloured
+  drawings and letters, in as few moves as possible.
 
 The games list, every game screen and the village page opened from the phone have
 a button back to the main menu. A game

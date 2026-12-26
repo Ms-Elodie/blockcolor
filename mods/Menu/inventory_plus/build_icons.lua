@@ -910,6 +910,15 @@ local phone_icons = {
 		ellipse(NAVY, 35, 67, 9, 7)
 		ellipse(PINK, 60, 61, 9, 7)
 	end},
+	bc_phone_app_piano = {0x3949AB, function()
+		rect(NAVY, 24, 31, 76, 69, 5)
+		for i = 0, 3 do
+			rect(YELLOW - (i % 2) * (YELLOW - PINK), 28 + i * 11.5, 35, 37.5 + i * 11.5, 65, 1)
+		end
+		for i = 1, 3 do
+			rect(NAVY, 24.5 + i * 11.5, 33, 31 + i * 11.5, 52, 1)
+		end
+	end},
 	bc_phone_app_sprays = {0xF4511E, function()
 		rect(NAVY, 34, 40, 56, 75, 5)
 		rect(NAVY, 39, 32, 51, 40, 2)

@@ -450,6 +450,10 @@ end
 
 games.logic = {snake = snake, tetris = tetris, glouton = glouton}
 
+-- Memory has no clock and no arrows, so it draws itself.
+local memory = dofile(minetest.get_modpath("inventory_plus") .. "/memory.lua")
+games.memory = memory
+
 ----------------------------------------------------------------------------
 -- Drawing
 ----------------------------------------------------------------------------
@@ -457,6 +461,7 @@ local list = {
 	{id = "snake", title = "Snake", color = "#43A047"},
 	{id = "tetris", title = "Tetris", color = "#8E24AA"},
 	{id = "glouton", title = "Glouton", color = "#F9A825"},
+	{id = "memory", title = "Memory", color = "#1E88E5"},
 }
 
 -- sessions[player_name] = {current = id or nil, [id] = game}
@@ -581,12 +586,17 @@ local function draw_list(formspec, player, wide)
 	for index, entry in ipairs(list) do
 		local x, y, width, height = 0.55, 1.8 + (index - 1) * 1.8, 5.3, 1
 		if wide then
-			x, y, width, height = 1.3 + (index - 1) * 5.2, 2.2, 4.6, 3.8
+			x, y, width, height = 0.9 + (index - 1) * 4.1, 2.2, 3.7, 3.8
 		end
+		-- Memory counts moves: the fewer the better, and 0 means never won.
+		local score = best(player, entry.id)
+		local record = entry.id == "memory"
+			and (score > 0 and S("Best: @1 moves", score) or "")
+			or S("Best score: @1", score)
 		formspec = formspec
 			.. button(x, y, width, height, "game_open_" .. entry.id, entry.title, entry.color)
 			.. "label[" .. (x + 0.1) .. "," .. (y + height + 0.3) .. ";"
-			.. minetest.formspec_escape(S("Best score: @1", best(player, entry.id))) .. "]"
+			.. minetest.formspec_escape(record) .. "]"
 	end
 	if wide then
 		return formspec .. button(6.05, 8.2, 5.5, 0.85, "main", S("Back to menu"))
@@ -689,12 +699,18 @@ local function draw_game(formspec, player, id, wide)
 end
 
 function games.has_page(page)
-	return page == "games" or games.logic[tostring(page):match("^game_(.+)$")] ~= nil
+	return page == "games" or page == "game_memory"
+		or games.logic[tostring(page):match("^game_(.+)$")] ~= nil
 end
 
 function games.draw(formspec, player, page, wide)
 	if page == "games" then
 		return draw_list(formspec, player, wide)
+	end
+	if page == "game_memory" then
+		local state = session(player)
+		state.memory = state.memory or memory.new()
+		return memory.draw(formspec, player, state.memory, best(player, "memory"), wide)
 	end
 	return draw_game(formspec, player, page:match("^game_(.+)$"), wide)
 end
@@ -744,6 +760,26 @@ function games.handle(player, formname, fields)
 
 	local id = state.page
 	if not id then return false end
+	if id == "memory" then
+		local game = state.memory
+		if fields.game_new then
+			state.memory = memory.new()
+		else
+			local index
+			for card = 1, memory.pairs * 2 do
+				if fields["memory_" .. card] then index = card end
+			end
+			if not index then return false end
+			local over = game.over
+			memory.flip(game, index)
+			local record = best(player, id)
+			if game.over and not over and (record == 0 or game.moves < record) then
+				player:set_attribute("blockcolor:best_memory", tostring(game.moves))
+			end
+		end
+		show(player, "game_memory")
+		return true
+	end
 	local logic, game = games.logic[id], state[id]
 	if fields.game_new or (fields.game_play and game.over) then
 		state[id] = logic.new()

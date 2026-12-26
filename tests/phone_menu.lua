@@ -97,7 +97,8 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nod
 		"nodes3", "furnitures", "furnitures2", "furnitures3", "lettermenu",
 		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
 		"game_snake", "game_tetris", "game_glouton", "gps", "messages",
-		"calculator", "plans", "contacts", "infos", "dances", "sprays"}) do
+		"calculator", "plans", "contacts", "infos", "dances", "sprays", "piano",
+		"game_memory"}) do
 	formspec = inventory_plus.get_formspec(player, page)
 	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
 	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
@@ -236,6 +237,50 @@ assert(formspec:find("bc_phone_app_games.png", 1, true), "home bar returns home"
 still = formspec
 tick()
 assert(formspec == still, "a game must not overwrite the home screen")
+
+-- The dictionary goes back from a letter to the alphabet.
+press("dictionary")
+press("dict_letter_B")
+assert(formspec:find("dict_word_1", 1, true), "a letter lists its words")
+press("dictionary")
+assert(formspec:find("dict_letter_A", 1, true), "Alphabet must return to the letters")
+
+-- The piano plays each key higher than the one before.
+local played = {}
+minetest.sound_play = function(_, spec) played[#played + 1] = spec.pitch end
+press("piano")
+press("piano_0")
+press("piano_12")
+assert(played[1] == 1 and played[2] == 2, "the high C is one octave above the low C")
+
+-- Memory: a pair stays visible, two different cards are hidden again.
+press("games")
+press("game_open_memory")
+press("game_new")
+local memory = dofile("mods/Menu/inventory_plus/memory.lua")
+local board = memory.new()
+local twin, other
+for index = 2, #board.cards do
+	if board.cards[index] == board.cards[1] then twin = index else other = index end
+end
+memory.flip(board, 1)
+memory.flip(board, 1)
+assert(board.moves == 0, "the same card cannot be its own pair")
+memory.flip(board, other)
+assert(board.moves == 1 and board.pairs == 0 and #board.open == 2)
+memory.flip(board, twin)
+assert(#board.open == 1, "the two different cards are turned back")
+memory.flip(board, 1)
+assert(board.pairs == 1 and board.found[1] and board.found[twin])
+for index = 1, #board.cards do
+	for second = index + 1, #board.cards do
+		if board.cards[second] == board.cards[index] then
+			memory.flip(board, index)
+			memory.flip(board, second)
+		end
+	end
+end
+assert(board.over and board.pairs == 8, "finding the eight pairs wins")
 
 -- Game improvements.
 game = snake.new()
