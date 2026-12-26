@@ -31,7 +31,7 @@ function bc_core.gui_phone(title, home_field, home_closes)
 		.. "background[0,0;6.4,11.6;bc_phone.png]"
 		.. "style_type[label;textcolor=#F5F7FA]"
 		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
-		.. "label[0.65,0.55;BlockColor]"
+		.. "label[0.4,0.55;BlockColor]"
 		.. "style[" .. home_field .. ";border=false]"
 		.. (home_closes and "image_button_exit" or "image_button")
 		.. "[2.2,10.95;2,0.3;bc_phone_home.png;" .. home_field .. ";]"
