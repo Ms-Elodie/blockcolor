@@ -138,6 +138,22 @@ end
 
 write("mods/Cars/driftcar/models/driftcar.obj", car)
 
+-- Kick scooter: the rider stands on the deck, behind the handlebar.
+write("mods/Cars/driftcar/models/driftcar_scooter.obj", function()
+	for _, z in ipairs({-6.5, 7}) do
+		wheel(-0.8, 0.8, -5.7, z, 2)
+		wheel(-1, 1, -5.7, z, 0.7)
+	end
+	box("paint", -2.2, -5.6, -5, 2.2, -4.8, 5)
+	box("paint", -1.2, -4.8, 4.2, 1.2, -3, 6.2)
+	box("paint", -1.4, -4, -8.8, 1.4, -3.4, -5)
+	pair("dark", 0.9, -6.2, 6.6, 1.5, -3.2, 7.4)
+	box("light", -0.6, -3.4, 6, 0.6, 9, 7.2)
+	box("paint", -4, 9, 6, 4, 10, 7.2)
+	pair("dark", 4, 8.8, 5.8, 5.6, 10.2, 7.4)
+	box("accent", -1, 6.4, 7.2, 1, 7.8, 7.8)
+end)
+
 -- Service vehicles: the same open car, with their equipment behind the driver.
 
 -- A lamp on each half of the windshield frame.
@@ -350,5 +366,18 @@ for name, icon in pairs(ICONS) do
 	png("mods/Cars/driftcar/textures/driftcar_" .. name .. ".png", icon.rows,
 		icon.colours)
 end
+
+-- The scooter icon: the painted parts are a layer coloured by the game.
+local scooter = {
+	"................", "........ddpppd..", "...........l....", "...........l....",
+	"...........l....", "..........l.....", "..........l.....", "..........l.....",
+	"..........l.....", ".........l......", ".ppp.....pp.....", ".pppppppppp.....",
+	"..ddpppppp.dd...", ".dlld.....dlld..", ".dlld.....dlld..", "..dd.......dd...",
+}
+png("mods/Cars/driftcar/textures/driftcar_scooter.png", scooter,
+	{d = "34343c", l = "aab4bc"})
+local layer = {}
+for i, row in ipairs(scooter) do layer[i] = row:gsub("[^p]", ".") end
+png("mods/Cars/driftcar/textures/driftcar_scooter_paint.png", layer, {p = "ffffff"})
 
 print("vehicle models written")

@@ -266,21 +266,25 @@ local function change_skin(player)
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
 end
 
+-- Turns the player into Mayor Elodie, or back into themselves.
+function character_creator.toggle_mayor(player)
+	if not player or not skin_indexes[player] then return false end
+	local mayor = player:get_attribute(MAYOR) ~= "on"
+	player:set_attribute(MAYOR, mayor and "on" or "")
+	change_skin(player)
+	minetest.chat_send_player(player:get_player_name(), mayor
+		and S("Meow! You are now Mayor Elodie.")
+		or S("You are yourself again."))
+	return true
+end
+
 -- A secret, hence not a chat command, which /help would list: saying the words
--- turns the player into Mayor Elodie, and saying them again undoes it.
+-- does the same as the hidden paw of the Infos page.
 minetest.register_on_chat_message(function(name, message)
 	local words = message:lower():gsub("é", "e"):gsub("É", "e")
 		:gsub("^%s+", ""):gsub("%s+$", "")
 	if words ~= "miaou elodie" then return end
-	local player = minetest.get_player_by_name(name)
-	if not player or not skin_indexes[player] then return end
-	local mayor = player:get_attribute(MAYOR) ~= "on"
-	player:set_attribute(MAYOR, mayor and "on" or "")
-	change_skin(player)
-	minetest.chat_send_player(name, mayor
-		and S("Meow! You are now Mayor Elodie.")
-		or S("You are yourself again."))
-	return true
+	return character_creator.toggle_mayor(minetest.get_player_by_name(name)) or nil
 end)
 
 function character_creator.get_size(player)

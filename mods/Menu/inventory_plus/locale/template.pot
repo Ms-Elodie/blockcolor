@@ -176,3 +176,7 @@ msgstr ""
 
 msgid "A character with cat ears, like Mayor Elodie."
 msgstr ""
+msgid "Scooter"
+msgstr ""
+msgid "Only an empty car or scooter can be painted."
+msgstr ""

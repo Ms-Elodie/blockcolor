@@ -138,4 +138,31 @@ city.bonds["1:Alex 2+1:Sam"] = 20
 city.rename_resident({name = "Alex 2", city_id = 1, house = 5, role = 1})
 assert(city.bonds["1:Louis+1:Sam"] == 20 and city.bonds["1:Alex 2+1:Sam"] == nil)
 
+-- A villager rides in the back while somebody drives, then steps out.
+bc_core.island_worldgen_enabled = false
+core.get_node = function() return {name = "air"} end
+local driven = {passenger_floor = 1.2, driver = "me"}
+local car = {
+	get_pos = function() return V(5, 0.25, 6) end,
+	get_yaw = function() return 0 end,
+	get_luaentity = function() return driven end,
+}
+local driving_player = {
+	get_player_name = function() return "me" end,
+	get_attach = function() return car end,
+}
+local rider = resident(0)
+local attached = false
+rider.object.set_attach = function() attached = true end
+rider.object.set_detach = function() attached = false end
+rider.object.get_attach = function() return attached and car or nil end
+assert(city.board_passenger(rider, driving_player) and attached)
+assert(not city.board_passenger(resident(0), driving_player), "only one passenger")
+entities["city:resident"].on_step(rider, 0.1)
+assert(rider.riding, "the passenger stays while the car is driven")
+driven.driver = nil
+entities["city:resident"].on_step(rider, 0.1)
+assert(not rider.riding and not attached and not driven.passenger)
+assert(rider.object.get_pos().x ~= 5, "the passenger steps out beside the car")
+
 print("resident activity, floor and bed orientation checks passed")

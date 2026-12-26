@@ -22,10 +22,9 @@ local SERVICES = {
 	{"post", "Post van", "ffcc00", "1e4fa0", "ff8c00"},
 }
 
--- Constants
-
-local sztorqmf = SZTORQ - 4
-
+local SCOOTER_TOP = 9 -- Speed where the scooter motor stops pushing, in nodes/s
+-- The other services only have a horn.
+local SIRENS = {police = true, ambulance = true, firetruck = true}
 
 -- Functions
 
@@ -98,13 +97,48 @@ end
 
 -- Entity
 
-local function register_car(id, description, mesh, textures, icon)
+local function stop_siren(self)
+	if self.siren then
+		minetest.sound_stop(self.siren)
+		self.siren = nil
+	end
+end
+
+-- The jump key sounds the horn, or switches the siren on and off.
+local function honk(self, siren)
+	local player = self.driver and minetest.get_player_by_name(self.driver)
+	if not player then
+		stop_siren(self)
+		self.jump_held = false
+		return
+	end
+	local jump = player:get_player_control().jump
+	if jump and not self.jump_held then
+		if not siren then
+			minetest.sound_play("driftcar_horn",
+				{object = self.object, gain = 0.7, max_hear_distance = 32})
+		elseif self.siren then
+			stop_siren(self)
+		else
+			self.siren = minetest.sound_play("driftcar_siren",
+				{object = self.object, gain = 0.5, max_hear_distance = 48, loop = true})
+		end
+	end
+	self.jump_held = jump
+end
+
+-- options: siren, passenger_floor (height of the back seat, in tenths of a
+-- node) and scooter (ridden standing up).
+local function register_car(id, description, mesh, textures, icon, options)
+
+local width = options.scooter and 0.3 or 0.53
+local top = options.scooter and SCOOTER_TOP or SZTORQ
 
 local car = {
 	initial_properties = {
 		physical = true,
 		collide_with_objects = false, -- Fixes a MT 0.4.16 engine bug
-		collisionbox = {-0.53, -0.75, -0.53, 0.53, 0.75, 0.53},
+		collisionbox = {-width, -0.75, -width, width, 0.75, width},
 		visual = "mesh",
 		mesh = mesh,
 		textures = textures,
@@ -116,6 +150,7 @@ local car = {
 	driver = nil,
 	removed = false,
 	rot = 0,
+	passenger_floor = options.passenger_floor,
 }
 
 function car.on_rightclick(self, clicker)
@@ -142,7 +177,12 @@ function car.on_rightclick(self, clicker)
 			clicker:set_detach()
 		end
 		self.driver = name
-		bc_core.player_board(clicker, self.object, 6)
+		if options.scooter then
+			-- standing on the deck
+			bc_core.player_board(clicker, self.object, 4.7, "stand")
+		else
+			bc_core.player_board(clicker, self.object, 6)
+		end
 		clicker:set_look_horizontal(self.object:get_yaw())
 	end
 end
@@ -163,6 +203,7 @@ function car.on_punch(self, puncher)
 		bc_core.player_unboard(puncher)
 	end
 	if not self.driver then
+		stop_siren(self)
 		self.removed = true
 		minetest.after(0.1, function()
 			self.object:remove()
@@ -170,7 +211,10 @@ function car.on_punch(self, puncher)
 	end
 end
 
+car.on_deactivate = stop_siren
+
 function car.on_step(self, dtime)
+	honk(self, options.siren)
 	local vel = self.object:get_velocity()
 	local velmag = get_vecmag(vel)
 	-- Early return for near-stationary vehicle with no driver
@@ -209,7 +253,7 @@ function car.on_step(self, dtime)
 				local torm = 1
 				local abslinvel = math.abs(linvel)
 				if abslinvel > 4 then
-					torm = (SZTORQ - abslinvel) / sztorqmf
+					torm = (top - abslinvel) / (top - 4)
 				end
 
 				if ctrl.up then
@@ -313,7 +357,8 @@ function car.on_step(self, dtime)
 		tlfacc = get_veccomp(tlfaccmag, self.object:get_yaw() + math.pi / 2, 0)
 
 		-- Tire smoke
-		if self.driver and math.random() < -0.05 + math.abs(latvel) / 30 then
+		if self.driver and not options.scooter
+				and math.random() < -0.05 + math.abs(latvel) / 30 then
 			local opos = self.object:get_pos()
 			opos.y = opos.y - 0.5
 			local yaw = self.object:get_yaw()
@@ -419,7 +464,28 @@ end
 for _, entry in ipairs(source_list) do
 	local name, colour = entry[1], entry[3]
 	register_car("driftcar" .. name, "Drift Car" .. name, "driftcar.obj",
-		bc_core.vehicle_textures(colour), "cars.png^[colorize:#" .. colour .. ":70")
+		bc_core.vehicle_textures(colour), "cars.png^[colorize:#" .. colour .. ":70",
+		{passenger_floor = 1.2})
+	register_car("scooter" .. name, "Scooter " .. name, "driftcar_scooter.obj",
+		bc_core.vehicle_textures(colour, "ffffff"), "driftcar_scooter.png^(driftcar_scooter_paint.png"
+			.. "^[multiply:#" .. colour .. ")", {scooter = true})
+end
+
+-- A free car or scooter takes the colour of the brush.
+function driftcar.repaint(object, color)
+	local entity = object:get_luaentity()
+	local kind = entity and entity.name
+		and (entity.name:match("^driftcar:(driftcar)%a+$")
+			or entity.name:match("^driftcar:(scooter)%a+$"))
+	if not kind or entity.driver or entity.removed then return false end
+	local name = "driftcar:" .. kind .. color
+	if name == entity.name then return true end
+	local car = minetest.add_entity(object:get_pos(), name)
+	if not car then return false end
+	car:set_yaw(object:get_yaw())
+	entity.removed = true
+	object:remove()
+	return true
 end
 
 for _, entry in ipairs(SERVICES) do
@@ -430,6 +496,8 @@ for _, entry in ipairs(SERVICES) do
 		textures = bc_core.vehicle_textures(paint, accent, signal),
 	}
 	driftcar.services[id] = service
+	-- The cargo vehicles and the fire truck have no room at the back.
 	register_car(id, description, service.mesh, service.textures,
-		"driftcar_" .. id .. ".png")
+		"driftcar_" .. id .. ".png", {siren = SIRENS[id],
+			passenger_floor = (id == "police" or id == "taxi") and 1.2 or nil})
 end

@@ -57,6 +57,10 @@ for _, color in ipairs(brush.colors) do
 		on_use = function(stack, player, pointed)
 			if player and pointed and pointed.type == "node" then
 				brush.paint(player, pointed.under, color)
+			elseif player and pointed and pointed.type == "object" and driftcar
+					and not driftcar.repaint(pointed.ref, color) then
+				minetest.chat_send_player(player:get_player_name(),
+					S("Only an empty car or scooter can be painted."))
 			end
 			return stack
 		end,
