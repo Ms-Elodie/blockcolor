@@ -646,12 +646,16 @@ return function(city)
 		return false
 	end
 
-	-- The car the player is driving, if its back seat is free.
+	-- The hovercraft keeps its driver in "player".
+	local function driver_of(entity)
+		return entity.driver or entity.player
+	end
+
+	-- The vehicle the player is driving, if its passenger seat is free.
 	local function ride_seat(player)
 		local car = player:get_attach()
 		local entity = car and car:get_luaentity()
-		if not entity or entity.driver ~= player:get_player_name()
-				or not entity.passenger_floor then
+		if not entity or not driver_of(entity) or not entity.passenger_seat then
 			return nil
 		end
 		local passenger = entity.passenger
@@ -670,11 +674,14 @@ return function(city)
 		end
 		city.stop_resident(self)
 		self.riding, entity.passenger = car, self
-		-- Sitting on the back of the car, behind the driver.
+		-- Behind the driver; y is the surface the passenger rests on. A sitting
+		-- body rests higher above its origin than the feet below it.
+		local seat = entity.passenger_seat
+		local height = self.half * 10 - (seat.pose == "stand" and 0 or 2.2)
 		self.object:set_attach(car, "",
-			{x = 0, y = entity.passenger_floor + self.half * 10, z = -9},
-			{x = 0, y = 0, z = 0})
-		animate(self, "sit")
+			{x = seat.x or 0, y = seat.y + height, z = seat.z or 0},
+			{x = 0, y = seat.yaw or 0, z = 0})
+		animate(self, seat.pose or "sit")
 		say(self)
 		return true
 	end
@@ -694,7 +701,7 @@ return function(city)
 		local entity = car:get_luaentity()
 		local pos = car:get_pos()
 		if pos then self.ride_pos, self.ride_yaw = pos, car:get_yaw() end
-		if pos and entity and entity.driver and self.object:get_attach() then return end
+		if pos and entity and driver_of(entity) and self.object:get_attach() then return end
 		self.riding = nil
 		if entity then entity.passenger = nil end
 		self.object:set_detach()
@@ -896,7 +903,7 @@ return function(city)
 			.. core.formspec_escape(S("Say goodbye")) .. "]"
 			.. (not self.riding and ride_seat(player)
 				and "button_exit[2,2.75;3,0.65;ride;"
-					.. core.formspec_escape(S("Get in my car")) .. "]" or "")
+					.. core.formspec_escape(S("Ride with me")) .. "]" or "")
 			.. "button_exit[2.35,3.65;2.3,0.55;close;"
 			.. core.formspec_escape(S("Close")) .. "]")
 	end

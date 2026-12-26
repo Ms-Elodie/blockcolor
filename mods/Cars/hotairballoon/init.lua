@@ -22,6 +22,8 @@ local carpet = {
 	mesh = "hotair.b3d",
 	textures = {"hotair_w.png^[colorize:#"..colour..":70"},
 	driver = nil,
+	-- A basket: the passenger faces the driver.
+	passenger_seat = {x = 4, y = 2.8, z = 0, yaw = -90},
 	yaw=0,
 	vx=0,
 	vy=0,

@@ -47,6 +47,7 @@ local airboat = {
 	vy = 0,
 	rot = 0,
 	auto = false,
+	passenger_seat = {y = -7.8, z = -7.5},
 }
 
 

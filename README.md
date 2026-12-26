@@ -75,10 +75,11 @@ encouraging players to create with shapes, contrast, and architecture.
   engine it switches the siren on and off.
 - Kick scooters in the eight colours (**Vehicles → Scooter**): you ride them
   standing up.
-- Passengers: ask a nearby villager, Mayor Elodie included, to **Get in my car**
-  from their talk menu while you drive (not in a fire engine, ambulance, post
-  van or scooter). A villager who is following you climbs in by themself, and
-  steps out when you leave the car.
+- Passengers: ask a nearby villager, Mayor Elodie included, to **Ride with me**
+  from their talk menu while you drive. Every vehicle has room for one: they sit
+  behind you, on top of the ambulance, post van or fire engine, and stand behind
+  you on a scooter or surfboard. A villager who is following you climbs in by
+  themself, and steps out when you leave the vehicle.
 - The ambient music loop and neighborhood traffic are active by default.
   `/music` toggles the music; its volume can be changed in Settings without
   restarting the current track. Music and city ambience have separate volume
