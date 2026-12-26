@@ -139,14 +139,27 @@ function bc_core.gui_caption(x, y, width, height, name, text, player)
 			math.floor(11 * bc_core.text_scale(player))) .. text))
 end
 
--- Black screen with the game banner, like a phone starting up.
+-- Black start-up screen with the animated game banner across 90% of the window.
 function bc_core.boot_screen(name, formname, message)
-	local form = "formspec_version[4]size[16,9]padding[0,0]no_prepend[]"
+	local info = minetest.get_player_window_information
+		and minetest.get_player_window_information(name)
+	local ratio = info and info.size.x / info.size.y or 16 / 9
+	-- Larger than any window, so that Luanti shrinks it to fill the window. Not
+	-- much larger, as Luanti rounds down the size of a unit to whole pixels.
+	local height = 30
+	local width = height * ratio
+	local banner_width = math.min(0.9 * width, 3 * height)
+	local banner_height = banner_width / 4
+	local form = ("formspec_version[4]size[%.2f,%.2f]padding[0,0]no_prepend[]"
 		.. "bgcolor[#000000;true;#000000]"
-		.. "image[2,3;12,3;bc_boot_banner.png]"
+		-- 12 frames of 100 ms, stacked in one texture
+		.. "animated_image[%.2f,%.2f;%.2f,%.2f;banner;bc_boot_banner.png;12;100]")
+		:format(width, height, (width - banner_width) / 2,
+			(height - banner_height) / 2, banner_width, banner_height)
 	if message then
-		form = form .. "hypertext[1,6.5;14,1;message;" .. minetest.formspec_escape(
-			"<global halign=center color=#FFFFFF>" .. message) .. "]"
+		form = form .. ("hypertext[0,%.2f;%.2f,3;message;%s]"):format(
+			(height + banner_height) / 2 + 0.5, width, minetest.formspec_escape(
+				"<global halign=center color=#FFFFFF size=28>" .. message))
 	end
 	minetest.show_formspec(name, formname, form)
 end
@@ -154,6 +167,13 @@ end
 minetest.register_on_joinplayer(function(player)
 	local name = player:get_player_name()
 	bc_core.boot_screen(name, "bc_core:boot")
+	-- The window size may only be known shortly after joining
+	if minetest.get_player_window_information
+			and not minetest.get_player_window_information(name) then
+		minetest.after(1, function()
+			bc_core.boot_screen(name, "bc_core:boot")
+		end)
+	end
 	minetest.after(4, minetest.close_formspec, name, "bc_core:boot")
 end)
 
