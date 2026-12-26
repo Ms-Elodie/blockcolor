@@ -74,6 +74,9 @@ encouraging players to create with shapes, contrast, and architecture.
 
 ## The phone menu
 
+When a player joins a game, the BlockColor banner appears on a black screen for
+a few seconds, like a phone starting up (`Esc` skips it).
+
 The inventory menu (key `I` by default) is shown as a smartphone. Its home screen
 opens the character editor, the vehicle and block collections, the letters and
 numbers pages, the settings, the village screen and the games. The bar at the

@@ -92,6 +92,24 @@ function bc_core.gui_caption(x, y, width, height, name, text)
 		minetest.formspec_escape("<global halign=center color=#F5F7FA size=11>" .. text))
 end
 
+-- Black screen with the game banner, like a phone starting up.
+function bc_core.boot_screen(name, formname, message)
+	local form = "formspec_version[4]size[16,9]padding[0,0]no_prepend[]"
+		.. "bgcolor[#000000;true;#000000]"
+		.. "image[2,3.14;12,2.72;bc_boot_banner.png]"
+	if message then
+		form = form .. "hypertext[1,6.5;14,1;message;" .. minetest.formspec_escape(
+			"<global halign=center color=#FFFFFF>" .. message) .. "]"
+	end
+	minetest.show_formspec(name, formname, form)
+end
+
+minetest.register_on_joinplayer(function(player)
+	local name = player:get_player_name()
+	bc_core.boot_screen(name, "bc_core:boot")
+	minetest.after(4, minetest.close_formspec, name, "bc_core:boot")
+end)
+
 -- Phone backgrounds, in the order of the wallpaper page. The first is the default.
 bc_core.wallpapers = {"night", "black", "ocean", "sunset", "forest", "space", "candy", "blocks"}
 
