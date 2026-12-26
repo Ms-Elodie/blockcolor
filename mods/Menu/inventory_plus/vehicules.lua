@@ -117,6 +117,18 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 end)
 
+-- Service vehicles
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if fields.services then
+		local inventory = player:get_inventory()
+		inventory:set_list("main", {})
+		for _, name in ipairs({"police", "ambulance", "firetruck", "taxi", "post"}) do
+			inventory:add_item("main", "driftcar:" .. name)
+		end
+	end
+end)
+
 -- SurfBoard
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)

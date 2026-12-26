@@ -35,10 +35,12 @@ encouraging players to create with shapes, contrast, and architecture.
   letter blocks, connected to the city by an access road. Public buildings
   have English names made from BlockColor letter blocks.
 - Use `/spawn` to return to this starting plot.
-- Police, hospital, fire, and taxi vehicles are parked beside their buildings
-  in blue, white, red, and yellow. Moving cars follow loops on the residential
+- A police car, ambulance, fire engine, taxi and post van are parked beside
+  their buildings. Right-click one to get in and drive it; you can do the same
+  with the villagers' parked cars. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
-  Every moving car has someone at the wheel.
+  Every moving car has someone at the wheel. The five service vehicles are also
+  in **Palette → Vehicles → Services**.
 - Adult villagers sometimes take a car from a parking lot near the homes, drive
   to the services parking lot, take a short walk, then drive back and park.
   Parking lots are only added to an existing village where the ground is empty.

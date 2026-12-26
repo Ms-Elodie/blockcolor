@@ -240,10 +240,11 @@ function bc_core.player_unboard(player)
 	bc_core.player_set_animation(player, "stand", 30)
 end
 
--- Textures for the paint, dark and light parts of the vehicle meshes.
-function bc_core.vehicle_textures(colour)
+-- Textures for the paint, dark and light parts of the vehicle meshes, and the
+-- accent and signal lamps of the service vehicles.
+function bc_core.vehicle_textures(colour, accent, signal)
 	local textures = {}
-	for i, hex in ipairs({colour, "34343c", "dce8f0"}) do
+	for i, hex in ipairs({colour, "34343c", "dce8f0", accent, signal}) do
 		textures[i] = "bc_vehicle.png^[multiply:#" .. hex
 	end
 	return textures

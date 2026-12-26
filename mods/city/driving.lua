@@ -239,6 +239,37 @@ return function(city)
 	-- Cars.
 
 	city.village_cars, city.trips = {}, {}
+	-- Slots whose car a player has taken.
+	local taken = {}
+	local drive_colours = {e53935 = "red", ["1e88e5"] = "blue",
+		fdd835 = "yellow", ["43a047"] = "green", ["8e24aa"] = "pink",
+		fb8c00 = "orange"}
+
+	-- A player's car left in a slot keeps villagers' cars out of it.
+	local function occupied(pos)
+		for _, object in ipairs(core.get_objects_inside_radius(pos, 2.5)) do
+			local entity = object:get_luaentity()
+			if entity and entity.name and entity.name:find("^driftcar:") then
+				return true
+			end
+		end
+		return false
+	end
+	city.car_occupied = occupied
+
+	-- Swaps a parked car for one the player can drive, and seats them in it.
+	function city.give_car(object, name, player)
+		if not player or not player:is_player() or player:get_attach() then
+			return false
+		end
+		local pos = object:get_pos()
+		local car = core.add_entity(V(pos.x, pos.y + 0.5, pos.z), name)
+		if not car then return false end
+		car:set_yaw(object:get_yaw())
+		object:remove()
+		car:get_luaentity():on_rightclick(player)
+		return true
+	end
 
 	local function alive(object)
 		return object and object:get_pos() ~= nil
@@ -280,11 +311,30 @@ return function(city)
 			collisionbox = {-0.7, -0.6, -0.7, 0.7, 0.6, 0.7},
 		},
 		on_activate = function(self, colour)
+			self.colour = colour ~= "" and colour or colours[1]
 			self.object:set_armor_groups({immortal = 1})
 			self.object:set_properties({textures =
-				bc_core.vehicle_textures(colour ~= "" and colour or colours[1])})
+				bc_core.vehicle_textures(self.colour)})
+		end,
+		on_rightclick = function(self, clicker)
+			city.take_car(self.object, self.colour, clicker)
 		end,
 	})
+
+	-- Swaps a parked car for one the player can drive, and seats them in it.
+	function city.take_car(object, colour, player)
+		local key
+		for slot, car in pairs(city.village_cars) do
+			if car == object then key = slot break end
+		end
+		if not key or not city.give_car(object,
+				"driftcar:driftcar" .. drive_colours[colour], player) then
+			return
+		end
+		-- Its owner may already be walking to it.
+		if city.trips[key] then city.cancel_trip(city.trips[key]) end
+		city.village_cars[key], taken[key] = nil, true
+	end
 
 	-- Puts a car back in every free resident slot near a player.
 	function city.update_parked_cars()
@@ -297,11 +347,16 @@ return function(city)
 						local key = slot_key(site, lot, index)
 						if not city.trips[key] and not alive(city.village_cars[key]) then
 							local pos = car_position(site, lot.slots[index])
+							local nearest = math.huge
 							for _, player in ipairs(players) do
-								if vector.distance(player:get_pos(), pos) < 80 then
-									city.village_cars[key] = add_car(site, lot, index)
-									break
-								end
+								nearest = math.min(nearest,
+									vector.distance(player:get_pos(), pos))
+							end
+							-- A taken car is only replaced out of the player's sight.
+							if nearest < 80 and (not taken[key] or nearest > 30)
+									and not occupied(pos) then
+								city.village_cars[key], taken[key] =
+									add_car(site, lot, index), nil
 							end
 						end
 					end
@@ -379,7 +434,9 @@ return function(city)
 					local slot = lot.slots[index]
 					local distance = math.abs(site.origin.x + slot[1] - house.x)
 						+ math.abs(site.origin.z + slot[2] - house.z)
-					if not city.trips[slot_key(site, lot, index)]
+					local key = slot_key(site, lot, index)
+					if not city.trips[key] and not taken[key]
+							and not occupied(car_position(site, slot))
 							and (not best or distance < best) then
 						car_lot, car_index, best = lot, index, distance
 					end
@@ -391,7 +448,8 @@ return function(city)
 		for _, lot in ipairs(lots) do
 			if lot ~= car_lot and site.parking[lot.name] then
 				for index = lot.cars + 1, #lot.slots do
-					if not city.trips[slot_key(site, lot, index)] then
+					if not city.trips[slot_key(site, lot, index)]
+							and not occupied(car_position(site, lot.slots[index])) then
 						goals[#goals + 1] = {lot, index}
 					end
 				end
