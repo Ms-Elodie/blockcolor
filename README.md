@@ -92,6 +92,12 @@ the bottom of the Wallpaper app. A smaller game window (or a higher
 `gui_scaling` setting) fills more of the screen; the `touch_controls = true`
 client setting imitates a touch device.
 
+The **Palette** app replaces the eight-slot hotbar, which only shows the item in
+hand. Pick a shape (block, carpet, glass, light, fence or flower), then one of
+the eight colours: the item goes in your hand and the phone closes. Choosing a
+collection (chairs, letters, vehicles, …) shows its items in the Palette too. The
+last three choices stay under **Recent**, and the city wand has its own button.
+
 The **Games** app contains three mini-games played with on-screen buttons (a
 menu cannot read the keyboard):
 

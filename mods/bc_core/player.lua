@@ -156,6 +156,8 @@ minetest.register_on_joinplayer(function(player)
 	end
 	player:set_local_animation({x=0, y=0}, {x=0, y=0}, {x=0, y=0}, {x=0, y=0}, 0)
 
+	-- One slot only: the items and colours are chosen on the phone.
+	player:hud_set_hotbar_itemcount(1)
 	player:hud_set_hotbar_image("gui_hotbar.png")
 	player:hud_set_hotbar_selected_image("gui_hotbar_selected.png")
 	if player.hud_set_flags then

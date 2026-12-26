@@ -171,8 +171,34 @@ local collection_pages = {
 	), previous = "mathmenu"},
 }
 
+local vehicle_cards = cards(
+	{field = "cars", icon = "cars.png", label = "Car"},
+	{field = "surfboard", icon = "surfboard.png", label = "Surfboard"},
+	{field = "airboat", icon = "airboat_airboat_inv.png", label = "Airboat"},
+	{field = "spaceship", icon = "spaceship_spaceship_inv.png", label = "Spaceship"},
+	{field = "hovercraft", icon = "hovercraft_inv.png", label = "Hovercraft"},
+	{field = "hotairballoon", icon = "hotair_inv.png",
+		label = "Balloon", tooltip = "Hot Air Balloon"},
+	{field = "carts", icon = "cart.png", label = "Cart"},
+	{field = "rails", icon = "carts_rail_straight_pwr.png", label = "Rail"}
+)
+
+-- Fields of the cards which fill the inventory with a collection.
+local card_fields = {}
+for _, card in ipairs(vehicle_cards) do
+	card_fields[#card_fields + 1] = card.field
+end
+for _, page in pairs(collection_pages) do
+	for _, card in ipairs(page.items) do
+		card_fields[#card_fields + 1] = card.field
+	end
+end
+
 local settings_menu = dofile(minetest.get_modpath("inventory_plus") .. "/settings.lua")
 local games_menu = dofile(minetest.get_modpath("inventory_plus") .. "/games.lua")
+local palette_menu = dofile(minetest.get_modpath("inventory_plus") .. "/palette.lua")
+
+page_titles.palette = S("Palette")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar
 local function draw_items(formspec, items, previous, next_page, wide)
@@ -189,7 +215,7 @@ local function draw_items(formspec, items, previous, next_page, wide)
 		local field = minetest.formspec_escape(card.field)
 		formspec = formspec
 			.. "box[" .. x .. "," .. y .. ";" .. grid.width .. "," .. grid.height .. ";#26364C]"
-			.. "image_button_exit[" .. (x + grid.image_x) .. "," .. (y + grid.image_y)
+			.. "image_button[" .. (x + grid.image_x) .. "," .. (y + grid.image_y)
 			.. ";" .. grid.image .. ";" .. card.icon .. ";" .. field .. ";]"
 			.. bc_core.gui_caption(x - 0.05, y + grid.caption, grid.width + 0.1, 0.8,
 				"caption_" .. index, S(card.label))
@@ -381,6 +407,9 @@ function draw_page(player, page)
 	end
 	if page == "settings" then
 		return settings_menu.draw(formspec, player, wide)
+	end
+	if page == "palette" then
+		return palette_menu.draw(formspec, player, wide)
 	end
 
 	-- nodes page
@@ -679,19 +708,7 @@ if page == "furnitures" then
 			return
 		end
 
-		local vehicles = {
-			{field = "cars", icon = "cars.png", label = "Car"},
-			{field = "surfboard", icon = "surfboard.png", label = "Surfboard"},
-			{field = "airboat", icon = "airboat_airboat_inv.png", label = "Airboat"},
-			{field = "spaceship", icon = "spaceship_spaceship_inv.png", label = "Spaceship"},
-			{field = "hovercraft", icon = "hovercraft_inv.png", label = "Hovercraft"},
-			{field = "hotairballoon", icon = "hotair_inv.png",
-				label = "Balloon", tooltip = "Hot Air Balloon"},
-			{field = "carts", icon = "cart.png", label = "Cart"},
-			{field = "rails", icon = "carts_rail_straight_pwr.png", label = "Rail"},
-		}
-
-		formspec = draw_items(formspec, vehicles, nil, nil, wide)
+		formspec = draw_items(formspec, vehicle_cards, nil, nil, wide)
 
 	end
 
@@ -927,6 +944,7 @@ if page == "planets" then
 		inventory_plus.buttons[player_name] = inventory_plus.buttons[player_name] or {}
 
 		local apps = {
+			{name = "palette", icon = "palette", label = S("Palette")},
 			{name = "character_creator", icon = "character", label = S("Character")},
 			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
 			{name = "animals", icon = "animals", label = S("Animals")},
@@ -1028,6 +1046,18 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return
 	end
 
+	if palette_menu.handle(player, fields) then
+		return
+	end
+
+	for _, field in ipairs(card_fields) do
+		if fields[field] then
+			-- Once the other handlers have filled the inventory.
+			minetest.after(0, palette_menu.capture, player)
+			return
+		end
+	end
+
 	if fields.village and type(inventory_plus.open_city_menu) == "function" then
 		inventory_plus.open_city_menu(player)
 		return
@@ -1049,7 +1079,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		"vehicules", "animals",
 		"lettermenu", "lettermenu2", "lettermenu3",
 		"mathmenu", "mathmenu2",
-		"wallpaper",
+		"wallpaper", "palette",
 	}) do
 		if fields[page] then
 			inventory_plus.set_inventory_formspec(player,
