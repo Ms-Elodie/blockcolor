@@ -77,18 +77,25 @@ encouraging players to create with shapes, contrast, and architecture.
 The inventory menu (key `I` by default) is shown as a smartphone. Its home screen
 opens the character editor, the vehicle and block collections, the letters and
 numbers pages, the settings, the village screen and the games. The bar at the
-bottom of the screen returns to the home screen.
+bottom of the screen returns to the home screen. The character editor is a page
+of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
 
 The **Games** app contains three mini-games played with on-screen buttons (a
 menu cannot read the keyboard):
 
-- **Snake**: eat the food without hitting the walls or your own tail.
-- **Tetris**: move, rotate and drop the pieces to complete lines.
+- **Snake**: eat the food without hitting the walls or your own tail. The snake
+  speeds up, and every fifth fruit brings a golden one worth 50 points for a
+  short while.
+- **Tetris**: move, rotate and drop the pieces to complete lines. The next piece
+  and a shadow of the landing spot are shown.
 - **Glouton**: eat every dot of the maze while avoiding the ghosts. A big dot
-  lets you eat them for a few moments. You have three lives.
+  lets you eat them for a few moments, each one worth double the previous one;
+  they flash just before turning dangerous again. A cherry appears after thirty
+  dots. You have three lives.
 
-A game pauses when you leave its screen or close the phone, and the best score
-of each player is saved.
+The games list and every game screen have a button back to the main menu. A game
+pauses when you leave its screen or close the phone, and the best score of each
+player is saved.
 
 ## City controls
 

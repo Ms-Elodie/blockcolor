@@ -860,6 +860,10 @@ if page == "planets" then
 		formspec = games_menu.draw(formspec, player, page)
 	end
 
+	if page == "character" and character_creator and character_creator.get_formspec then
+		return character_creator.get_formspec(player)
+	end
+
 	return formspec
 end
 
