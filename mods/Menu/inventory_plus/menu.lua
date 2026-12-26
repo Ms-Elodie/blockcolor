@@ -218,6 +218,7 @@ local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
 	dictionary = dictionary_menu, animals = creator_menu,
 	dances = dance_menu, sprays = sprays_menu,
+	piano = dofile(path .. "/piano.lua"),
 	infos = dofile(path .. "/infos.lua")}
 
 -- Extra button above the cards of a collection.
@@ -238,6 +239,7 @@ page_titles.calculator = S("Calculator")
 page_titles.dictionary = S("Dictionary")
 page_titles.dances = S("Dances")
 page_titles.sprays = S("Sprays")
+page_titles.piano = S("Piano")
 page_titles.infos = S("Infos")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar.
@@ -1011,6 +1013,7 @@ if page == "planets" then
 			{name = "games", icon = "games", label = S("Games")},
 			{name = "dances", icon = "dances", label = S("Dances")},
 			{name = "sprays", icon = "sprays", label = S("Sprays")},
+			{name = "piano", icon = "piano", label = S("Piano")},
 			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
@@ -1139,7 +1142,9 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 
 	for page, menu in pairs(app_menus) do
-		if fields[page] or menu.handle(player, fields) then
+		-- Asked first: a button may be named after its page, such as the one
+		-- which returns to the alphabet of the dictionary.
+		if menu.handle(player, fields) or fields[page] then
 			inventory_plus.set_inventory_formspec(player,
 				inventory_plus.get_formspec(player, page))
 			return
