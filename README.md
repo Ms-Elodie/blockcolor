@@ -131,6 +131,11 @@ and follow you, go and see them, say hello, ask how they are or send them back
 home. A villager who is far away is looked for where they were last seen. In
 multiplayer, **Go and see** needs the `teleport` privilege.
 
+The **Letters** pages have a **Dictionary** button: pick a letter, then a word of
+the game (block, beacon, lasso, quest, …) to read its definition with its
+picture. Words are sorted in the player's language; the definitions are written
+in English and French.
+
 The **Maths** pages have a **Calculator** button: add, subtract, multiply and
 divide, with decimal numbers.
 

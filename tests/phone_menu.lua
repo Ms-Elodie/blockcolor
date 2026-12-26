@@ -554,4 +554,39 @@ window.touch_controls = true
 check_wide("contacts")
 window.touch_controls = false
 
+-- The dictionary opens from the Letters pages, sorted in the player's language.
+press("main")
+press("lettermenu")
+assert(formspec:find(";dictionary;Dictionary]", 1, true), "Letters offers a dictionary")
+minetest.get_player_information = function() return {lang_code = "fr"} end
+minetest.get_translated_string = function(_, text)
+	return text == "Tree" and "Arbre" or text
+end
+press("dictionary")
+assert(formspec:find(";dict_letter_A;A]", 1, true)
+	and not formspec:find(";dict_letter_J;", 1, true), "only letters with words are pressable")
+check_bounds("dictionary")
+press("dict_letter_A")
+assert(formspec:find(";Tree]", 1, true), "Tree is filed under its French name")
+check_bounds("dictionary words")
+press("dict_word_1")
+assert(formspec:find("Airboat</b>", 1, true))
+check_bounds("dictionary definition")
+window.touch_controls = true
+check_wide("dictionary")
+press("dict_words")
+check_wide("dictionary")
+press("dictionary")
+check_wide("dictionary")
+check_wide("lettermenu")
+window.touch_controls = false
+
+-- Every picture of the dictionary must exist.
+local source = assert(io.open("mods/Menu/inventory_plus/dictionary.lua")):read("*a")
+for icon in source:gmatch('"([%w_]+%.png)"') do
+	local found = io.open("mods/Menu/inventory_plus/textures/" .. icon, "rb")
+	assert(found, "missing dictionary picture " .. icon)
+	found:close()
+end
+
 print("phone menu and mini-game checks passed")

@@ -208,10 +208,21 @@ local gps_menu = dofile(path .. "/gps.lua")
 local plans_menu = assert(loadfile(path .. "/plans.lua"))(palette_menu.hold)
 local contacts_menu = dofile(path .. "/contacts.lua")
 local calculator_menu = dofile(path .. "/calculator.lua")
+local dictionary_menu = dofile(path .. "/dictionary.lua")
 
 -- Pages whose buttons only redraw themselves.
 local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
-	contacts = contacts_menu, calculator = calculator_menu}
+	contacts = contacts_menu, calculator = calculator_menu,
+	dictionary = dictionary_menu}
+
+-- Extra button above the cards of a collection.
+local header_buttons = {
+	mathmenu = {"calculator", S("Calculator")},
+	mathmenu2 = {"calculator", S("Calculator")},
+	lettermenu = {"dictionary", S("Dictionary")},
+	lettermenu2 = {"dictionary", S("Dictionary")},
+	lettermenu3 = {"dictionary", S("Dictionary")},
+}
 
 page_titles.palette = S("Palette")
 page_titles.gps = S("GPS")
@@ -219,6 +230,7 @@ page_titles.messages = S("Messages")
 page_titles.plans = S("Plans")
 page_titles.contacts = S("Contacts")
 page_titles.calculator = S("Calculator")
+page_titles.dictionary = S("Dictionary")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar.
 -- With a header, the grid starts lower to leave room for it.
@@ -452,12 +464,12 @@ function draw_page(player, page)
 	end
 	local collection = collection_pages[page]
 	if collection then
-		local header = page == "mathmenu" or page == "mathmenu2"
+		local header = header_buttons[page]
 		if header then
 			local area = wide and "6.05,1.35;5.5,0.75" or "0.45,1.5;5.5,0.75"
 			formspec = formspec .. "box[" .. area .. ";#EF6C00]"
-				.. "button[" .. area .. ";calculator;"
-				.. minetest.formspec_escape(S("Calculator")) .. "]"
+				.. "button[" .. area .. ";" .. header[1] .. ";"
+				.. minetest.formspec_escape(header[2]) .. "]"
 		end
 		return draw_items(formspec, player, collection.items, collection.previous,
 			collection.next, wide, header)
