@@ -391,7 +391,9 @@ local function session(player)
 end
 
 local function best(player, id)
-	return tonumber(player:get_attribute("blockcolor:best_" .. id)) or 0
+	-- get_attribute may return no value at all, which tonumber rejects
+	local value = player:get_attribute("blockcolor:best_" .. id)
+	return tonumber(value) or 0
 end
 
 local function save_best(player, id, score)

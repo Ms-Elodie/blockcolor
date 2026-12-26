@@ -28,7 +28,10 @@ minetest.register_chatcommand, minetest.register_craftitem = ignore, ignore
 local attributes, formspec, camera = {}, "", nil
 player = {
 	get_player_name = function() return "test" end,
-	get_attribute = function(_, key) return attributes[key] end,
+	-- Like the engine, return no value at all for a missing attribute.
+	get_attribute = function(_, key)
+		if attributes[key] then return attributes[key] end
+	end,
 	set_attribute = function(_, key, value) attributes[key] = value end,
 	set_inventory_formspec = function(_, form) formspec = form end,
 	get_inventory = function() return {} end,
