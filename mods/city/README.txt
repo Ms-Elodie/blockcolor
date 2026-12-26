@@ -1,24 +1,36 @@
 BlockColor City - City Center
 
-New BlockColor worlds generate a medium-sized island with a city, natural
-wilderness, small rural home groups, a beach, and ocean. The first player
-automatically triggers city generation. A black loading screen stays up while
-terrain is prepared. The fixed 180 x 176 block layout has 16 homes, a separate
-28 x 28 plot reserved for the player's house, a police station, hospital, fire
-station, taxi company, market, cafe, post office, school, library, city hall,
-and a public park. The city hall and civic services are near the center, homes
-are arranged in the south, the park is on the east side, and a mountain rises
-to the west. The player starts on the vacant plot, marked with BlockColor
-letters spelling "YOUR HOME", and can walk along the access road to visit the
-city. Public buildings are named in English with BlockColor letter blocks.
-Four small islands are connected to the main island by paved causeways.
-New islands also get paved roads to all three rural home groups, small wooded
+Island worlds use a medium-sized island with a city, natural wilderness, small
+rural home groups, a beach, and ocean. To opt in, set
+`blockcolor_city_island_world = true` in that world's `world.mt` before its
+first start. A global `minetest.conf` setting does not opt in every world. By
+default, new worlds use flat mapgen and the standard city layout.
+The first player automatically triggers city generation. A black loading
+screen stays up while terrain is prepared. The fixed 180 x 176 block layout has
+16 homes, a separate 28 x 28 plot reserved for the player's house, a police
+station, hospital, fire station, taxi company, market, cafe, post office,
+school, library, city hall, and a public park. The city hall and civic services
+are near the center, homes are arranged in the south, the park is on the east
+side, and a mountain rises to the west. The player starts on the vacant plot,
+marked with BlockColor letters spelling "YOUR HOME", and can walk along the
+access road to visit the city. Public buildings are named in English with
+BlockColor letter blocks. Four small islands are connected to the main island
+by paved causeways.
+Island worlds also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
-with the new island city; existing worlds are not altered.
+with the island city. Island terrain affects only newly generated chunks; it
+does not convert existing terrain retroactively. Without the island opt-in, an
+older world without saved city data can still get the standard city through
+the existing first-join generation hook if a clear, unprotected plot is
+available. City generation may reshape its reserved plot.
 Use `/spawn` to return to the starting plot.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
-Create a new world to get the island layout and first generated city. Existing
-world terrain is not converted automatically.
+For a new world, set `blockcolor_city_island_world = true` in its `world.mt`
+before first start to use the island layout. On an existing world with an empty
+city state, set the same per-world option before startup to explicitly opt in;
+existing terrain will not be converted to island terrain, though first-join
+city generation may reshape its reserved plot. Worlds with an already saved
+city mode keep that mode.
 
 The default village population is 16 residents, with one resident in each
 house. The host can adjust the population limit up to 48 in the game settings.

@@ -2,10 +2,14 @@
 
 **Version 2.3.0 — City Center**
 
-**World generation:** Create a new world for the medium-sized island layout:
-an urban center, natural wilderness, small rural home clusters, beaches, and
-ocean. Existing worlds remain playable; their terrain and existing city sites
-are not converted automatically.
+**World generation:** New worlds use flat mapgen and automatically receive a
+city in the standard layout. To opt into the island layout, enable
+`blockcolor_city_island_world = true` in that world's `world.mt` before its
+first start; a global `minetest.conf` value does not opt in other worlds.
+Island terrain is never applied retroactively. An older world without saved
+city data and without the island opt-in may still receive the standard city on
+first join if a clear, unprotected plot is available. City generation can
+reshape its reserved plot; saved city layouts keep their stored mode.
 
 Blockcolor is a creative sandbox game for the Luanti voxel engine (formerly
 Minetest). Its visual style is built around a bold palette of eight colors,
@@ -14,9 +18,10 @@ encouraging players to create with shapes, contrast, and architecture.
 ## Features
 
 - Creative building with Blockcolor's eight-color palette and integrated mods.
-- New worlds generate a roughly 600-node-wide island, with a beach and ocean
-  around its edge. Distant terrain fades into fog rather than ending at a
-  visible wall.
+- Opt-in island worlds generate a roughly 600-node-wide island, with a beach
+  and ocean around its edge. The starting city sits on a flat central plateau
+  that slopes into the island's natural shoreline. Distant terrain fades into
+  fog rather than ending at a visible wall.
 - The first player automatically gets the bounded **City Center** with a
   temporary loading screen. Generation only accepts air and BlockColor mapgen
   nodes; it does not build over standard Minetest terrain or other nodes.
