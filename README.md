@@ -176,7 +176,8 @@ villagers nearby join in for a few seconds. Move, jump, sneak, click or press
 The **Sprays** app paints on walls, in the eight colours. Its three tabs hold
 drawings (heart, star, cat paw, sun, rocket, …), the letters, and the numbers
 and maths signs. Pick a colour and a drawing: the spray can goes in
-your hand, then use it on a wall. Punch a drawing to remove it, repaint it with
+your hand, then use it on a wall. Right-click a drawing with the can to wipe it
+off (or punch it with another item), repaint it with
 the brush, or take it back with **Undo**.
 
 The **Infos** button in **Settings** says what BlockColor is, a simple and creative game without
