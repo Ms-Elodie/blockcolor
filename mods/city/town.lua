@@ -251,6 +251,19 @@ return function(city)
 		end
 	end
 
+	-- What drives around each district: six vehicles taken in turn from this list.
+	local fleet = {
+		{color = "red"}, {kind = "police"}, {kind = "scooter", color = "blue"},
+		{kind = "taxi"}, {color = "yellow"}, {kind = "scooter", color = "pink"},
+		{color = "green"}, {kind = "ambulance"}, {kind = "scooter", color = "orange"},
+		{kind = "post"}, {color = "white"}, {kind = "firetruck"},
+	}
+	-- {x, z, next corner of the loop} inside a district.
+	local traffic_slots = {
+		{4, 22, 2}, {22, 22, 2}, {40, 22, 2},
+		{52, 26, 4}, {34, 26, 4}, {16, 26, 4},
+	}
+
 	function city.spawn_cars(site, block_index, automatic)
 		if not city.traffic_enabled then return false end
 		if not core.registered_entities["city:car"] then return end
@@ -261,28 +274,31 @@ return function(city)
 			for _, object in ipairs(core.get_objects_inside_radius(block, 110)) do
 				local entity = object:get_luaentity()
 				if entity and entity.name == "city:car" and entity.city_id == site.id
-						and not entity.parked
+						and not entity.parked and entity.slot
 						and (entity.block_index or 1) == block_index then
-					found[entity.color] = true
+					found[entity.slot] = true
 				end
 			end
 		end
-		if automatic and site.traffic[block_index] and found.red and found.blue then
-			return true
-		end
-		local first = found.red or core.add_entity(V(block.x + 4,
-			block.y + 0.25, block.z + 22), "city:car", core.serialize({
-				city_id = site.id, block_index = block_index, color = "red", step = 2,
-			}))
-		local second = found.blue or core.add_entity(V(block.x + 50,
-			block.y + 0.25, block.z + 26), "city:car", core.serialize({
-				city_id = site.id, block_index = block_index, color = "blue", step = 4,
-			}))
-		if not first or not second then
-			if first and not found.red then first:remove() end
-			if second and not found.blue then second:remove() end
-			city.log("warning", "Could not spawn traffic for city block " .. block_index)
-			return false
+		local added = {}
+		for slot, place in ipairs(traffic_slots) do
+			if not found[slot] then
+				local vehicle = fleet[((block_index - 1) * #traffic_slots + slot - 1)
+					% #fleet + 1]
+				local object = core.add_entity(V(block.x + place[1], block.y + 0.25,
+					block.z + place[2]), "city:car", core.serialize({
+						city_id = site.id, block_index = block_index, slot = slot,
+						kind = vehicle.kind, color = vehicle.color or "white",
+						step = place[3],
+					}))
+				if not object then
+					for _, other in ipairs(added) do other:remove() end
+					city.log("warning", "Could not spawn traffic for city block "
+						.. block_index)
+					return false
+				end
+				added[#added + 1] = object
+			end
 		end
 		if automatic then
 			site.traffic[block_index] = true
@@ -1137,8 +1153,9 @@ return function(city)
 	end)
 
 	do
-		-- Paint of the four traffic colours, as in mods/Nodes/color.
-		local car_colours = {red = "FF0000", blue = "0000FF", white = "F5F5F5", yellow = "FFFF00"}
+		-- Paint of the traffic cars and scooters, as in mods/Nodes/color.
+		local car_colours = {red = "FF0000", blue = "0000FF", white = "F5F5F5",
+			yellow = "FFFF00", green = "00FF00", orange = "FF6103", pink = "FF69B4"}
 		-- The vehicle of each public building.
 		local service_vehicles = {police = "police", hospital = "ambulance",
 			fire = "firetruck", taxi = "taxi", post = "post"}
@@ -1169,10 +1186,11 @@ return function(city)
 				({"#f4d0ad", "#c98f65", "#7a4b32"})[math.random(3)],
 				colors[math.random(#colors)], colors[math.random(#colors)],
 				({"#2b201c", "#d99a3d", "#f5d76e"})[math.random(3)])}})
+			local scooter = car.kind == "scooter"
 			driver:set_armor_groups({immortal = 1})
-			driver:set_animation(
-				bc_core.registered_player_models[mesh].animations.sit, 30, 0)
-			driver:set_attach(car.object, "", {x = 0, y = 6, z = 0},
+			driver:set_animation(bc_core.registered_player_models[mesh]
+				.animations[scooter and "stand" or "sit"], 30, 0)
+			driver:set_attach(car.object, "", {x = 0, y = scooter and 4.7 or 6, z = 0},
 				{x = 0, y = 0, z = 0})
 			car.driver = driver
 			return true
@@ -1204,8 +1222,7 @@ return function(city)
 				end
 				site.blocks = site.blocks or {site.origin}
 				local block_index = tonumber(d.block_index) or 1
-				local valid_color = d.color == "red" or d.color == "blue"
-					or d.color == "white" or d.color == "yellow"
+				local valid_color = car_colours[d.color] ~= nil
 				local service_valid = false
 				for _, building in ipairs(site.public_buildings or {}) do
 					if building.key == d.service
@@ -1214,22 +1231,28 @@ return function(city)
 						break
 					end
 				end
+				-- Traffic saved before there were slots is replaced by spawn_cars.
 				if not site.blocks[block_index]
 						or not valid_color
 						or (d.parked and not service_valid)
-						or (not d.parked and d.step ~= 1 and d.step ~= 2
-							and d.step ~= 3 and d.step ~= 4) then
+						or (not d.parked and (not d.slot
+							or (d.kind and d.kind ~= "scooter" and not driftcar.services[d.kind])
+							or (d.step ~= 1 and d.step ~= 2 and d.step ~= 3 and d.step ~= 4))) then
 					self.object:remove()
 					return
 				end
 				self.city_id, self.block_index, self.color, self.step =
 					d.city_id, block_index, d.color, d.step
 				self.parked, self.service = d.parked == true, d.service
-				local livery = self.parked
-					and driftcar.services[service_vehicles[self.service]]
-				self.object:set_properties(livery and
-					{mesh = livery.mesh, textures = livery.textures}
-					or {textures = bc_core.vehicle_textures(car_colours[self.color])})
+				self.slot, self.kind = d.slot, d.kind
+				local livery = driftcar.services[self.parked
+					and service_vehicles[self.service] or self.kind]
+				local paint = car_colours[self.color]
+				self.object:set_properties(livery
+					and {mesh = livery.mesh, textures = livery.textures}
+					or self.kind == "scooter" and {mesh = "driftcar_scooter.obj",
+						textures = bc_core.vehicle_textures(paint, "ffffff")}
+					or {textures = bc_core.vehicle_textures(paint)})
 				self.object:set_armor_groups({immortal = 1})
 				if self.parked then
 					self.object:set_rotation(V(0, core.dir_to_yaw(V(-1, 0, 0)), 0))
@@ -1251,6 +1274,8 @@ return function(city)
 					step = self.step,
 					parked = self.parked,
 					service = self.service,
+					slot = self.slot,
+					kind = self.kind,
 				})
 			end,
 			on_step = function(self, dtime)
@@ -1274,7 +1299,7 @@ return function(city)
 				local v = vector.subtract(goal, p)
 				local distance, length = vector.length(v), 5 * dtime
 				self.sound_timer = self.sound_timer - dtime
-				if self.sound_timer <= 0 then
+				if self.sound_timer <= 0 and self.kind ~= "scooter" then
 					self.sound_timer = math.random(10, 18)
 					for _, player in ipairs(core.get_connected_players()) do
 						if vector.distance(player:get_pos(), p) <= 18 then

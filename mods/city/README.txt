@@ -88,10 +88,11 @@ Controls:
    current position; overlapping, protected, or non-natural areas are rejected.
    Additional cities do not add rural homes or landscape outside their plot,
    and do not move the caller.
-6. Each residential neighborhood gets traffic automatically; /city cars adds
-   extra cars to the latest neighborhood. Police, hospital, fire and taxi
+6. Each residential neighborhood gets traffic automatically: six vehicles among
+   cars, kick scooters and service vehicles; /city cars adds extra vehicles to
+   the latest neighborhood. Police, hospital, fire and taxi
    vehicles are parked by their matching buildings in blue, white, red and
-   yellow. Every moving car has a driver. Adult villagers also drive between
+   yellow. Every moving vehicle has a driver. Adult villagers also drive between
    the parking lots; cars left there stay empty.
 
 Talk to Elodie with `/Elodie <message>` or `/elodie <message>`. Type `/Elodie`
