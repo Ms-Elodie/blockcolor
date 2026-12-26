@@ -15,6 +15,26 @@ local skin_default = {
 	hair   = "brown",
 	tshirt = "blue",
 	pants  = "blue",
+	hairstyle = "classic",
+	hat = "none",
+	glasses = "none",
+	ears = "none",
+	tail = "none",
+	top_pattern = "none",
+	pants_pattern = "none",
+}
+
+-- The choices of bc_core.looks, by editor tab: {name, list, title}.
+local choices = {
+	style = {
+		{"hairstyle", "hairstyles", "Hairstyle"}, {"hat", "hats", "Hat"},
+		{"glasses", "glasses", "Glasses"}, {"ears", "ears", "Ears"},
+		{"tail", "tails", "Tail"},
+	},
+	clothes = {
+		{"top_pattern", "top_patterns", "Outfit"},
+		{"pants_pattern", "pants_patterns", "Pants"},
+	},
 }
 
 local SIZE_VERSION = "6"
@@ -42,6 +62,14 @@ for _, values in pairs(skins_array) do
 	table.sort(values)
 end
 skins_array.gender = {"female", "male"}
+for _, rows in pairs(choices) do
+	for _, choice in ipairs(rows) do
+		skins_array[choice[1]] = bc_core.looks[choice[2]]
+	end
+end
+
+-- The open editor tab of each player; the colours when nil.
+local tabs = {}
 
 local function model_of(player)
 	local indexes = skin_indexes[player]
@@ -68,14 +96,20 @@ local function get_formspec(player, standalone)
 	local layout = bc_core.phone_layout(player) and {
 		preview = "0.8,1.5;5.8,6.3", model = "1.3,1.55;4.8,6.2",
 		genders = {"0.8,8;2.85,1.1", "3.75,8;2.85,1.1"},
-		row_x = 7.2, row_width = 9.6, row_height = 1.45, value_x = 6.5,
-		swatch = 0.75, step = 1.12, swatch_y = 0.55, rows = {1.5, 3.05, 4.6, 6.15},
+		tabs = {"7.2,1.5;3.1,0.75", "10.45,1.5;3.1,0.75", "13.7,1.5;3.1,0.75"},
+		row_x = 7.2, row_width = 9.6, row_height = 1.3, value_x = 6.5,
+		swatch = 0.7, step = 1.12, swatch_y = 0.5, rows = {2.4, 3.75, 5.1, 6.45},
+		choice_y = 2.4, choice_step = 1.08, choice_height = 1,
+		arrow = 1, previous = 3.4, choice_value = 4.8, next = 8.4,
 		back = "7.2,7.85;4.6,1.1", save = "12.2,7.85;4.6,1.1",
 	} or {
-		preview = "0.55,1.5;5.3,3.55", model = "1.6,1.55;3.2,3.45",
-		genders = {"0.55,5.15;2.6,0.65", "3.25,5.15;2.6,0.65"},
+		preview = "0.55,1.45;5.3,3.05", model = "1.6,1.5;3.2,2.95",
+		genders = {"0.55,4.56;2.6,0.6", "3.25,4.56;2.6,0.6"},
+		tabs = {"0.55,5.22;1.7,0.6", "2.35,5.22;1.7,0.6", "4.15,5.22;1.7,0.6"},
 		row_x = 0.55, row_width = 5.3, row_height = 0.93, value_x = 3.35,
 		swatch = 0.45, step = 0.63, swatch_y = 0.42, rows = {5.9, 6.9, 7.9, 8.9},
+		choice_y = 5.9, choice_step = 0.8, choice_height = 0.73,
+		arrow = 0.6, previous = 2, choice_value = 2.75, next = 4.55,
 		back = "0.55,10;2.6,0.7", save = "3.25,10;2.6,0.7",
 	}
 	local formspec = bc_core.gui_phone(S("Customize your character"),
@@ -137,10 +171,49 @@ local function get_formspec(player, standalone)
 		end
 	end
 
-	add_color_row(layout.rows[1], "Skin tone", "skin")
-	add_color_row(layout.rows[2], "Hair", "hair")
-	add_color_row(layout.rows[3], "Outfit", "tshirt")
-	add_color_row(layout.rows[4], "Pants", "pants")
+	local current_tab = tabs[player] or "colors"
+	for position, tab in ipairs({
+		{"colors", S("Colors")}, {"style", S("Accessories")}, {"clothes", S("Patterns")},
+	}) do
+		local area = layout.tabs[position]
+		formspec = formspec
+			.. "box[" .. area .. ";" .. (tab[1] == current_tab
+				and "#1565C0" or "#455A64") .. "]"
+			.. "button[" .. area .. ";tab_" .. tab[1] .. ";"
+			.. minetest.formspec_escape(tab[2]) .. "]"
+	end
+
+	local function add_choice_row(y, data_name, title)
+		local height = layout.choice_height
+		local function arrow(x, suffix, label)
+			formspec = formspec
+				.. "button[" .. (layout.row_x + x) .. "," .. (y + 0.08) .. ";"
+				.. layout.arrow .. "," .. (height - 0.16) .. ";"
+				.. data_name .. suffix .. ";" .. label .. "]"
+		end
+		formspec = formspec
+			.. "box[" .. layout.row_x .. "," .. y .. ";"
+			.. layout.row_width .. "," .. height .. ";#26364C]"
+			.. "label[" .. (layout.row_x + 0.2) .. "," .. (y + height / 2) .. ";"
+			.. minetest.formspec_escape(S(title)) .. "]"
+			.. "label[" .. (layout.row_x + layout.choice_value) .. ","
+			.. (y + height / 2) .. ";" .. minetest.formspec_escape(
+				S(skins_array[data_name][indexes[data_name]])) .. "]"
+		arrow(layout.previous, "_back", "<")
+		arrow(layout.next, "_next", ">")
+	end
+
+	if choices[current_tab] then
+		for position, choice in ipairs(choices[current_tab]) do
+			add_choice_row(layout.choice_y + (position - 1) * layout.choice_step,
+				choice[1], choice[3])
+		end
+	else
+		add_color_row(layout.rows[1], "Skin tone", "skin")
+		add_color_row(layout.rows[2], "Hair", "hair")
+		add_color_row(layout.rows[3], "Outfit", "tshirt")
+		add_color_row(layout.rows[4], "Pants", "pants")
+	end
 
 	return formspec
 		.. "box[" .. layout.back .. ";#455A64]"
@@ -209,6 +282,11 @@ local function load_skin(player)
 	load_data("hair")
 	load_data("tshirt")
 	load_data("pants")
+	for _, rows in pairs(choices) do
+		for _, choice in ipairs(rows) do
+			load_data(choice[1])
+		end
+	end
 end
 
 local function save_skin(player)
@@ -224,6 +302,11 @@ local function save_skin(player)
 	save_data("hair")
 	save_data("tshirt")
 	save_data("pants")
+	for _, rows in pairs(choices) do
+		for _, choice in ipairs(rows) do
+			save_data(choice[1])
+		end
+	end
 end
 
 local function color_of(player, data_name)
@@ -233,9 +316,16 @@ local function color_of(player, data_name)
 end
 
 get_texture = function(player)
+	local look = {}
+	for _, rows in pairs(choices) do
+		for _, choice in ipairs(rows) do
+			local name = choice[1]
+			look[name] = skins_array[name][skin_indexes[player][name]]
+		end
+	end
 	return {bc_core.character_texture(color_of(player, "skin"),
 		color_of(player, "tshirt"), color_of(player, "pants"),
-		color_of(player, "hair"))}
+		color_of(player, "hair"), look)}
 end
 
 for _, gender in ipairs(skins_array.gender) do
@@ -344,6 +434,7 @@ minetest.register_on_leaveplayer(function(player)
 	skin_indexes[player] = nil
 	skin_temp[player] = nil
 	editing[player] = nil
+	tabs[player] = nil
 end)
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)
@@ -395,6 +486,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 				field:match("^([%a]+)_color_([%a]+)$")
 			if data_name and skins_array[data_name] then
 				select_color(data_name, color_name)
+			elseif field:find("^tab_") then
+				tabs[player] = field:sub(5)
 			elseif field:find("_back$") then
 				local data_name = field:match("(.+)_back$")
 				switch_skin(data_name, -1)
@@ -422,6 +515,8 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 			skin_temp[player] = nil
 			quit = true
 		end
+
+		if quit then tabs[player] = nil end
 
 		if not quit then
 			if phone then

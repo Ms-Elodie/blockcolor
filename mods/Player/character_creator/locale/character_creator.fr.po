@@ -114,3 +114,87 @@ msgstr "Miaou ! Tu es maintenant la maire Elodie."
 
 msgid "You are yourself again."
 msgstr "Tu as retrouvé ton personnage."
+
+msgid "Colors"
+msgstr "Couleurs"
+
+msgid "Accessories"
+msgstr "Accessoires"
+
+msgid "Patterns"
+msgstr "Motifs"
+
+msgid "Hairstyle"
+msgstr "Coiffure"
+
+msgid "Hat"
+msgstr "Chapeau"
+
+msgid "Glasses"
+msgstr "Lunettes"
+
+msgid "Ears"
+msgstr "Oreilles"
+
+msgid "Tail"
+msgstr "Queue"
+
+msgid "none"
+msgstr "sans"
+
+msgid "classic"
+msgstr "classique"
+
+msgid "short"
+msgstr "court"
+
+msgid "long"
+msgstr "long"
+
+msgid "ponytail"
+msgstr "queue de cheval"
+
+msgid "buns"
+msgstr "chignons"
+
+msgid "spiky"
+msgstr "en pics"
+
+msgid "curly"
+msgstr "bouclé"
+
+msgid "cap"
+msgstr "casquette"
+
+msgid "beanie"
+msgstr "bonnet"
+
+msgid "straw"
+msgstr "paille"
+
+msgid "crown"
+msgstr "couronne"
+
+msgid "round"
+msgstr "rondes"
+
+msgid "sunglasses"
+msgstr "soleil"
+
+msgid "cat"
+msgstr "chat"
+
+msgid "stripes"
+msgstr "rayures"
+
+msgid "dots"
+msgstr "pois"
+
+msgid "checks"
+msgstr "carreaux"
+
+msgid "heart"
+msgstr "cœur"
+
+msgid "star"
+msgstr "étoile"

@@ -200,16 +200,64 @@ local function safe_color(color, fallback)
 	return fallback
 end
 
-function bc_core.character_texture(skin, outfit, pants, hair)
+bc_core.looks = dofile(minetest.get_modpath("bc_core") .. "/looks.lua")
+
+local part_colours = {}
+for _, part in ipairs(bc_core.looks.parts) do
+	part_colours[part[1]] = part[2] or false
+end
+
+-- `look` optionally holds a hairstyle, a hat, glasses, ears, a tail and the
+-- patterns of the top and pants.
+function bc_core.character_texture(skin, outfit, pants, hair, look)
 	local function layer(part, color, fallback)
 		return "^(bc_character_" .. part .. "_mask.png^[colorize:"
 			.. safe_color(color, fallback) .. ":255)"
 	end
-	return "bc_character_base.png"
+	outfit = safe_color(outfit, "#1e88e5")
+	pants = safe_color(pants, "#43a047")
+	hair = safe_color(hair, "#5d4037")
+	local texture = "bc_character_base.png"
 		.. layer("skin", skin, "#f4d0ad")
-		.. layer("outfit", outfit, "#1e88e5")
-		.. layer("pants", pants, "#43a047")
-		.. layer("hair", hair, "#5d4037")
+		.. layer("outfit", outfit)
+		.. layer("pants", pants)
+		.. layer("hair", hair)
+
+	-- Dark on light clothes, white on the others.
+	local function contrast(color)
+		local r, g, b = color:match("#(%x%x)(%x%x)(%x%x)")
+		local light = 0.299 * tonumber(r, 16) + 0.587 * tonumber(g, 16)
+			+ 0.114 * tonumber(b, 16) > 180
+		return light and "#37474f" or "#ffffff"
+	end
+
+	look = look or {}
+	local style = look.hairstyle or "classic"
+	local hat = look.hat or "none"
+	local worn = {style, hat, hat .. "_trim", look.glasses or "none",
+		"top_" .. (look.top_pattern or "none"),
+		"pants_" .. (look.pants_pattern or "none")}
+	if hat == "none" then worn[#worn + 1] = style .. "_top" end
+	if look.ears == "cat" then
+		worn[#worn + 1] = "cat_ears"
+		worn[#worn + 1] = "cat_ears_inner"
+	end
+	if look.tail == "cat" then
+		worn[#worn + 1] = "cat_tail"
+		worn[#worn + 1] = "cat_tail_tip"
+	end
+	for _, part in ipairs(worn) do
+		local colour = part_colours[part]
+		if colour == "outfit" then
+			colour = contrast(outfit)
+		elseif colour == "pants" then
+			colour = contrast(pants)
+		end
+		if colour ~= nil then
+			texture = texture .. layer(part, colour or hair)
+		end
+	end
+	return texture
 end
 
 -- The colours of the furniture, the same as the character's clothes.

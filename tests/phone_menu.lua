@@ -358,7 +358,12 @@ function table.copy(list)
 	return copy
 end
 bc_core.registered_player_models = {}
-bc_core.character_texture = function(...) return table.concat({...}, "+") end
+bc_core.looks = dofile("mods/bc_core/looks.lua")
+local worn_look
+bc_core.character_texture = function(skin, outfit, pants, hair, look)
+	worn_look = look
+	return table.concat({skin, outfit, pants, hair}, "+")
+end
 local worn_model
 bc_core.player_set_model = function(_, model) worn_model = model end
 bc_core.player_set_textures = ignore
@@ -396,6 +401,29 @@ assert(attributes["character_creator:gender"] == "male", "Save keeps the model")
 open_editor()
 press("main")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "the home bar leaves the editor")
+
+-- Accessories and patterns have their own tabs, and are saved like colours.
+open_editor()
+press("tab_style")
+check_bounds("character")
+press("hat_next")
+press("ears_next")
+press("tail_next")
+press("hairstyle_back")
+assert(worn_look.hat == "cap" and worn_look.ears == "cat" and worn_look.tail == "cat"
+	and worn_look.hairstyle == "curly", "the accessories must be worn")
+press("tab_clothes")
+check_bounds("character")
+press("top_pattern_next")
+press("skin_save")
+assert(attributes["character_creator:hat"] == "cap"
+	and attributes["character_creator:top_pattern"] == "stripes", "Save keeps the look")
+open_editor()
+assert(formspec:find(";skin_color_dark;", 1, true), "the editor reopens on the colours")
+press("tab_style")
+press("hat_next")
+press("skin_cancel")
+assert(worn_look.hat == "cap", "Back must undo the accessory")
 
 -- The secret words turn the player into the mayor and back.
 assert(not chat("test", "miaou"), "other messages must reach the chat")
