@@ -23,28 +23,73 @@ function bc_core.gui_base(width, height, title)
 	return form
 end
 
--- Smartphone-shaped screen (6.4 x 11.6). The bar at the bottom is a button:
+-- Smartphone-shaped screen (6.4 x 11.6), or the whole screen on a touch device
+-- held in landscape (see bc_core.phone_layout). The bar at the bottom is a button:
 -- it sends `home_field`, and also closes the formspec when `home_closes` is set.
+-- Every page must end with bc_core.gui_phone_end(player).
 function bc_core.gui_phone(title, home_field, home_closes, player)
-	local form = "formspec_version[4]size[6.4,11.6]no_prepend[]"
-		.. "bgcolor[#00000000;false]"
-		.. "background[0,0;6.4,11.6;" .. bc_core.wallpaper_texture(bc_core.get_wallpaper(player)) .. "]"
+	local layout = bc_core.phone_layout(player)
+	local wallpaper = bc_core.get_wallpaper(player)
+	local form
+	if layout then
+		local size = ("%.2f,%.2f"):format(layout.width, layout.height)
+		form = "formspec_version[4]size[" .. size .. "]padding[0,0]no_prepend[]"
+			.. "bgcolor[#000000;true]"
+			.. "background[0,0;" .. size .. ";bc_wall_" .. wallpaper .. ".png]"
+	else
+		-- Less padding than usual, so the phone is a bit bigger on the screen.
+		form = "formspec_version[4]size[6.4,11.6]padding[0.05,0.01]no_prepend[]"
+			.. "bgcolor[#00000000;false]"
+			.. "background[0,0;6.4,11.6;" .. bc_core.wallpaper_texture(wallpaper) .. "]"
+	end
+	form = form
 		.. "style_type[label;textcolor=#F5F7FA]"
 		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
-		.. "label[0.4,0.55;BlockColor]"
+	local home_area, title_at = "2.2,10.95;2,0.3", "0.55,1.2"
+	if layout then
+		form = form .. ("container[%.2f,%.2f]"):format(layout.x, layout.y)
+		home_area, title_at = "7.3,9.45;3,0.45", "0.5,1.05"
+	end
+	form = form
 		.. "style[" .. home_field .. ";border=false]"
 		.. (home_closes and "image_button_exit" or "image_button")
-		.. "[2.2,10.95;2,0.3;bc_phone_home.png;" .. home_field .. ";]"
+		.. "[" .. home_area .. ";bc_phone_home.png;" .. home_field .. ";]"
 	if title then
-		form = form .. "label[0.55,1.2;" .. minetest.formspec_escape(title) .. "]"
+		form = form .. "label[" .. title_at .. ";" .. minetest.formspec_escape(title) .. "]"
 	end
 	return form
 end
 
--- Centred text that wraps, for narrow spaces.
+function bc_core.gui_phone_end(player)
+	return bc_core.phone_layout(player) and "container_end[]" or ""
+end
+
+-- Returns the full-screen canvas for players using touch controls in landscape,
+-- or nil for the portrait phone. Players can also force it, to try it on a
+-- computer (see the wallpaper page). Pages are laid out in a 17.6 x 10 area which
+-- is placed at (x, y) in the middle of the canvas.
+function bc_core.phone_layout(player)
+	if not player then return nil end
+	local forced = player:get_attribute("blockcolor:landscape") == "on"
+	local info = minetest.get_player_window_information
+		and minetest.get_player_window_information(player:get_player_name())
+	local landscape = info and info.size.x > info.size.y
+	if not forced and not (landscape and info.touch_controls) then
+		return nil
+	end
+	local ratio = landscape and info.size.x / info.size.y or 16 / 9
+	local height = math.max(10, 17.6 / ratio,
+		info and info.max_formspec_size.y or 0)
+	local width = height * ratio
+	return {width = width, height = height,
+		x = (width - 17.6) / 2, y = (height - 10) / 2}
+end
+
+-- Centred text that wraps, for narrow spaces. The font keeps its size when the
+-- screen shrinks the phone, so it is small enough for long words to stay visible.
 function bc_core.gui_caption(x, y, width, height, name, text)
 	return ("hypertext[%.2f,%.2f;%.2f,%.2f;%s;%s]"):format(x, y, width, height, name,
-		minetest.formspec_escape("<global halign=center color=#F5F7FA size=13>" .. text))
+		minetest.formspec_escape("<global halign=center color=#F5F7FA size=11>" .. text))
 end
 
 -- Phone backgrounds, in the order of the wallpaper page. The first is the default.

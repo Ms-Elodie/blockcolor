@@ -492,8 +492,8 @@ end
 
 local boards = {}
 
-function boards.snake(game)
-	local size, left, top = 0.45, 0.72, 1.55
+function boards.snake(game, area)
+	local size, left, top = area.size, area.left, area.top
 	local form = {("box[%.2f,%.2f;%.2f,%.2f;#000000FF]"):format(
 		left, top, snake.width * size, snake.height * size)}
 	local function cell(part, color)
@@ -508,8 +508,8 @@ function boards.snake(game)
 	return table.concat(form)
 end
 
-function boards.tetris(game)
-	local size, left, top = 0.38, 0.65, 1.55
+function boards.tetris(game, area)
+	local size, left, top = area.size, area.left, area.top
 	local form = {("box[%.2f,%.2f;%.2f,%.2f;#000000FF]"):format(
 		left, top, tetris.width * size, tetris.height * size)}
 	local function cell(column, row, color)
@@ -531,21 +531,18 @@ function boards.tetris(game)
 		end
 	end
 
-	form[#form + 1] = "label[4.65,1.8;" .. minetest.formspec_escape(S("Next")) .. "]"
+	form[#form + 1] = ("label[%s,%s;%s]"):format(area.next_x, area.next_y,
+		minetest.formspec_escape(S("Next")))
 	local next_piece = pieces[game.next]
 	for _, part in ipairs(next_piece.cells) do
-		form[#form + 1] = square(4.65 + part[1] * 0.28, 2.35 + part[2] * 0.28,
-			0.25, next_piece.color)
+		form[#form + 1] = square(area.next_x + part[1] * 0.28,
+			area.next_y + 0.55 + part[2] * 0.28, 0.25, next_piece.color)
 	end
-	form[#form + 1] = "label[4.65,3.4;" .. minetest.formspec_escape(
-		S("Level: @1", tetris.level(game))) .. "]"
-	form[#form + 1] = "label[4.65,3.9;" .. minetest.formspec_escape(
-		S("Lines: @1", game.lines)) .. "]"
 	return table.concat(form)
 end
 
-function boards.glouton(game)
-	local size, left, top = 0.45, 0.72, 1.55
+function boards.glouton(game, area)
+	local size, left, top = area.size, area.left, area.top
 	local form = {("box[%.2f,%.2f;%.2f,%.2f;#000000FF]"):format(
 		left, top, glouton.width * size, glouton.height * size)}
 	local function cell(x, y, scale, color)
@@ -580,43 +577,93 @@ function boards.glouton(game)
 	return table.concat(form)
 end
 
-local function draw_list(formspec, player)
+local function draw_list(formspec, player, wide)
 	for index, entry in ipairs(list) do
-		local y = 1.8 + (index - 1) * 1.8
+		local x, y, width, height = 0.55, 1.8 + (index - 1) * 1.8, 5.3, 1
+		if wide then
+			x, y, width, height = 1.3 + (index - 1) * 5.2, 2.2, 4.6, 3.8
+		end
 		formspec = formspec
-			.. button(0.55, y, 5.3, 1, "game_open_" .. entry.id, entry.title, entry.color)
-			.. "label[0.65," .. (y + 1.3) .. ";" .. minetest.formspec_escape(
-				S("Best score: @1", best(player, entry.id))) .. "]"
+			.. button(x, y, width, height, "game_open_" .. entry.id, entry.title, entry.color)
+			.. "label[" .. (x + 0.1) .. "," .. (y + height + 0.3) .. ";"
+			.. minetest.formspec_escape(S("Best score: @1", best(player, entry.id))) .. "]"
+	end
+	if wide then
+		return formspec .. button(6.05, 8.2, 5.5, 0.85, "main", S("Back to menu"))
 	end
 	return formspec .. button(0.55, 10.1, 5.3, 0.7, "main", S("Back to menu"))
 end
 
-local function draw_game(formspec, player, id)
+-- Where the board goes: under the score on the phone, or centred in landscape
+-- with the buttons on both sides like a handheld console.
+local function board_area(id, wide)
+	local logic = games.logic[id]
+	if wide then
+		local size = 7.8 / logic.height
+		return {size = size, left = 8.8 - logic.width * size / 2, top = 1.3,
+			next_x = 13.1, next_y = 1.6}
+	end
+	local size = id == "tetris" and 0.38 or 0.45
+	return {size = size, left = id == "tetris" and 0.65 or 0.72, top = 1.55,
+		next_x = 4.65, next_y = 1.8}
+end
+
+local function draw_game(formspec, player, id, wide)
 	local state = session(player)
 	state[id] = state[id] or games.logic[id].new()
 	local game = state[id]
 	local running = state.current == id
+	local area = board_area(id, wide)
 
-	formspec = formspec
-		.. "label[2.1,1.2;" .. minetest.formspec_escape(
-			S("Score: @1", game.score)) .. "]"
-		.. "label[4.2,1.2;" .. minetest.formspec_escape(
-			S("Best: @1", math.max(best(player, id), game.score))) .. "]"
-		.. boards[id](game)
-	if game.lives then
-		formspec = formspec .. "label[0.65,7.62;" .. minetest.formspec_escape(
-			S("Lives: @1", game.lives)) .. "]"
+	local function label(x, y, text)
+		formspec = formspec .. "label[" .. x .. "," .. y .. ";"
+			.. minetest.formspec_escape(text) .. "]"
 	end
-	if id ~= "tetris" then
-		local level = game.level or games.logic[id].level(game)
-		formspec = formspec .. "label[4.4,7.62;" .. minetest.formspec_escape(
-			S("Level: @1", level)) .. "]"
+	local level = game.level or games.logic[id].level(game)
+	local score = S("Score: @1", game.score)
+	local record = S("Best: @1", math.max(best(player, id), game.score))
+	formspec = formspec .. boards[id](game, area)
+	if wide then
+		label(0.6, 1.7, score)
+		label(0.6, 2.25, record)
+		label(0.6, 2.8, S("Level: @1", level))
+		if game.lives then label(0.6, 3.35, S("Lives: @1", game.lives)) end
+		if game.lines then label(0.6, 3.35, S("Lines: @1", game.lines)) end
+	else
+		label(2.1, 1.2, score)
+		label(4.2, 1.2, record)
+		if id == "tetris" then
+			label(4.65, 3.4, S("Level: @1", level))
+			label(4.65, 3.9, S("Lines: @1", game.lines))
+		else
+			if game.lives then label(0.65, 7.62, S("Lives: @1", game.lives)) end
+			label(4.4, 7.62, S("Level: @1", level))
+		end
 	end
 
 	local play = game.over and S("Replay") or (running and S("Pause") or S("Play"))
 	if game.over then
-		formspec = formspec .. "box[1.2,4;4,0.8;#000000EE]"
-			.. bc_core.gui_caption(1.2, 4.15, 4, 0.6, "over", S("Game over"))
+		local x, y = 1.2, 4
+		if wide then x, y = 6.8, 4.8 end
+		formspec = formspec .. ("box[%.2f,%.2f;4,0.8;#000000EE]"):format(x, y)
+			.. bc_core.gui_caption(x, y + 0.15, 4, 0.6, "over", S("Game over"))
+	end
+
+	if wide then
+		-- Arrows under the left thumb, actions under the right one.
+		formspec = formspec
+			.. button(0.45, 5.45, 1.55, 1.55, "game_left", "<")
+			.. button(3.55, 5.45, 1.55, 1.55, "game_right", ">")
+			.. button(2, 7, 1.55, 1.55, "game_down", "v")
+			.. button(2, 3.9, 1.55, 1.55, "game_up", id == "tetris" and S("Rotate") or "^")
+			.. button(13.1, 5.3, 3.8, 1.6, "game_play", play, "#2E7D32")
+		if id == "tetris" then
+			formspec = formspec .. button(13.1, 3.55, 3.8, 1.55, "game_drop", S("Drop"))
+		end
+		return formspec
+			.. button(13.1, 7.15, 3.8, 0.85, "game_new", S("New game"))
+			.. button(13.1, 8.2, 1.8, 0.85, "main", S("Menu"))
+			.. button(15.1, 8.2, 1.8, 0.85, "game_list", S("Games"))
 	end
 
 	if id == "tetris" then
@@ -645,11 +692,11 @@ function games.has_page(page)
 	return page == "games" or games.logic[tostring(page):match("^game_(.+)$")] ~= nil
 end
 
-function games.draw(formspec, player, page)
+function games.draw(formspec, player, page, wide)
 	if page == "games" then
-		return draw_list(formspec, player)
+		return draw_list(formspec, player, wide)
 	end
-	return draw_game(formspec, player, page:match("^game_(.+)$"))
+	return draw_game(formspec, player, page:match("^game_(.+)$"), wide)
 end
 
 ----------------------------------------------------------------------------

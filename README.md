@@ -82,6 +82,13 @@ of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
 The **Wallpaper** app changes the background of the phone: eight are provided,
 and each player's choice is saved.
 
+On a touch device held in landscape (Android phones and tablets), the menu takes
+the whole screen, like the system of a real phone, with layouts and wallpapers
+made for it. To try it on a computer, use the **Full screen landscape** button at
+the bottom of the Wallpaper app. A smaller game window (or a higher
+`gui_scaling` setting) fills more of the screen; the `touch_controls = true`
+client setting imitates a touch device.
+
 The **Games** app contains three mini-games played with on-screen buttons (a
 menu cannot read the keyboard):
 
