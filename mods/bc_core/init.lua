@@ -25,10 +25,10 @@ end
 
 -- Smartphone-shaped screen (6.4 x 11.6). The bar at the bottom is a button:
 -- it sends `home_field`, and also closes the formspec when `home_closes` is set.
-function bc_core.gui_phone(title, home_field, home_closes)
+function bc_core.gui_phone(title, home_field, home_closes, player)
 	local form = "formspec_version[4]size[6.4,11.6]no_prepend[]"
 		.. "bgcolor[#00000000;false]"
-		.. "background[0,0;6.4,11.6;bc_phone.png]"
+		.. "background[0,0;6.4,11.6;" .. bc_core.wallpaper_texture(bc_core.get_wallpaper(player)) .. "]"
 		.. "style_type[label;textcolor=#F5F7FA]"
 		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
 		.. "label[0.4,0.55;BlockColor]"
@@ -45,6 +45,22 @@ end
 function bc_core.gui_caption(x, y, width, height, name, text)
 	return ("hypertext[%.2f,%.2f;%.2f,%.2f;%s;%s]"):format(x, y, width, height, name,
 		minetest.formspec_escape("<global halign=center color=#F5F7FA size=13>" .. text))
+end
+
+-- Phone backgrounds, in the order of the wallpaper page. The first is the default.
+bc_core.wallpapers = {"night", "black", "ocean", "sunset", "forest", "space", "candy", "blocks"}
+
+function bc_core.wallpaper_texture(id)
+	return id == "night" and "bc_phone.png" or "bc_phone_" .. id .. ".png"
+end
+
+function bc_core.get_wallpaper(player)
+	-- get_attribute may return no value at all
+	local saved = player and player:get_attribute("blockcolor:wallpaper")
+	for _, id in ipairs(bc_core.wallpapers) do
+		if id == saved then return id end
+	end
+	return bc_core.wallpapers[1]
 end
 
 local function safe_color(color, fallback)

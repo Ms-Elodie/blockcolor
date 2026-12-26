@@ -79,6 +79,8 @@ opens the character editor, the vehicle and block collections, the letters and
 numbers pages, the settings, the village screen and the games. The bar at the
 bottom of the screen returns to the home screen. The character editor is a page
 of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
+The **Wallpaper** app changes the background of the phone: eight are provided,
+and each player's choice is saved.
 
 The **Games** app contains three mini-games played with on-screen buttons (a
 menu cannot read the keyboard):

@@ -55,7 +55,7 @@ local function get_formspec(player, standalone)
 	local idle = model and model.animations.stand or {x = 1, y = 19}
 	local exit = standalone and "button_exit" or "button"
 	local formspec = bc_core.gui_phone(S("Customize your character"),
-			standalone and "skin_cancel" or "main", standalone)
+			standalone and "skin_cancel" or "main", standalone, player)
 		.. "box[0.55,1.5;5.3,4.2;#111A28]"
 		.. "model[1.6,1.55;3.2,4.1;character_preview;" .. model_name .. ";"
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
