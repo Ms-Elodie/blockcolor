@@ -98,9 +98,10 @@ local car = {
 		physical = true,
 		collide_with_objects = false, -- Fixes a MT 0.4.16 engine bug
 		collisionbox = {-0.53, -0.75, -0.53, 0.53, 0.75, 0.53},
-		visual = "wielditem",
-		visual_size = {x = 1.0, y = 1.0}, -- Scale up of nodebox is these * 1.5
-		textures = {"driftcar:driftcar_nodebox" .. name},
+		visual = "mesh",
+		mesh = "driftcar.obj",
+		textures = bc_core.vehicle_textures(colour),
+		backface_culling = false,
 		stepheight = 0.6,
 	},
 
@@ -118,9 +119,7 @@ function car.on_rightclick(self, clicker)
 	if self.driver and name == self.driver then
 		-- Detach
 		self.driver = nil
-		clicker:set_detach()
-		bc_core.player_attached[name] = false
-		bc_core.player_set_animation(clicker, "stand" , 30)
+		bc_core.player_unboard(clicker)
 		local pos = clicker:get_pos()
 		minetest.after(0.1, function()
 			clicker:set_pos(pos)
@@ -136,12 +135,7 @@ function car.on_rightclick(self, clicker)
 			clicker:set_detach()
 		end
 		self.driver = name
-		clicker:set_attach(self.object, "",
-			{x = 0, y = -1, z = 0}, {x = 0, y = -1, z = 0})
-		bc_core.player_attached[name] = true
-		minetest.after(0.2, function()
-			bc_core.player_set_animation(clicker, "sit" , 30)
-		end)
+		bc_core.player_board(clicker, self.object, 6)
 		clicker:set_look_horizontal(self.object:get_yaw())
 	end
 end
@@ -159,8 +153,7 @@ function car.on_punch(self, puncher)
 	if self.driver and name == self.driver then
 		-- Detach
 		self.driver = nil
-		puncher:set_detach()
-		bc_core.player_attached[name] = false
+		bc_core.player_unboard(puncher)
 	end
 	if not self.driver then
 		-- Move to inventory
@@ -419,36 +412,6 @@ minetest.register_craftitem("driftcar:driftcar" .. name, {
 		end
 		return itemstack
 	end,
-})
-
-
--- Nodebox
-
-minetest.register_node("driftcar:driftcar_nodebox" ..name, {
-	description = "Drift Car Nodebox" ..name,
-	tiles = { -- Top, base, right, left, front, back
-		"driftcar_top.png^[colorize:#"..colour..":70",
-		"driftcar_base.png^[colorize:#"..colour..":70",
-		"driftcar_right.png^[colorize:#"..colour..":70",
-		"driftcar_left.png^[colorize:#"..colour..":70",
-		"driftcar_front.png^[colorize:#"..colour..":70",
-		"driftcar_back.png^[colorize:#"..colour..":70",
-	},
-	paramtype = "light",
-	drawtype = "nodebox",
-		node_box = {
-			type = "fixed",
-			fixed = { -- Widmin, heimin, lenmin, widmax, heimax, lenmax
-				{-0.5,    0.125, -0.5,     0.5,     0.5,    0.4375}, -- Upper
-				{-0.5,   -0.375, -0.5,     0.5,     0.125,  0.5},    -- Lower
-				{-0.5,   -0.5,   -0.5,    -0.3125, -0.375, -0.1875}, -- Wheels
-				{0.3125, -0.5,   -0.5,     0.5,    -0.375, -0.1875},
-				{-0.5,   -0.5,    0.1875, -0.3125, -0.375,  0.5},
-				{0.3125, -0.5,    0.1875,  0.5,    -0.375,  0.5},
-			},
-		},
-	use_texture_alpha = "clip",
-	groups = {not_in_creative_inventory = 1},
 })
 
 end

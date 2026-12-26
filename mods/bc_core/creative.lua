@@ -49,7 +49,8 @@ function minetest.handle_node_drops(pos, drops, digger)
 	local inv = digger:get_inventory()
 	if inv then
 		for _, item in ipairs(drops) do
-			if not inv:contains_item("main", item, true) then
+			-- the held copy carries the player's hand colours in its metadata
+			if not inv:contains_item("main", item) then
 				inv:add_item("main", item)
 			end
 		end

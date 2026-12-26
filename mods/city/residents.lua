@@ -2,8 +2,13 @@ return function(city)
 	local core, V = core, city.V
 	local S = city.S
 	local model_names = {
-		Male = "character_animated.b3d",
-		Female = "character_animated.b3d",
+		Male = bc_core.character_models.male,
+		Female = bc_core.character_models.female,
+	}
+	local hair_colors = {
+		black = "#252525", brown = "#5d4037", blond = "#e8c15a",
+		yellow = "#e8c15a", orange = "#c4651f", red = "#b8461f",
+		white = "#eeeeee", pink = "#e91e63", blue = "#1e88e5", green = "#43a047",
 	}
 	local appearance_colors = {
 		black = "#252525", blue = "#1e88e5", green = "#43a047",
@@ -927,7 +932,8 @@ return function(city)
 			local skin_color = appearance_skin_colors[self.skin_color]
 				or appearance_skin_colors.light
 			local textures = {bc_core.character_texture(
-				skin_color, outfit_color, pants_color)}
+				skin_color, outfit_color, pants_color,
+				hair_colors[self.hair_color] or hair_colors.black)}
 			self.object:set_properties({
 				mesh = model_names[self.gender],
 				textures = textures,

@@ -4,6 +4,16 @@ return {
 		medium = "#bd8059",
 		dark = "#70482f",
 	},
+	hair = {
+		black = "#252525",
+		brown = "#5d4037",
+		blond = "#e8c15a",
+		red = "#b8461f",
+		white = "#eeeeee",
+		pink = "#e91e63",
+		blue = "#1e88e5",
+		green = "#43a047",
+	},
 	tshirt = {
 		black = "#252525",
 		blue = "#1e88e5",

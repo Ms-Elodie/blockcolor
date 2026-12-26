@@ -34,7 +34,7 @@ local entries = {
 	{S("Flag"), S("A piece of colored cloth used as a symbol or a decoration."), "flag.png"},
 	{S("Flower"), S("A plant that brings color to gardens."), "flowers.png"},
 	{S("Fridge"), S("It keeps food cold in the kitchen."), "frigo.png"},
-	{S("Eyes"), S("Part of your character. You can choose their color."), "bc_phone_app_palette.png"},
+	{S("Eyes"), S("Part of your character. They let you see the world."), "bc_phone_app_palette.png"},
 	{S("Factory"), S("A family of industrial blocks: traps, stairs and ladders."), "fbstair.png"},
 	{S("Garden"), S("A piece of land with flowers and trees, often behind a fence."), "flowers.png"},
 	{S("GPS"), S("A phone app that takes you to your plot, to the city or to your saved places."), "bc_phone_app_gps.png"},

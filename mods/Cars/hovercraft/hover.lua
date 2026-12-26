@@ -50,12 +50,14 @@ function hover:register_hovercraft(name, def)
 				self.thrust = 0
 				self.player = nil
 				self.object:set_animation({x=0, y=0}, 30)
-				clicker:set_animation({x=0, y=0})
+				bc_core.player_attached[clicker:get_player_name()] = false
+				bc_core.player_set_animation(clicker, "stand")
 				clicker:set_detach()
 			elseif not self.player then
 				self.player = clicker
 				clicker:set_attach(self.object, "", {x=-2,y=16.5,z=0}, {x=0,y=90,z=0})
-				clicker:set_animation({x=81, y=81})
+				bc_core.player_attached[clicker:get_player_name()] = true
+				bc_core.player_set_animation(clicker, "sit")
 				local yaw = clicker:get_look_yaw()
 				self.object:set_yaw(yaw)
 				self.yaw = yaw
@@ -114,7 +116,7 @@ function hover:register_hovercraft(name, def)
 					minetest.sound_play("hovercraft_jump", {object = self.object})
 				end
 				if ctrl.sneak then
-					self.player:set_animation({x=81, y=81})
+					bc_core.player_set_animation(self.player, "sit")
 				end
 			end
 			local pos = self.object:get_pos()
