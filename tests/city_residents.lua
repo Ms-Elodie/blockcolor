@@ -1,0 +1,118 @@
+-- Run from the repository root with: lua tests/city_residents.lua
+local function V(x, y, z) return {x = x, y = y, z = z} end
+
+vector = {
+	round = function(p)
+		return V(math.floor(p.x + 0.5), math.floor(p.y + 0.5), math.floor(p.z + 0.5))
+	end,
+	offset = function(p, x, y, z) return V(p.x + x, p.y + y, p.z + z) end,
+	distance = function(a, b)
+		return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
+	end,
+	equals = function(a, b) return a.x == b.x and a.y == b.y and a.z == b.z end,
+}
+bc_core = {registered_player_models = {["character_animated.b3d"] = {
+	textures = {}, animations = {},
+}}}
+
+local entities, placed, goal = {}, {}, nil
+core = {
+	register_chatcommand = function() end,
+	register_on_player_receive_fields = function() end,
+	register_on_joinplayer = function() end,
+	register_on_leaveplayer = function() end,
+	register_globalstep = function() end,
+	register_node = function() end,
+	register_entity = function(name, def) entities[name] = def end,
+	registered_nodes = setmetatable({
+		air = {walkable = false}, solid = {walkable = true},
+	}, {__index = function() return {walkable = true} end}),
+	-- Two floors of a standard house: walkable space at y = 0 and y = 3.
+	get_node = function(pos)
+		return {name = (pos.y == 0 or pos.y == 3) and "air" or "solid"}
+	end,
+	set_node = function(pos, node)
+		placed[pos.x .. "," .. pos.y .. "," .. pos.z] = node
+	end,
+	get_objects_inside_radius = function() return {} end,
+	find_nodes_in_area = function() return {} end,
+	find_path = function(_, to) goal = to return {to} end,
+}
+
+local site = {id = 1, origin = V(0, 0, 0), houses = {
+	{x = 0, y = 0, z = 0, s = 1, plan = "standard"},
+}}
+local city = {
+	V = V, S = function(message) return message end,
+	sites = {site}, bonds = {},
+	get_site = function() return site end,
+}
+dofile("mods/city/residents.lua")(city)
+dofile("mods/city/layout.lua")(city)
+
+local function resident(y)
+	local half = 0.95
+	local pos = V(5, y - 0.5 + half, 5)
+	return {
+		object = {
+			get_pos = function() return pos end,
+			set_pos = function(_, p) pos = p end,
+			get_rotation = function() return V(0, 0, 0) end,
+			set_rotation = function() end,
+			set_properties = function() end,
+		},
+		city_id = 1, house = 1, role = 1, half = half,
+		needs = {energy = 10, hunger = 80, hygiene = 50, social = 50},
+		needs_timer = 0, emotion_timer = 0, voice_timer = 100,
+		emotion = "content", queue = {}, wait = 0, pause = 0,
+	}
+end
+
+for _, action in ipairs({"sleep", "eat", "wash"}) do
+	local walker = resident(0)
+	walker.task, walker.started = {action = action, pos = V(9, 0, 9)}, false
+	city.stop_resident(walker)
+	assert(walker.needs.energy == 10 and walker.needs.hunger == 80
+			and walker.needs.hygiene == 50,
+		"an activity cancelled before it starts must not satisfy needs: " .. action)
+end
+local eater = resident(0)
+eater.task, eater.started = {action = "eat", pos = V(9, 0, 9)}, true
+city.stop_resident(eater)
+assert(eater.needs.hunger == 35, "a started activity must still satisfy its need")
+
+local function walk_goal(from_y, target_y)
+	local walker = resident(from_y)
+	walker.queue = {{action = "eat", pos = V(10, target_y, 3)}}
+	goal = nil
+	entities["city:resident"].on_step(walker, 0.1)
+	return goal
+end
+assert(walk_goal(3, 0).y == 0, "an upstairs resident must walk down to the object")
+assert(walk_goal(0, 3).y == 3, "a downstairs resident must walk up to the object")
+
+for _, plan in ipairs({"cabin", "bungalow"}) do
+	for _, s in ipairs({1, -1}) do
+		placed = {}
+		local house = {x = 0, y = 0, z = 0, s = s, plan = plan,
+			width = plan == "cabin" and 12 or 18, depth = plan == "cabin" and 10 or 14,
+			color = "red", roof = "black", door = "white"}
+		city.build_house(house, true)
+		local beds = 0
+		for x = 0, house.width do
+			for z = -house.depth, house.depth do
+				local node = placed[x .. ",0," .. z]
+				if node and node.name == "beds:bed_bottom_red" then
+					beds = beds + 1
+					-- facedir 0 points to +z and 2 points to -z
+					local head = placed[x .. ",0," .. (z + (node.param2 == 2 and -1 or 1))]
+					assert(head and head.name == "beds:bed_top_red",
+						"bed halves must line up in a " .. plan .. " with s=" .. s)
+				end
+			end
+		end
+		assert(beds == 1, "expected one bed in a " .. plan)
+	end
+end
+
+print("resident activity, floor and bed orientation checks passed")
