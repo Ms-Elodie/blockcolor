@@ -117,6 +117,19 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 end)
 
+-- Scooters
+
+minetest.register_on_player_receive_fields(function(player, formname, fields)
+	if fields.scooter then
+		local inventory = player:get_inventory()
+		inventory:set_list("main", {})
+		for _, colour in ipairs({"white", "black", "red", "orange", "yellow",
+				"pink", "green", "blue"}) do
+			inventory:add_item("main", "driftcar:scooter" .. colour)
+		end
+	end
+end)
+
 -- Service vehicles
 
 minetest.register_on_player_receive_fields(function(player, formname, fields)

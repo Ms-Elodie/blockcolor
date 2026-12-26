@@ -108,6 +108,14 @@ assert(inventory_plus.get_formspec(player, "settings"):find(";infos;", 1, true),
 assert(not inventory_plus.get_formspec(player, "main"):find(";infos;", 1, true),
 	"Infos is no longer on the home screen")
 
+-- The hidden paw of the Infos page turns the player into the mayor.
+local infos = dofile("mods/Menu/inventory_plus/infos.lua")
+local toggled
+character_creator = {toggle_mayor = function(who) toggled = who end}
+assert(not infos.handle(player, {}) and not toggled)
+assert(infos.handle(player, {paw = ""}) and toggled == player)
+character_creator = nil
+
 local games = dofile("mods/Menu/inventory_plus/games.lua")
 local snake, tetris, glouton = games.logic.snake, games.logic.tetris, games.logic.glouton
 

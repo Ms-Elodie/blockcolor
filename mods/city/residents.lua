@@ -646,6 +646,73 @@ return function(city)
 		return false
 	end
 
+	-- The car the player is driving, if its back seat is free.
+	local function ride_seat(player)
+		local car = player:get_attach()
+		local entity = car and car:get_luaentity()
+		if not entity or entity.driver ~= player:get_player_name()
+				or not entity.passenger_floor then
+			return nil
+		end
+		local passenger = entity.passenger
+		if passenger and passenger.riding == car and passenger.object:get_pos() then
+			return nil
+		end
+		return car, entity
+	end
+	city.ride_seat = ride_seat
+
+	function city.board_passenger(self, player)
+		local car, entity = ride_seat(player)
+		if not car or self.riding
+				or vector.distance(self.object:get_pos(), car:get_pos()) > 8 then
+			return false
+		end
+		city.stop_resident(self)
+		self.riding, entity.passenger = car, self
+		-- Sitting on the back of the car, behind the driver.
+		self.object:set_attach(car, "",
+			{x = 0, y = entity.passenger_floor + self.half * 10, z = -9},
+			{x = 0, y = 0, z = 0})
+		animate(self, "sit")
+		say(self)
+		return true
+	end
+
+	local function open_space(pos)
+		for height = 0, 1 do
+			local node = core.get_node(vector.round(vector.offset(pos, 0, height, 0)))
+			local def = core.registered_nodes[node.name]
+			if def and def.walkable then return false end
+		end
+		return true
+	end
+
+	-- Stays aboard while somebody drives, then steps out next to the car.
+	local function ride(self)
+		local car = self.riding
+		local entity = car:get_luaentity()
+		local pos = car:get_pos()
+		if pos then self.ride_pos, self.ride_yaw = pos, car:get_yaw() end
+		if pos and entity and entity.driver and self.object:get_attach() then return end
+		self.riding = nil
+		if entity then entity.passenger = nil end
+		self.object:set_detach()
+		if self.ride_pos then
+			local yaw = self.ride_yaw
+			local side = V(math.cos(yaw) * 1.3, 0, math.sin(yaw) * 1.3)
+			local ground = vector.offset(self.ride_pos, 0, -0.25, 0)
+			local target = self.ride_pos
+			for _, sign in ipairs({1, -1}) do
+				local beside = vector.offset(ground, side.x * sign, 0, side.z * sign)
+				if open_space(beside) then target = beside break end
+			end
+			self.object:set_pos(vector.offset(target, 0, self.half - 0.5, 0))
+		end
+		animate(self, "stand")
+		self.pause, self.follow_retry = 2, 0
+	end
+
 	local function choose_activity(self, site)
 		local objects = city.house_objects(site.houses[self.house])
 		local hour = core.get_timeofday()
@@ -827,6 +894,9 @@ return function(city)
 			.. core.formspec_escape(S("Ask how they are")) .. "]"
 			.. "button_exit[4.6,1.9;1.9,0.65;goodbye;"
 			.. core.formspec_escape(S("Say goodbye")) .. "]"
+			.. (not self.riding and ride_seat(player)
+				and "button_exit[2,2.75;3,0.65;ride;"
+					.. core.formspec_escape(S("Get in my car")) .. "]" or "")
 			.. "button_exit[2.35,3.65;2.3,0.55;close;"
 			.. core.formspec_escape(S("Close")) .. "]")
 	end
@@ -994,6 +1064,7 @@ return function(city)
 			local site = city.get_site(self.city_id)
 			if not site then self.object:remove() return end
 			update_needs(self, dtime)
+			if self.riding then ride(self) return end
 			if self.following_player and not core.get_player_by_name(self.following_player) then
 				self.following_player = nil
 				if self.task and self.task.follow then end_task(self) end
@@ -1022,6 +1093,8 @@ return function(city)
 					if not player then
 						self.following_player = nil
 					else
+						-- A follower hops into the car of the player.
+						if city.board_passenger(self, player) then return end
 						self.follow_retry = (self.follow_retry or 0) - dtime
 						if self.follow_retry <= 0 then
 							self.follow_retry = 2

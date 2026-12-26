@@ -71,7 +71,14 @@ encouraging players to create with shapes, contrast, and architecture.
   wardrobes, desks, computers and benches. Glass makes thin framed windows that
   join the walls and the panes next to them.
 - Open-cockpit cars, airboats and spaceships: the character stays visible while
-  riding.
+  riding. Press jump in a car to honk; in the police car, ambulance and fire
+  engine it switches the siren on and off.
+- Kick scooters in the eight colours (**Vehicles → Scooter**): you ride them
+  standing up.
+- Passengers: ask a nearby villager, Mayor Elodie included, to **Get in my car**
+  from their talk menu while you drive (not in a fire engine, ambulance, post
+  van or scooter). A villager who is following you climbs in by themself, and
+  steps out when you leave the car.
 - The ambient music loop and neighborhood traffic are active by default.
   `/music` toggles the music; its volume can be changed in Settings without
   restarting the current track. Music and city ambience have separate volume
@@ -112,7 +119,8 @@ Palette too. The last three choices stay under **Recent**, the city wand has its
 own button and **Back to menu** returns to the home screen.
 
 - **Brush**: use it on a block, carpet, pane, light, fence, flower, letter, chair
-  or bed to repaint it in the brush colour without breaking it.
+  or bed to repaint it in the brush colour without breaking it. It also repaints
+  an empty car or scooter.
 - **Undo** (in the Palette) takes back your last placed, broken or painted blocks,
   up to 20. The text of a broken sign is not restored.
 

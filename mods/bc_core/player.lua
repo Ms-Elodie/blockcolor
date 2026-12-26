@@ -228,14 +228,14 @@ function bc_core.player_interact_seat(player, itemstack, pointed_thing)
 end
 
 -- Seats a player on a vehicle; height is in tenths of a node from its center.
-function bc_core.player_board(player, vehicle, height)
+function bc_core.player_board(player, vehicle, height, pose)
 	local name = player:get_player_name()
 	player:set_attach(vehicle, "", {x = 0, y = height, z = 0}, {x = 0, y = 0, z = 0})
 	bc_core.player_attached[name] = true
 	player:set_eye_offset({x = 0, y = -4, z = 0}, {x = 0, y = -4, z = 0})
 	minetest.after(0.2, function()
 		if bc_core.player_attached[name] then
-			bc_core.player_set_animation(player, "sit", 30)
+			bc_core.player_set_animation(player, pose or "sit", 30)
 		end
 	end)
 end

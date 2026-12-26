@@ -178,7 +178,8 @@ local vehicle_cards = cards(
 	{field = "carts", icon = "cart.png", label = "Cart"},
 	{field = "rails", icon = "carts_rail_straight_pwr.png", label = "Rail"},
 	{field = "services", icon = "driftcar_police.png", label = "Services",
-		tooltip = "Police, ambulance, fire truck, taxi and post"}
+		tooltip = "Police, ambulance, fire truck, taxi and post"},
+	{field = "scooter", icon = "driftcar_scooter.png^driftcar_scooter_paint.png", label = "Scooter"}
 )
 
 -- Fields of the cards which fill the inventory with a collection.
