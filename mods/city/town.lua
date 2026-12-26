@@ -339,6 +339,7 @@ return function(city)
 
 		city.traffic_enabled = enabled
 		storage:set_string("city_traffic_enabled", enabled and "true" or "false")
+		if not enabled and city.disable_driving then city.disable_driving() end
 		for _, site in ipairs(city.sites) do
 			site.traffic = {}
 			if not enabled then
@@ -829,6 +830,7 @@ return function(city)
 			add_house_block(site, block, block_index, block_index == 1)
 		end
 		add_public_buildings(site)
+		if city.build_parking then city.build_parking(site) end
 		ensure_mayor(site)
 		for block_index = 1, #site.blocks do
 			city.spawn_cars(site, block_index, true)
@@ -1052,6 +1054,21 @@ return function(city)
 				site.blocks = site.blocks or {site.origin}
 				ensure_mayor(site)
 				build_rural_homes(site)
+				if city.build_parking and site.parking_version ~= 1 then
+					local parking_ok, parking_err = pcall(core.emerge_area,
+						V(site.origin.x, site.origin.y - 2, site.origin.z + 36),
+						V(site.origin.x + city.plot_width, site.origin.y + 2,
+							site.origin.z + 102),
+						function(_, _, remaining)
+							if remaining == 0 then
+								core.after(0, function() city.build_parking(site) end)
+							end
+						end)
+					if not parking_ok then
+						city.log("warning", "Could not load the parking lots: "
+							.. tostring(parking_err))
+					end
+				end
 				local emerge_ok, emerge_err = pcall(core.emerge_area,
 					V(site.origin.x, site.origin.y - 2, site.origin.z),
 					V(site.origin.x + city.plot_width, site.origin.y + 8,
@@ -1118,6 +1135,41 @@ return function(city)
 	do
 		-- Paint of the four traffic colours, as in mods/Nodes/color.
 		local car_colours = {red = "FF0000", blue = "0000FF", white = "F5F5F5", yellow = "FFFF00"}
+
+		-- A moving car always has somebody at the wheel.
+		core.register_entity("city:car_driver", {
+			initial_properties = {
+				visual = "mesh",
+				visual_size = {x = 3.8, y = 3.8, z = 3.8},
+				physical = false,
+				pointable = false,
+				static_save = false,
+			},
+			on_step = function(self)
+				if not self.object:get_attach() then self.object:remove() end
+			end,
+		})
+
+		local function seat_driver(car)
+			local driver = car.driver
+			if driver and driver:get_attach() == car.object then return true end
+			driver = core.add_entity(car.object:get_pos(), "city:car_driver")
+			if not driver then return false end
+			local mesh = bc_core.character_models[math.random(2) == 1
+				and "female" or "male"]
+			local colors = {"#e53935", "#1e88e5", "#43a047", "#8e24aa", "#fb8c00"}
+			driver:set_properties({mesh = mesh, textures = {bc_core.character_texture(
+				({"#f4d0ad", "#c98f65", "#7a4b32"})[math.random(3)],
+				colors[math.random(#colors)], colors[math.random(#colors)],
+				({"#2b201c", "#d99a3d", "#f5d76e"})[math.random(3)])}})
+			driver:set_armor_groups({immortal = 1})
+			driver:set_animation(
+				bc_core.registered_player_models[mesh].animations.sit, 30, 0)
+			driver:set_attach(car.object, "", {x = 0, y = 6, z = 0},
+				{x = 0, y = 0, z = 0})
+			car.driver = driver
+			return true
+		end
 
 		core.register_entity("city:car", {
 			initial_properties = {
@@ -1190,6 +1242,7 @@ return function(city)
 				local site = city.get_site(self.city_id)
 				if not site then self.object:remove() return end
 				if self.parked then return end
+				if not seat_driver(self) then return end
 				local o = site.blocks[self.block_index]
 				if not o then self.object:remove() return end
 				local y = o.y + 0.25
@@ -1227,7 +1280,7 @@ return function(city)
 				local direction = vector.normalize(v)
 				for _, obj in ipairs(core.get_objects_inside_radius(
 					vector.add(p, vector.multiply(direction, 2)), 1.3)) do
-					if obj ~= self.object then return end
+					if obj ~= self.object and obj ~= self.driver then return end
 				end
 				self.object:set_rotation(V(0, core.dir_to_yaw(direction), 0))
 				self.object:set_pos(vector.add(p, vector.multiply(direction, length)))

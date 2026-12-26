@@ -550,8 +550,10 @@ return function(city)
 	end
 	city.stop_resident = function(self)
 		self.queue = {}
+		if self.trip then city.cancel_trip(self) end
 		end_task(self)
 	end
+	city.resident_go, city.resident_animate = go, animate
 
 	local function unstick_resident(self)
 		if not self or not self.object or not self.object:get_pos() then
@@ -941,6 +943,12 @@ return function(city)
 				collisionbox = {-0.3, -self.half, -0.3, 0.3, self.half, 0.3},
 			})
 			self.object:set_armor_groups({immortal = 1})
+			-- Unloaded during an outing: start again from the front door.
+			local home = info.trip_home
+			if type(home) == "table" and type(home.x) == "number"
+					and type(home.y) == "number" and type(home.z) == "number" then
+				self.object:set_pos(V(home.x, home.y - 0.5 + self.half, home.z))
+			end
 			self.emotion_icon = core.add_entity(self.object:get_pos(), "city:emotion_icon")
 			if self.emotion_icon then
 				self.emotion_icon:set_attach(self.object, "",
@@ -953,6 +961,7 @@ return function(city)
 			city.live[city.resident_id(self)] = self
 		end,
 		on_deactivate = function(self)
+			if self.trip then city.forget_trip(self) end
 			local id = self.name_ and city.resident_id(self)
 			if id and city.live[id] == self then city.live[id] = nil end
 			if self.emotion_icon and self.emotion_icon:get_pos() then
@@ -968,6 +977,7 @@ return function(city)
 				pants_color = self.pants_color, hair_color = self.hair_color,
 				skin_color = self.skin_color,
 				needs = self.needs,
+				trip_home = self.trip and self.trip.away and self.trip.door or nil,
 			})
 		end,
 		on_rightclick = function(self, player)
@@ -994,6 +1004,10 @@ return function(city)
 					end
 				end
 			end
+			if self.trip and not self.task and (self.trip.riding or self.pause <= 0) then
+				city.trip_step(self, dtime)
+				return
+			end
 			if self.pause > 0 then self.pause = math.max(0, self.pause - dtime) return end
 			if not self.task then
 				if self.following_player then
@@ -1015,6 +1029,9 @@ return function(city)
 				self.wait = self.wait + dtime
 				if self.wait > 10 then
 					self.wait = 0
+					if city.maybe_start_trip and city.maybe_start_trip(self, site) then
+						return
+					end
 					local choice = choose_activity(self, site)
 					if choice then self.queue[#self.queue + 1] = choice end
 				end
@@ -1022,7 +1039,7 @@ return function(city)
 				if not next_task then return end
 				if next_task.other then
 					local other = resident_named(site, next_task.other)
-					if other then
+					if other and not other.trip then
 						next_task.pos = vector.round(other.object:get_pos())
 						if go(self, next_task) then other.pause = 30 end
 					end
