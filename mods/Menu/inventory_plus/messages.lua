@@ -89,7 +89,8 @@ function messages.draw(formspec, player, wide)
 			minetest.formspec_escape(S("Mayor Elodie")))
 		.. ("hypertext[%.2f,%.2f;%.2f,%.2f;quest;%s]"):format(
 			grid.x + 0.1, grid.text_y, grid.width - 0.2, grid.text_height,
-			minetest.formspec_escape("<global color=#F5F7FA size=15>" .. quest.text))
+			minetest.formspec_escape(("<global color=#F5F7FA size=%d>"):format(
+				math.floor(15 * bc_core.text_scale(player))) .. quest.text))
 		.. ("box[%.2f,%.2f;%.2f,0.3;#31455F]"):format(grid.x, grid.bar_y, grid.width)
 	if progress > 0 then
 		formspec = formspec .. ("box[%.2f,%.2f;%.2f,0.3;%s]"):format(grid.x, grid.bar_y,
