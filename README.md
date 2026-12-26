@@ -26,8 +26,9 @@ encouraging players to create with shapes, contrast, and architecture.
   temporary loading screen. Generation only accepts air and BlockColor mapgen
   nodes; it does not build over standard Minetest terrain or other nodes.
   The 180 x 176 block center has 16 homes (cabins, bungalows, and two-storey
-  houses with stairs), a police station, hospital, fire station, taxi company,
-  market, cafe, post office, school, library, a park, and neighborhood roads.
+  houses with stairs), a city hall, police station, hospital, fire station,
+  taxi company, market, cafe, post office, school, library, a park, and
+  neighborhood roads.
 - Beyond the city are natural wilderness and three small rural home groups
   containing one, two, and three cabins.
 - The player starts on a vacant 28 x 28 home plot marked **YOUR HOME** in
@@ -85,7 +86,12 @@ encouraging players to create with shapes, contrast, and architecture.
   `/city cars` adds extra cars to the latest one. Service vehicles remain
   parked by their buildings.
 - Only the host or a server administrator can change the city menu's time and
-  weather settings in multiplayer.
+  weather settings in multiplayer. The Settings page of the inventory menu
+  also lets the host toggle city traffic and weather effects and set the
+  village population (0 to 48); every player has their own music and city
+  ambience volume.
+- In multiplayer, `/city create`, `/city cars`, `/city animals`, and
+  `/city weather` require the `server` privilege.
 - Use `/city animals` to add animals to an existing village, or
   `/city weather rain|clear` to preview weather ambience.
 

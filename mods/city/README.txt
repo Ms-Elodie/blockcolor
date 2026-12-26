@@ -14,8 +14,7 @@ are near the center, homes are arranged in the south, the park is on the east
 side, and a mountain rises to the west. The player starts on the vacant plot,
 marked with BlockColor letters spelling "YOUR HOME", and can walk along the
 access road to visit the city. Public buildings are named in English with
-BlockColor letter blocks. Four small islands are connected to the main island
-by paved causeways.
+BlockColor letter blocks.
 Island worlds also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
 with the island city. Island terrain affects only newly generated chunks; it
@@ -100,9 +99,11 @@ without a message to see examples. Her dialogue is generated locally from the
 game's response library, can follow or stop following the player, and reacts to
 virtual hugs and comfort requests.
 
-The village menu has controls for roofs and wall height, plus day/night and
-sunny/rainy weather. In multiplayer, only the host or a server administrator
-can change the time and weather. Roof and city data persist with the world.
+The village menu (/city or the wand used in the air) has day/night and
+sunny/rainy controls. In multiplayer, only the host or a server administrator
+can change the time and weather. The Settings page of the inventory menu also
+lets the host toggle city traffic and weather effects and set the village
+population (0 to 48); these choices and the city data persist with the world.
 
 City generation reshapes only its fixed plot and checks protection before
 building. Existing worlds and city sites are not converted automatically.
