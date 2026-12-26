@@ -18,7 +18,7 @@ return {
 		{"beanie", "#1e88e5"}, {"beanie_trim", "#eeeeee"},
 		{"straw", "#e8c15a"}, {"straw_trim", "#e91e63"},
 		{"crown", "#ffc107"}, {"crown_trim", "#e53935"},
-		{"round", "#252525"}, {"sunglasses", "#1c2733"}, {"pink", "#ec407a"},
+		{"round", "#252525"}, {"sunglasses", "#1c2733"}, {"pink", "#e0218a"},
 		{"cat_ears"}, {"cat_ears_inner", "#e8a3ad"}, {"cat_tail"}, {"cat_tail_tip", "#ffffff"},
 		{"top_stripes", "outfit"}, {"top_dots", "outfit"}, {"top_checks", "outfit"},
 		{"top_heart", "outfit"}, {"top_star", "outfit"},
