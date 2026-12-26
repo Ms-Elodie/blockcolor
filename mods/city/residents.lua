@@ -429,8 +429,12 @@ return function(city)
 		else
 			local house = site.houses[self.house]
 			local floor_y = from.y
-			if house and house.plan == "standard" and task.pos.y >= house.y + 3 then
-				floor_y = house.y + 3
+			if house and house.plan == "standard" then
+				if task.pos.y >= house.y + 3 then
+					floor_y = house.y + 3
+				elseif from.y >= house.y + 3 then
+					floor_y = house.y
+				end
 			end
 			local spacing = task.other and 2 or 1
 			for _, offset in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
@@ -465,7 +469,8 @@ return function(city)
 	end
 
 	local function end_task(self)
-		local action = self.task and self.task.action
+		-- A cancelled or unreachable activity must not satisfy any need.
+		local action = self.started and self.task and self.task.action
 		if action then
 			self.last_activity = action
 			if action == "sleep" then

@@ -55,15 +55,15 @@ return function(city)
 		{23, 9, 0, "flowers:red"}, {1, 9, 0, "light:white"},
 	}
 	local compact_furniture = {
-		{2, 7, 0, "beds:bed_bottom_red"},
-		{2, 8, 0, "beds:bed_top_red"},
+		{2, 7, 0, "beds:bed_bottom_red", "back"},
+		{2, 8, 0, "beds:bed_top_red", "back"},
 		{8, 3, 0, "ma_pops_furniture:table_orange", nil, "Eat", "eat"},
 		{7, 3, 0, "ma_pops_furniture:chair_orange", "left", "Sit down", "sit"},
 		{9, 3, 0, "city:sink", "right", "Wash hands", "wash"},
 	}
 	local bungalow_furniture = {
-		{2, 10, 0, "beds:bed_bottom_red"},
-		{2, 11, 0, "beds:bed_top_red"},
+		{2, 10, 0, "beds:bed_bottom_red", "back"},
+		{2, 11, 0, "beds:bed_top_red", "back"},
 		{8, 4, 0, "ma_pops_furniture:table_orange", nil, "Eat", "eat"},
 		{7, 4, 0, "ma_pops_furniture:chair_orange", "left", "Sit down", "sit"},
 		{9, 4, 0, "ma_pops_furniture:chair_orange", "right", "Sit down", "sit"},
