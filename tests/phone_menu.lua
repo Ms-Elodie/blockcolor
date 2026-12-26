@@ -260,7 +260,11 @@ function table.copy(list)
 end
 bc_core.registered_player_models = {}
 bc_core.character_texture = function(...) return table.concat({...}, "+") end
-bc_core.player_set_model, bc_core.player_set_textures = ignore, ignore
+local worn_model
+bc_core.player_set_model = function(_, model) worn_model = model end
+bc_core.player_set_textures = ignore
+bc_core.register_hand = ignore
+bc_core.player_set_hand = ignore
 player.set_properties = ignore
 dofile("mods/Player/character_creator/init.lua")
 joins[1](player)
@@ -278,11 +282,15 @@ press("skin_cancel")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "Back returns to the menu")
 assert(attributes["character_creator:skin"] == nil, "Back must not save")
 open_editor()
-assert(not formspec:find("label[3.9,6.18;dark]", 1, true), "Back must undo the choice")
+assert(not formspec:find("label[3.9,6.12;dark]", 1, true), "Back must undo the choice")
 press("skin_color_dark")
+assert(formspec:find("label[3.9,6.12;dark]", 1, true), "the choice must be shown")
+press("gender_color_male")
+assert(worn_model == "bc_character_male.b3d", "Boy must wear the male model")
 press("skin_save")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "Save returns to the menu")
 assert(attributes["character_creator:skin"] == "dark", "Save keeps the choice")
+assert(attributes["character_creator:gender"] == "male", "Save keeps the model")
 open_editor()
 press("main")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "the home bar leaves the editor")

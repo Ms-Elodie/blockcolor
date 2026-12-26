@@ -34,9 +34,10 @@ local spaceship = {
 		physical = true,
 		collide_with_objects = false, -- Workaround fix for a MT engine bug
 		collisionbox = {-2, -1.5, -2.25, 2, 1.5, 3.5},
-		visual = "wielditem",
-		visual_size = {x = 0.25, y = 0.25}, -- Scale up of nodebox is these * 1.5
-		textures = {"spaceship:spaceship_nodebox" ..name},
+		visual = "mesh",
+		mesh = "spaceship.obj",
+		textures = bc_core.vehicle_textures(colour),
+		backface_culling = false,
 	},
 
 	-- Custom fields
@@ -58,9 +59,7 @@ function spaceship.on_rightclick(self, clicker)
 		-- Detach
 		self.driver = nil
 		self.auto = false
-		clicker:set_detach()
-		bc_core.player_attached[name] = false
-		bc_core.player_set_animation(clicker, "stand" , 30)
+		bc_core.player_unboard(clicker)
 		local pos = clicker:get_pos()
 		minetest.after(0.1, function()
 			clicker:set_pos(pos)
@@ -76,12 +75,7 @@ function spaceship.on_rightclick(self, clicker)
 			clicker:set_detach()
 		end
 		self.driver = name
-		clicker:set_attach(self.object, "",
-			{x = 0, y = -2, z = 0}, {x = 0, y = 0, z = 0})
-		bc_core.player_attached[name] = true
-		minetest.after(0.2, function()
-			bc_core.player_set_animation(clicker, "sit" , 30)
-		end)
+		bc_core.player_board(clicker, self.object, 5.5)
 		clicker:set_look_horizontal(self.object:get_yaw())
 	end
 end
@@ -101,8 +95,7 @@ function spaceship.on_punch(self, puncher)
 	if self.driver and name == self.driver then
 		-- Detach
 		self.driver = nil
-		puncher:set_detach()
-		bc_core.player_attached[name] = false
+		bc_core.player_unboard(puncher)
 	end
 	if not self.driver then
 		-- Move to inventory
@@ -265,20 +258,6 @@ wield_image = "blank.png",
 		end
 		return itemstack
 	end,
-})
-
-
--- Nodebox for entity wielditem visual
-
-minetest.register_node("spaceship:spaceship_nodebox" .. name, {
-	description = "Spaceship Nodebox" .. name,
-	tiles = { -- Top, base, right, left, front, back
-		"color_white.png^[colorize:#"..colour..":70",
-	},
-	paramtype = "light",
-	drawtype = "mesh",
-	mesh = "spaceship.obj",
-	groups = {not_in_creative_inventory = 1},
 })
 
 end

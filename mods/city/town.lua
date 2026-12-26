@@ -1116,16 +1116,15 @@ return function(city)
 	end)
 
 	do
-		local function car_texture(color)
-			local item = "driftcar:driftcar_nodebox" .. color
-			return core.registered_items[item] and item or "color:" .. color
-		end
+		-- Paint of the four traffic colours, as in mods/Nodes/color.
+		local car_colours = {red = "FF0000", blue = "0000FF", white = "F5F5F5", yellow = "FFFF00"}
 
 		core.register_entity("city:car", {
 			initial_properties = {
-				visual = "wielditem",
-				textures = {car_texture("red")},
-				visual_size = {x = 1, y = 1},
+				visual = "mesh",
+				mesh = "driftcar.obj",
+				textures = bc_core.vehicle_textures(car_colours.red),
+				backface_culling = false,
 				physical = false,
 				collisionbox = {-0.7, -0.6, -0.7, 0.7, 0.6, 0.7},
 			},
@@ -1167,7 +1166,9 @@ return function(city)
 				self.city_id, self.block_index, self.color, self.step =
 					d.city_id, block_index, d.color, d.step
 				self.parked, self.service = d.parked == true, d.service
-				self.object:set_properties({textures = {car_texture(self.color)}})
+				self.object:set_properties({
+					textures = bc_core.vehicle_textures(car_colours[self.color]),
+				})
 				self.object:set_armor_groups({immortal = 1})
 				if self.parked then
 					self.object:set_rotation(V(0, core.dir_to_yaw(V(-1, 0, 0)), 0))

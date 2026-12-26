@@ -11,9 +11,10 @@ vector = {
 	end,
 	equals = function(a, b) return a.x == b.x and a.y == b.y and a.z == b.z end,
 }
-bc_core = {registered_player_models = {["character_animated.b3d"] = {
-	textures = {}, animations = {},
-}}}
+bc_core = {
+	character_models = {female = "f.b3d", male = "m.b3d"},
+	registered_player_models = {["m.b3d"] = {textures = {}, animations = {}}},
+}
 
 local entities, placed, goal = {}, {}, nil
 core = {

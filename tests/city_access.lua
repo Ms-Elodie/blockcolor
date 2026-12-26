@@ -52,7 +52,8 @@ doors = {get = function()
 	}
 end}
 bc_core = {
-	registered_player_models = {["character_animated.b3d"] = {textures = {}}},
+	character_models = {female = "f.b3d", male = "m.b3d"},
+	registered_player_models = {["m.b3d"] = {textures = {}}},
 	gui_base = function() return "" end,
 	gui_phone = function() return "" end,
 	gui_phone_end = function() return "" end,

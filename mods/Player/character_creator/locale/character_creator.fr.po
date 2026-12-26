@@ -91,5 +91,20 @@ msgstr "jaune"
 msgid "pink"
 msgstr "rose"
 
+msgid "Hair"
+msgstr "Cheveux"
+
+msgid "Girl"
+msgstr "Fille"
+
+msgid "Boy"
+msgstr "Garçon"
+
+msgid "brown"
+msgstr "brun"
+
+msgid "blond"
+msgstr "blond"
+
 msgid "Customize your character"
 msgstr "Mon personnage"

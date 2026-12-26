@@ -16,44 +16,123 @@ function bc_core.player_register_model(name, def)
 	models[name] = def
 end
 
-local original_character_animations = {
-	stand = {x = 26, y = 266},
-	walk = {x = 295, y = 320},
-	run = {x = 322, y = 338},
-	work = {x = 426, y = 581},
-	mine = {x = 268, y = 292},
-	walk_mine = {x = 268, y = 292},
-	sit = {x = 26, y = 266},
-	sleep = {x = 339, y = 424},
-	lay = {x = 339, y = 424},
-	computer = {x = 426, y = 581},
-	cook = {x = 426, y = 581},
-	wash = {x = 426, y = 581},
-	eat = {x = 426, y = 581},
-	jump = {x = 0, y = 24},
-	die = {x = 339, y = 424},
+-- The frames printed by models/build_character.lua.
+local character_animations = {
+	stand = {x = 0, y = 59},
+	walk = {x = 60, y = 89},
+	run = {x = 90, y = 109},
+	mine = {x = 110, y = 129},
+	walk_mine = {x = 130, y = 159},
+	sit = {x = 160, y = 219},
+	sleep = {x = 220, y = 279},
+	lay = {x = 220, y = 279},
+	die = {x = 220, y = 279},
+	computer = {x = 280, y = 303},
+	cook = {x = 304, y = 343},
+	wash = {x = 344, y = 373},
+	eat = {x = 374, y = 413},
+	work = {x = 414, y = 443},
+	jump = {x = 444, y = 463},
 }
 
--- Keep the previous model available to integrations that still request it.
-local function register_character_model(name, animations)
+bc_core.character_models = {
+	female = "bc_character_female.b3d",
+	male = "bc_character_male.b3d",
+}
+
+for _, name in pairs(bc_core.character_models) do
 	bc_core.player_register_model(name, {
-		animation_speed = 60,
+		animation_speed = 30,
 		visual_size = 3.8,
-		textures = {bc_core.character_texture("#f4d0ad", "#1e88e5", "#43a047")},
-		animations = animations,
+		textures = {bc_core.character_texture(
+			"#f4d0ad", "#1e88e5", "#43a047", "#5d4037")},
+		animations = table.copy(character_animations),
 	})
 end
 
-register_character_model(
-	"character.b3d", table.copy(original_character_animations))
+local function hand_name(gender, skin, outfit)
+	return ("bc_core:hand_%s_%s_%s"):format(gender, skin:sub(2), outfit:sub(2))
+end
 
-local activity_character_animations = table.copy(original_character_animations)
-activity_character_animations.sit = {x = 582, y = 606}
-activity_character_animations.computer = {x = 607, y = 631}
-activity_character_animations.cook = {x = 632, y = 656}
-activity_character_animations.wash = {x = 657, y = 681}
-activity_character_animations.eat = {x = 682, y = 706}
-register_character_model("character_animated.b3d", activity_character_animations)
+-- Items must exist at load time, so every skin and outfit pair is registered.
+function bc_core.register_hand(gender, skin, outfit)
+	local base = minetest.registered_items[""]
+	local tiles = {}
+	for i, colour in ipairs({skin, outfit}) do
+		tiles[i] = "bc_vehicle.png^[multiply:" .. colour
+	end
+	minetest.register_node(":" .. hand_name(gender, skin, outfit), {
+		description = "",
+		drawtype = "mesh",
+		mesh = "bc_hand_" .. gender .. ".obj",
+		tiles = tiles,
+		use_texture_alpha = "opaque",
+		paramtype = "light",
+		groups = {not_in_creative_inventory = 1},
+		wield_scale = {x = 1, y = 1, z = 1},
+		range = base.range,
+		tool_capabilities = base.tool_capabilities,
+		node_placement_prediction = "",
+		on_place = function(itemstack) return itemstack end,
+		on_drop = function(itemstack) return itemstack end,
+	})
+end
+
+-- The "hand" list is what Luanti draws and uses when nothing is wielded.
+local hand_colours = {}
+
+function bc_core.player_set_hand(player, gender, skin, outfit)
+	local name = hand_name(gender, skin, outfit)
+	if not minetest.registered_items[name] then return end
+	local inventory = player:get_inventory()
+	inventory:set_size("hand", 1)
+	inventory:set_stack("hand", 1, name)
+	hand_colours[player:get_player_name()] = {skin = skin, outfit = outfit}
+end
+
+local function held_hand(skin, outfit, colour)
+	return "(bc_hand_skin.png^[multiply:" .. skin
+		.. ")^(bc_hand_sleeve.png^[multiply:" .. outfit
+		.. ")^(bc_hand_palm.png^[multiply:" .. colour .. ")"
+end
+
+-- Blocks are held in a hand painted with their colour; the palm colour of each.
+local palms = {}
+minetest.register_on_mods_loaded(function()
+	for name, def in pairs(minetest.registered_items) do
+		local colour = type(def.wield_image) == "string" and def.wield_image:match(
+			"^color_handwhite%.png%^%(color_handwhite2%.png%^%[colorize:(#%x+):")
+		if colour then
+			palms[name] = colour
+			minetest.override_item(name,
+				{wield_image = held_hand("#f4d0ad", "#1e88e5", colour)})
+		end
+	end
+end)
+
+-- Items are shared by everyone, so each held stack gets its owner's colours.
+local function dress_held_item(player)
+	local colours = hand_colours[player:get_player_name()]
+	local stack = player:get_wielded_item()
+	local palm = palms[stack:get_name()]
+	if not colours or not palm then return end
+	local image = held_hand(colours.skin, colours.outfit, palm)
+	local meta = stack:get_meta()
+	if meta:get_string("wield_image") ~= image then
+		meta:set_string("wield_image", image)
+		player:set_wielded_item(stack)
+	end
+end
+
+local hand_timer = 0
+minetest.register_globalstep(function(dtime)
+	hand_timer = hand_timer + dtime
+	if hand_timer < 0.2 then return end
+	hand_timer = 0
+	for _, player in ipairs(minetest.get_connected_players()) do
+		dress_held_item(player)
+	end
+end)
 
 -- Player stats and animations
 local player_model = {}
@@ -141,11 +220,40 @@ function bc_core.player_interact_seat(player, itemstack, pointed_thing)
 	return itemstack
 end
 
+-- Seats a player on a vehicle; height is in tenths of a node from its center.
+function bc_core.player_board(player, vehicle, height)
+	local name = player:get_player_name()
+	player:set_attach(vehicle, "", {x = 0, y = height, z = 0}, {x = 0, y = 0, z = 0})
+	bc_core.player_attached[name] = true
+	player:set_eye_offset({x = 0, y = -4, z = 0}, {x = 0, y = -4, z = 0})
+	minetest.after(0.2, function()
+		if bc_core.player_attached[name] then
+			bc_core.player_set_animation(player, "sit", 30)
+		end
+	end)
+end
+
+function bc_core.player_unboard(player)
+	player:set_detach()
+	bc_core.player_attached[player:get_player_name()] = false
+	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
+	bc_core.player_set_animation(player, "stand", 30)
+end
+
+-- Textures for the paint, dark and light parts of the vehicle meshes.
+function bc_core.vehicle_textures(colour)
+	local textures = {}
+	for i, hex in ipairs({colour, "34343c", "dce8f0"}) do
+		textures[i] = "bc_vehicle.png^[multiply:#" .. hex
+	end
+	return textures
+end
+
 -- Update appearance when the player joins
 minetest.register_on_joinplayer(function(player)
 	local name = player:get_player_name()
 	bc_core.player_attached[name] = false
-	bc_core.player_set_model(player, "character_animated.b3d")
+	bc_core.player_set_model(player, bc_core.character_models.female)
 	if player.set_sky and player.set_sun then
 		player:set_sky({
 			fog = {

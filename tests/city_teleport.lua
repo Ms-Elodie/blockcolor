@@ -9,7 +9,7 @@ local player = {
 	set_velocity = function() end,
 }
 local function V(x, y, z) return {x = x, y = y, z = z} end
-bc_core = {}
+bc_core = {vehicle_textures = function() return {} end}
 core = {
 	get_mod_storage = function() return {get_string = function() return "" end} end,
 	register_chatcommand = function(name, def) commands[name] = def end,

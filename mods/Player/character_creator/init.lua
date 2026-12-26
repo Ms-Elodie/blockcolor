@@ -11,6 +11,8 @@ local skin_default = {
 	height = 3.8,
 	width  = 3.8,
 	skin   = "light",
+	gender = "female",
+	hair   = "brown",
 	tshirt = "blue",
 	pants  = "blue",
 }
@@ -19,6 +21,8 @@ local SIZE_VERSION = "6"
 
 local skins = character_creator.skins
 local skins_array = {}
+-- The chosen index of every option, per player.
+local skin_indexes = {}
 
 local function associative_to_array(associative)
 	local array = {}
@@ -30,15 +34,21 @@ end
 
 skins_array = {
 	skin   = associative_to_array(skins.skin),
+	hair   = associative_to_array(skins.hair),
 	tshirt = associative_to_array(skins.tshirt),
 	pants  = associative_to_array(skins.pants),
 }
 for _, values in pairs(skins_array) do
 	table.sort(values)
 end
+skins_array.gender = {"female", "male"}
 
--- Saved skins_array indexes in this
-local skin_indexes = {}
+local function model_of(player)
+	local indexes = skin_indexes[player]
+	local gender = indexes and skins_array.gender[indexes.gender] or skin_default.gender
+	return "bc_character_" .. gender .. ".b3d"
+end
+
 local skin_temp = {}
 local get_texture
 
@@ -49,31 +59,45 @@ local editing = {}
 -- which closes instead of going back to the menu.
 local function get_formspec(player, standalone)
 	local indexes = skin_indexes[player]
-	local model_name = "character_animated.b3d"
+	local model_name = model_of(player)
 	local textures = minetest.formspec_escape(table.concat(get_texture(player), ","))
 	local model = bc_core.registered_player_models[model_name]
-	local idle = model and model.animations.stand or {x = 1, y = 19}
+	local idle = model and model.animations.stand or {x = 0, y = 59}
 	local exit = standalone and "button_exit" or "button"
 	-- The preview sits above the colours on the phone, beside them in landscape.
 	local layout = bc_core.phone_layout(player) and {
-		preview = "0.8,1.5;5.8,7.6", model = "1.3,1.6;4.8,7.4",
-		row_x = 7.2, row_width = 9.6, row_height = 1.85, value_x = 6.5,
-		swatch = 0.85, step = 1.12, swatch_y = 0.75, rows = {1.5, 3.55, 5.6},
+		preview = "0.8,1.5;5.8,6.3", model = "1.3,1.55;4.8,6.2",
+		genders = {"0.8,8;2.85,1.1", "3.75,8;2.85,1.1"},
+		row_x = 7.2, row_width = 9.6, row_height = 1.45, value_x = 6.5,
+		swatch = 0.75, step = 1.12, swatch_y = 0.55, rows = {1.5, 3.05, 4.6, 6.15},
 		back = "7.2,7.85;4.6,1.1", save = "12.2,7.85;4.6,1.1",
 	} or {
-		preview = "0.55,1.5;5.3,4.2", model = "1.6,1.55;3.2,4.1",
-		row_x = 0.55, row_width = 5.3, row_height = 1.2, value_x = 3.35,
-		swatch = 0.5, step = 0.63, swatch_y = 0.55, rows = {5.9, 7.25, 8.6},
+		preview = "0.55,1.5;5.3,3.55", model = "1.6,1.55;3.2,3.45",
+		genders = {"0.55,5.15;2.6,0.65", "3.25,5.15;2.6,0.65"},
+		row_x = 0.55, row_width = 5.3, row_height = 0.93, value_x = 3.35,
+		swatch = 0.45, step = 0.63, swatch_y = 0.42, rows = {5.9, 6.9, 7.9, 8.9},
 		back = "0.55,10;2.6,0.7", save = "3.25,10;2.6,0.7",
 	}
 	local formspec = bc_core.gui_phone(S("Customize your character"),
 			standalone and "skin_cancel" or "main", standalone, player)
 		.. "box[" .. layout.preview .. ";#111A28]"
 		.. "model[" .. layout.model .. ";character_preview;" .. model_name .. ";"
-		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
+		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";30]"
+
+	local current_gender = skins_array.gender[indexes.gender]
+	for position, gender in ipairs(skins_array.gender) do
+		local area = layout.genders[position]
+		local label = gender == "female" and S("Girl") or S("Boy")
+		formspec = formspec
+			.. "box[" .. area .. ";" .. (gender == current_gender
+				and "#2E7D32" or "#455A64") .. "]"
+			.. "button[" .. area .. ";gender_color_" .. gender .. ";"
+			.. minetest.formspec_escape(label) .. "]"
+	end
 
 	local palette_order = {
 		skin = {"light", "medium", "dark"},
+		hair = {"black", "brown", "blond", "red", "white", "pink", "blue", "green"},
 		tshirt = {"red", "orange", "yellow", "green", "blue", "pink", "white", "black"},
 		pants = {"red", "orange", "yellow", "green", "blue", "pink", "white", "black"},
 	}
@@ -85,9 +109,9 @@ local function get_formspec(player, standalone)
 		formspec = formspec
 			.. "box[" .. layout.row_x .. "," .. y .. ";"
 			.. layout.row_width .. "," .. layout.row_height .. ";#26364C]"
-			.. "label[" .. (layout.row_x + 0.2) .. "," .. (y + 0.28) .. ";"
+			.. "label[" .. (layout.row_x + 0.2) .. "," .. (y + 0.22) .. ";"
 			.. minetest.formspec_escape(S(title)) .. "]"
-			.. "label[" .. (layout.row_x + layout.value_x) .. "," .. (y + 0.28) .. ";"
+			.. "label[" .. (layout.row_x + layout.value_x) .. "," .. (y + 0.22) .. ";"
 			.. value_label .. "]"
 
 		local size = layout.swatch .. "," .. layout.swatch
@@ -114,8 +138,9 @@ local function get_formspec(player, standalone)
 	end
 
 	add_color_row(layout.rows[1], "Skin tone", "skin")
-	add_color_row(layout.rows[2], "Outfit", "tshirt")
-	add_color_row(layout.rows[3], "Pants", "pants")
+	add_color_row(layout.rows[2], "Hair", "hair")
+	add_color_row(layout.rows[3], "Outfit", "tshirt")
+	add_color_row(layout.rows[4], "Pants", "pants")
 
 	return formspec
 		.. "box[" .. layout.back .. ";#455A64]"
@@ -165,7 +190,6 @@ local function load_skin(player)
 		end
 		player:set_attribute("character_creator:size_version", SIZE_VERSION)
 	end
-	player:set_attribute("character_creator:gender", "Original")
 	player:set_attribute("character_creator:width", get_size(player, "width"))
 	player:set_attribute("character_creator:height", get_size(player, "height"))
 
@@ -180,7 +204,9 @@ local function load_skin(player)
 		indexes[data_name] = index
 	end
 
+	load_data("gender")
 	load_data("skin")
+	load_data("hair")
 	load_data("tshirt")
 	load_data("pants")
 end
@@ -193,26 +219,41 @@ local function save_skin(player)
 		player:set_attribute("character_creator:" .. data_name, key)
 	end
 
+	save_data("gender")
 	save_data("skin")
+	save_data("hair")
 	save_data("tshirt")
 	save_data("pants")
 end
 
+local function color_of(player, data_name)
+	local index = skin_indexes[player][data_name]
+	return skins[data_name][skins_array[data_name][index]]
+		or skins[data_name][skin_default[data_name]]
+end
+
 get_texture = function(player)
-	local indexes = skin_indexes[player]
-	return {bc_core.character_texture(
-		skins.skin[skins_array.skin[indexes.skin]] or skins.skin[skin_default.skin],
-		skins.tshirt[skins_array.tshirt[indexes.tshirt]]
-			or skins.tshirt[skin_default.tshirt],
-		skins.pants[skins_array.pants[indexes.pants]]
-			or skins.pants[skin_default.pants])}
+	return {bc_core.character_texture(color_of(player, "skin"),
+		color_of(player, "tshirt"), color_of(player, "pants"),
+		color_of(player, "hair"))}
+end
+
+for _, gender in ipairs(skins_array.gender) do
+	for _, skin in pairs(skins.skin) do
+		for _, outfit in pairs(skins.tshirt) do
+			bc_core.register_hand(gender, skin, outfit)
+		end
+	end
 end
 
 local function change_skin(player)
 	local width   = get_size(player, "width")
 	local height  = get_size(player, "height")
-	bc_core.player_set_model(player, "character_animated.b3d")
+	bc_core.player_set_model(player, model_of(player))
 	bc_core.player_set_textures(player, get_texture(player))
+	bc_core.player_set_hand(player,
+		skins_array.gender[skin_indexes[player].gender],
+		color_of(player, "skin"), color_of(player, "tshirt"))
 	player:set_properties({visual_size = {x = width, y = height, z = width}})
 end
 

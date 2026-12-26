@@ -20,7 +20,7 @@ local player = {
 }
 
 vector = {new = V}
-bc_core = {}
+bc_core = {vehicle_textures = function() return {} end}
 core = {
 	get_modpath = function() return "mods/city" end,
 	get_translator = function() return function(message) return message end end,
