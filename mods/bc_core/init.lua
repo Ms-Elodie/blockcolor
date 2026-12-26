@@ -293,6 +293,7 @@ dofile(default_path .. "/mapgen.lua")
 dofile(default_path .. "/aliases.lua")
 dofile(default_path .. "/creative.lua")
 dofile(default_path .. "/player.lua")
+dofile(default_path .. "/clouds.lua")
 
 minetest.register_on_mods_loaded(function()
 	for name, def in pairs(minetest.registered_nodes) do

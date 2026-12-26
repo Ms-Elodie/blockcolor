@@ -1,5 +1,5 @@
--- Draws the smiling sun and the sleeping moon: run `lua build_sky.lua` in
--- mods/bc_core. Original pixel art, 32 x 32 squares scaled four times.
+-- Draws the smiling sun, the sleeping moon and the clouds: run
+-- `lua build_sky.lua` in mods/bc_core. Original pixel art, 32 x 32 squares scaled four times.
 local SIZE, SCALE = 32, 4
 
 local function inside(x, y, cx, cy, r)
@@ -46,6 +46,25 @@ local function moon(x, y)
 	if among(x, y, {{24, 9}, {23, 10, 3, 1}, {24, 11}, {28, 17}, {27, 18, 3, 1}, {28, 19},
 		{21, 4}}) then
 		return "ffffff"
+	end
+end
+
+-- A fluffy cloud: round puffs {x, y, radius} on a flat bottom.
+local function cloud(puffs)
+	local function filled(cx, cy)
+		if cy > 22 then return false end
+		for _, p in ipairs(puffs) do
+			if inside(cx, cy, p[1], p[2], p[3]) then return true end
+		end
+		return false
+	end
+	return function(x, y)
+		local cx, cy = x + 0.5, y + 0.5
+		if not filled(cx, cy) then return end
+		if not filled(cx, cy + 2) then return "eccfe0" end
+		if not filled(cx, cy + 4) then return "f8e3ec" end
+		if not filled(cx, cy - 2) then return "ffffff" end
+		return "fff6f9"
 	end
 end
 
@@ -102,3 +121,6 @@ end
 
 save("bc_sky_sun", sun)
 save("bc_sky_moon", moon)
+save("bc_sky_cloud1", cloud({{7, 19, 5}, {14, 14, 7}, {21, 16, 6}, {26, 20, 4.5}}))
+save("bc_sky_cloud2", cloud({{6, 20, 4}, {11, 17, 6}, {19, 13, 7.5}, {26, 19, 5}, {15, 19, 6}}))
+save("bc_sky_cloud3", cloud({{9, 18, 6}, {17, 17, 6}, {24, 19, 5.5}}))

@@ -301,19 +301,6 @@ function bc_core.vehicle_textures(colour, accent, signal)
 	return textures
 end
 
--- Soft pinkish clouds in fair weather, darker and denser ones under the rain.
-function bc_core.set_clouds(player, raining)
-	if not player.set_clouds then return end
-	player:set_clouds({
-		density = raining and 0.62 or 0.36,
-		color = raining and "#9aa6b8f0" or "#fff1f7eb",
-		ambient = raining and "#20242c" or "#4a3a52",
-		thickness = 22,
-		height = 140,
-		speed = {x = 0.8, z = 0.4},
-	})
-end
-
 -- The smiling sun and the sleeping moon. The engine shows them upside down in
 -- the second half of the day: they are turned back then.
 local turned_skies = {}
@@ -338,7 +325,6 @@ local function set_sky(player)
 	})
 	turned_skies[player:get_player_name()] = nil
 	set_faces(player)
-	bc_core.set_clouds(player, false)
 end
 
 if minetest.register_globalstep then
