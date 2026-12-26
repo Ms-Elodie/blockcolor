@@ -175,4 +175,14 @@ assert(city.board_passenger(rider, driving_player), "hovercraft driver is 'playe
 entities["city:resident"].on_step(rider, 0.1)
 assert(rider.riding)
 
+-- A second copy of a villager who is already here removes itself.
+city.live["1:Louis"] = resident(0)
+core.deserialize = function()
+	return {name = "Louis", city_id = 1, house = 1, role = 1, texture = "t.png"}
+end
+local removed = false
+entities["city:resident"].on_activate(
+	{object = {remove = function() removed = true end}}, "data")
+assert(removed, "a villager saved twice comes back only once")
+
 print("resident activity, floor and bed orientation checks passed")

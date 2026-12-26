@@ -167,6 +167,10 @@ and follow you, go and see them, say hello, ask how they are or send them back
 home. A villager who is far away is looked for where they were last seen. In
 multiplayer, **Go and see** needs the `teleport` privilege.
 
+Every villager of the city has their own hairstyle, and may wear a hat, glasses,
+patterned clothes or cat ears and a tail; they keep this look. Only Mayor Elodie
+keeps hers.
+
 The **Letters** pages have a **Dictionary** button: pick a letter, then a word of
 the game (block, beacon, quest, …) to read its definition with its
 picture. Words are sorted in the player's language; the definitions are written

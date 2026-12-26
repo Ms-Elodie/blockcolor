@@ -1156,6 +1156,7 @@ return function(city)
 		-- Paint of the traffic cars and scooters, as in mods/Nodes/color.
 		local car_colours = {red = "FF0000", blue = "0000FF", white = "F5F5F5",
 			yellow = "FFFF00", green = "00FF00", orange = "FF6103", pink = "FF69B4"}
+		local loaded_cars = {}
 		-- The vehicle of each public building.
 		local service_vehicles = {police = "police", hospital = "ambulance",
 			fire = "firetruck", taxi = "taxi", post = "post"}
@@ -1179,13 +1180,14 @@ return function(city)
 			if driver and driver:get_attach() == car.object then return true end
 			driver = core.add_entity(car.object:get_pos(), "city:car_driver")
 			if not driver then return false end
-			local mesh = bc_core.character_models[math.random(2) == 1
-				and "female" or "male"]
+			local gender = math.random(2) == 1 and "Female" or "Male"
+			local mesh = bc_core.character_models[gender:lower()]
 			local colors = {"#e53935", "#1e88e5", "#43a047", "#8e24aa", "#fb8c00"}
 			driver:set_properties({mesh = mesh, textures = {bc_core.character_texture(
 				({"#f4d0ad", "#c98f65", "#7a4b32"})[math.random(3)],
 				colors[math.random(#colors)], colors[math.random(#colors)],
-				({"#2b201c", "#d99a3d", "#f5d76e"})[math.random(3)])}})
+				({"#2b201c", "#d99a3d", "#f5d76e"})[math.random(3)],
+				bc_core.looks.villager(gender, tostring(math.random(1000000))))}})
 			local scooter = car.kind == "scooter"
 			driver:set_armor_groups({immortal = 1})
 			driver:set_animation(bc_core.registered_player_models[mesh]
@@ -1241,6 +1243,15 @@ return function(city)
 					self.object:remove()
 					return
 				end
+				-- spawn_cars cannot see unloaded vehicles: drop the extra copy.
+				local key = d.city_id .. (d.parked and ":service:" .. d.service
+					or ":" .. block_index .. ":" .. d.slot)
+				local other = loaded_cars[key]
+				if other and other:get_pos() then
+					self.object:remove()
+					return
+				end
+				loaded_cars[key] = self.object
 				self.city_id, self.block_index, self.color, self.step =
 					d.city_id, block_index, d.color, d.step
 				self.parked, self.service = d.parked == true, d.service

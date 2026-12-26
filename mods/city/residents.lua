@@ -8,12 +8,12 @@ return function(city)
 	local hair_colors = {
 		black = "#252525", brown = "#5d4037", blond = "#e8c15a",
 		yellow = "#e8c15a", orange = "#c4651f", red = "#b8461f",
-		white = "#eeeeee", pink = "#e91e63", blue = "#1e88e5", green = "#43a047",
+		white = "#eeeeee", pink = "#e0218a", blue = "#1e88e5", green = "#43a047",
 	}
 	local appearance_colors = {
 		black = "#252525", blue = "#1e88e5", green = "#43a047",
 		white = "#eeeeee", orange = "#fb8c00", red = "#e53935",
-		yellow = "#fdd835", pink = "#e91e63",
+		yellow = "#fdd835", pink = "#e0218a",
 	}
 	local appearance_skin_colors = {
 		light = "#f4d0ad", medium = "#bd8059", dark = "#70482f",
@@ -1001,6 +1001,13 @@ return function(city)
 				return
 			end
 			city.rename_resident(info)
+			-- A district that was not loaded gets its villagers spawned again:
+			-- drop the copy when the same villager is already here.
+			if city.live_resident and city.live_resident(
+					city.resident_id({city_id = info.city_id, name_ = info.name})) then
+				self.object:remove()
+				return
+			end
 			self.name_, self.city_id, self.house, self.role, self.texture =
 				info.name, info.city_id, info.house, info.role, info.texture
 			self.gender = info.gender == "Female" and "Female"
@@ -1027,7 +1034,9 @@ return function(city)
 				or appearance_skin_colors.light
 			local textures = {bc_core.character_texture(
 				skin_color, outfit_color, pants_color,
-				hair_colors[self.hair_color] or hair_colors.black)}
+				hair_colors[self.hair_color] or hair_colors.black,
+				bc_core.looks.villager(self.gender,
+					self.city_id .. ":" .. self.house .. ":" .. self.name_))}
 			local mesh = model_names[self.gender]
 			if self.role == 4 then -- Mayor Elodie has her own look
 				mesh, textures = "bc_character_elodie.b3d", {"bc_character_elodie.png"}

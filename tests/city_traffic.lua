@@ -41,6 +41,7 @@ local function activate(data)
 		set_properties = function(_, properties) result.properties = properties end,
 		set_armor_groups = function() end,
 		remove = function() result.removed = true end,
+		get_pos = function() return not result.removed and V(0, 0, 0) or nil end,
 	}}, {__index = entities["city:car"]})
 	entity:on_activate(core.serialize(data))
 	result.entity = entity
@@ -84,5 +85,8 @@ assert(#spawned == 1 and spawned[1].slot == 6, "only the missing vehicle comes b
 
 assert(activate({city_id = 1, block_index = 1, color = "red", step = 2}).removed,
 	"traffic saved without a slot is replaced")
+
+local copy = {city_id = 1, block_index = 1, slot = 1, color = "red", step = 2}
+assert(activate(copy).removed, "a vehicle saved twice comes back only once")
 
 print("City traffic checks passed")
