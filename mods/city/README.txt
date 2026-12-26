@@ -91,7 +91,8 @@ Controls:
 6. Each residential neighborhood gets traffic automatically; /city cars adds
    extra cars to the latest neighborhood. Police, hospital, fire and taxi
    vehicles are parked by their matching buildings in blue, white, red and
-   yellow.
+   yellow. Every moving car has a driver. Adult villagers also drive between
+   the parking lots; cars left there stay empty.
 
 Talk to Elodie with `/Elodie <message>` or `/elodie <message>`. Type `/Elodie`
 without a message to see examples. Her dialogue is generated locally from the

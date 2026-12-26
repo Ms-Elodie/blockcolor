@@ -1,0 +1,197 @@
+-- Run from the repository root with: lua tests/city_driving.lua
+local function V(x, y, z) return {x = x, y = y, z = z} end
+
+vector = {
+	distance = function(a, b)
+		return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
+	end,
+}
+bc_core = {vehicle_textures = function() return {} end}
+
+local cars = {}
+local function new_object(pos)
+	local object = {pos = pos}
+	function object:get_pos() return self.pos end
+	function object:set_pos(p) self.pos = p end
+	function object:set_yaw() end
+	function object:set_rotation() end
+	function object:set_attach(parent) self.parent = parent end
+	function object:set_detach() self.parent = nil end
+	function object:remove() self.pos = nil end
+	return object
+end
+
+core = {
+	register_entity = function() end,
+	register_globalstep = function() end,
+	add_entity = function(pos)
+		local car = new_object(pos)
+		cars[#cars + 1] = car
+		return car
+	end,
+	get_connected_players = function()
+		return {{get_pos = function() return V(60, 0, 80) end}}
+	end,
+	get_timeofday = function() return 0.5 end,
+	dir_to_yaw = function() return 0 end,
+}
+
+local function build_city(island)
+	local site = {id = 1, origin = V(0, 0, 0), island_world = island,
+		houses = {}, parking = {home_a = true, home_c = true, services = true}}
+	local city = {V = V, sites = {site}, traffic_enabled = true,
+		island_world = island}
+	function city.at(h, x, d, y) return V(h.x + x, h.y + (y or 0), h.z + h.s * d) end
+	function city.get_site() return site end
+	function city.resident_animate() end
+	-- Walking inside the house is handled by the residents module.
+	function city.resident_go(self, task)
+		self.object:set_pos(V(task.pos.x, task.pos.y - 0.5 + self.half, task.pos.z))
+		return true
+	end
+	dofile("mods/city/driving.lua")(city)
+	return city, site
+end
+
+local plans = {
+	{"cabin", 12, 10}, {"bungalow", 18, 14}, {"standard", 24, 16},
+}
+local blocks = {
+	[false] = {{0, 0}, {64, 0}, {0, 56}, {64, 56}},
+	[true] = {{0, 90}, {60, 90}, {0, 131}, {60, 131}},
+}
+
+local function house_list(island)
+	local houses = {}
+	for block, origin in ipairs(blocks[island]) do
+		for i = 1, 4 do
+			local north = i > 2
+			local plan = plans[(i + block - 2) % 3 + 1]
+			local house = {y = 0, plan = plan[1], width = plan[2], depth = plan[3]}
+			if island then
+				if i > 2 and plan[1] == "standard" then
+					house.plan, house.width, house.depth = "bungalow", 18, 14
+				end
+				house.x = origin[1] + ((i - 1) % 2) * 30 + 2
+				house.z = origin[2] + (north and 29 or 4)
+				house.s = 1
+			else
+				house.x = origin[1] + ((i - 1) % 2) * 32
+				house.z = origin[2] + (north and 31 or 17)
+				house.s = north and 1 or -1
+			end
+			houses[#houses + 1] = house
+		end
+	end
+	return houses
+end
+
+local function footprint(x, z, house)
+	local z2 = house.z + house.s * house.depth
+	return x > house.x and x < house.x + house.width
+		and z > math.min(house.z, z2) and z < math.max(house.z, z2)
+end
+
+local public = {
+	{126, 18, 18, 14}, {126, 42, 18, 14}, {126, 66, 18, 14},
+}
+local classic_public = {
+	{126, 90, 18, 14}, {126, 108, 12, 10}, {139, 108, 12, 10},
+	{126, 122, 12, 10}, {139, 122, 12, 10}, {126, 136, 12, 10},
+}
+local island_public = {
+	{78, 68, 24, 16}, {126, 104, 18, 14}, {126, 122, 12, 10},
+	{139, 122, 12, 10}, {106, 54, 12, 10}, {139, 136, 12, 10},
+	{106, 68, 12, 10},
+}
+
+local function buildings(island, houses)
+	local list = {}
+	for _, house in ipairs(houses) do list[#list + 1] = house end
+	for _, extra in ipairs({public, island and island_public or classic_public}) do
+		for _, b in ipairs(extra) do
+			list[#list + 1] = {x = b[1], z = b[2], width = b[3], depth = b[4], s = -1}
+		end
+	end
+	return list
+end
+
+local function check_path(path, solid, label)
+	for i = 2, #path do
+		local a, b = path[i - 1], path[i]
+		local length = math.max(math.abs(b[1] - a[1]), math.abs(b[2] - a[2]), 1)
+		for step = 0, length, 0.5 do
+			local x = a[1] + (b[1] - a[1]) * step / length
+			local z = a[2] + (b[2] - a[2]) * step / length
+			for _, building in ipairs(solid) do
+				assert(not footprint(x, z, building), label .. " crosses a building at "
+					.. x .. "," .. z .. " (building at " .. building.x .. ","
+					.. building.z .. ")")
+			end
+		end
+	end
+end
+
+for _, island in ipairs({false, true}) do
+	local city, site = build_city(island)
+	site.houses = house_list(island)
+	local solid = buildings(island, site.houses)
+	local world = island and "island" or "classic"
+	for number, house in ipairs(site.houses) do
+		for turn = 1, 6 do
+			math.randomseed(turn)
+			local resident = {city_id = 1, house = number, role = 1, half = 0.95,
+				queue = {}, object = new_object(V(house.x + 3, 0.45, house.z))}
+			assert(city.start_trip(resident, site),
+				world .. ": no trip for house " .. number)
+			for _, step in ipairs(resident.trip.steps) do
+				if step.path then
+					check_path(step.path, solid, world .. " house " .. number
+						.. " " .. step.kind)
+				end
+			end
+			city.cancel_trip(resident)
+		end
+	end
+
+	-- A whole outing ends at home, with the car back and nothing reserved.
+	cars = {}
+	local house = site.houses[1]
+	local resident = {city_id = 1, house = 1, role = 1, half = 0.95, queue = {},
+		object = new_object(V(house.x + 3, 0.45, house.z))}
+	city.update_parked_cars()
+	local parked = #cars
+	assert(parked == 6, "three resident cars in each home lot")
+	assert(city.start_trip(resident, site))
+	local rode, car_key = false, resident.trip.car_key
+	local car = city.village_cars[car_key]
+	local home_slot = car:get_pos()
+	for _ = 1, 2000 do
+		if not resident.trip then break end
+		city.trip_step(resident, 0.5)
+		rode = rode or resident.object.parent == car
+		city.update_parked_cars()
+	end
+	assert(not resident.trip, world .. ": the outing must finish")
+	assert(rode and not resident.object.parent, "drives there, then gets out")
+	assert(not next(city.trips), "no reservation left")
+	assert(city.village_cars[car_key] == car
+			and vector.distance(car:get_pos(), home_slot) < 0.1,
+		"the same car is parked in its own slot again")
+	assert(#cars == parked, "no duplicate car")
+
+	-- Interrupting the outing on the way brings the villager to their door.
+	assert(city.start_trip(resident, site))
+	for _ = 1, 2000 do
+		if resident.object.parent then break end
+		city.trip_step(resident, 0.5)
+	end
+	local door = resident.trip.door
+	city.cancel_trip(resident)
+	assert(not resident.trip and not resident.object.parent and not next(city.trips))
+	local pos = resident.object:get_pos()
+	assert(pos.x == door.x and pos.z == door.z, "back at the front door")
+
+	city.disable_driving()
+	for _, object in ipairs(cars) do assert(not object:get_pos(), "cars removed") end
+end

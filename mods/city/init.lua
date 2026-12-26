@@ -107,6 +107,7 @@ dofile(path .. "/layout.lua")(city)
 dofile(path .. "/environment.lua")(city)
 dofile(path .. "/dialogue.lua")(city)
 dofile(path .. "/residents.lua")(city)
+dofile(path .. "/driving.lua")(city)
 dofile(path .. "/town.lua")(city)
 city.storage = storage
 dofile(path .. "/phonebook.lua")(city)

@@ -38,6 +38,10 @@ encouraging players to create with shapes, contrast, and architecture.
 - Police, hospital, fire, and taxi vehicles are parked beside their buildings
   in blue, white, red, and yellow. Moving cars follow loops on the residential
   neighborhood roads; they do not yet drive every connecting or service road.
+  Every moving car has someone at the wheel.
+- Adult villagers sometimes take a car from a parking lot near the homes, drive
+  to the services parking lot, take a short walk, then drive back and park.
+  Parking lots are only added to an existing village where the ground is empty.
 - The city has a fixed footprint, but players can freely customize and build
   within it. In singleplayer, or in multiplayer with the `server` privilege,
   `/city create` builds another complete city plot centered on the caller's
