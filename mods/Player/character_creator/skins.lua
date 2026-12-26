@@ -10,7 +10,7 @@ return {
 		blond = "#e8c15a",
 		red = "#b8461f",
 		white = "#eeeeee",
-		pink = "#e91e63",
+		pink = "#ff69b4",
 		blue = "#1e88e5",
 		green = "#43a047",
 	},
@@ -22,7 +22,7 @@ return {
 		orange = "#fb8c00",
 		red = "#e53935",
 		yellow = "#fdd835",
-		pink = "#e91e63",
+		pink = "#ff69b4",
 	},
 	pants = {
 		black = "#252525",
@@ -32,6 +32,6 @@ return {
 		orange = "#fb8c00",
 		red = "#e53935",
 		yellow = "#fdd835",
-		pink = "#e91e63",
+		pink = "#ff69b4",
 	},
 }
