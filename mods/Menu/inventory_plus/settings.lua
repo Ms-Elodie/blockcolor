@@ -157,7 +157,7 @@ function settings.draw(formspec, player, wide)
 		.. "image_button[" .. back .. ";" .. size_back .. ";gauche.png;main;]"
 		.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
 		.. bc_core.gui_caption(saved_x, saved_y, 4.6, 0.8, "saved",
-			S("Changes are saved automatically."))
+			S("Changes are saved automatically."), player)
 	return formspec
 end
 

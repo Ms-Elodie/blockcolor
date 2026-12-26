@@ -646,7 +646,7 @@ local function draw_game(formspec, player, id, wide)
 		local x, y = 1.2, 4
 		if wide then x, y = 6.8, 4.8 end
 		formspec = formspec .. ("box[%.2f,%.2f;4,0.8;#000000EE]"):format(x, y)
-			.. bc_core.gui_caption(x, y + 0.15, 4, 0.6, "over", S("Game over"))
+			.. bc_core.gui_caption(x, y + 0.15, 4, 0.6, "over", S("Game over"), player)
 	end
 
 	if wide then

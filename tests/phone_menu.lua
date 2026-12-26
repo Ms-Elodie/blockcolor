@@ -332,6 +332,16 @@ check_wide("current")
 press("landscape_toggle")
 assert(formspec:find("size[6.4,11.6]", 1, true), "the toggle must turn off again")
 
+-- When the window shrinks the phone (e.g. 150% display scaling), the text follows.
+window.max_formspec_size = {x = 16, y = 9}
+local small = inventory_plus.get_formspec(player, "main")
+assert(small:find("font_size=11]", 1, true) and small:find("size=8>", 1, true),
+	"buttons and captions must shrink with the phone")
+window.max_formspec_size = {x = 30, y = 17}
+local large = inventory_plus.get_formspec(player, "main")
+assert(not large:find("font_size", 1, true) and large:find("size=11>", 1, true),
+	"a large window keeps the normal text")
+
 -- The palette replaces the hotbar: a collection offers its colours on the phone.
 local main_list, closed = {}, false
 ItemStack = function(name)

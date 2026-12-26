@@ -214,7 +214,7 @@ page_titles.gps = S("GPS")
 page_titles.messages = S("Messages")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar
-local function draw_items(formspec, items, previous, next_page, wide)
+local function draw_items(formspec, player, items, previous, next_page, wide)
 	local grid = wide
 		and {columns = 6, x = 0.925, y = 1.55, step_x = 2.65, step_y = 3.05,
 			width = 2.5, height = 2.85, image_x = 0.5, image_y = 0.2,
@@ -231,7 +231,7 @@ local function draw_items(formspec, items, previous, next_page, wide)
 			.. "image_button[" .. (x + grid.image_x) .. "," .. (y + grid.image_y)
 			.. ";" .. grid.image .. ";" .. card.icon .. ";" .. field .. ";]"
 			.. bc_core.gui_caption(x - 0.05, y + grid.caption, grid.width + 0.1, 0.8,
-				"caption_" .. index, S(card.label))
+				"caption_" .. index, S(card.label), player)
 			.. "tooltip[" .. field .. ";"
 			.. minetest.formspec_escape(S(card.tooltip or card.label)) .. "]"
 	end
@@ -292,7 +292,7 @@ local function draw_wallpapers(formspec, player, wide)
 			.. (wide and "bc_wall_" .. id .. ".png" or bc_core.wallpaper_texture(id))
 			.. ";" .. field .. ";]"
 			.. bc_core.gui_caption(x - 0.1, y + height + 0.13, width + 0.2, 0.55,
-				"caption_" .. index, wallpaper_names[id])
+				"caption_" .. index, wallpaper_names[id], player)
 	end
 	local back = wide and "2.7,8.2;5.8,0.85" or "0.45,9.4;5.5,0.75"
 	local landscape = wide and "9.1,8.2;5.8,0.85" or "0.45,8.35;5.5,0.75"
@@ -431,7 +431,7 @@ function draw_page(player, page)
 	end
 	local collection = collection_pages[page]
 	if collection then
-		return draw_items(formspec, collection.items, collection.previous,
+		return draw_items(formspec, player, collection.items, collection.previous,
 			collection.next, wide)
 	end
 	if page == "settings" then
@@ -740,7 +740,7 @@ if page == "furnitures" then
 			return
 		end
 
-		formspec = draw_items(formspec, vehicle_cards, nil, nil, wide)
+		formspec = draw_items(formspec, player, vehicle_cards, nil, nil, wide)
 
 	end
 
@@ -1013,7 +1013,7 @@ if page == "planets" then
 				.. icon .. "," .. icon .. ";bc_phone_app_"
 				.. app.icon .. ".png;" .. app.name .. ";]"
 				.. bc_core.gui_caption(center - caption / 2, y + icon + 0.05, caption, 0.55,
-					"caption_" .. index, app.label)
+					"caption_" .. index, app.label, player)
 				.. "tooltip[" .. app.name .. ";" .. minetest.formspec_escape(app.label) .. "]"
 			if app.name == "messages" and messages_menu.unread(player) then
 				formspec = formspec .. "box[" .. (center + icon / 2 - 0.2) .. ","

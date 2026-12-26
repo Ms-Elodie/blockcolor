@@ -45,6 +45,11 @@ function bc_core.gui_phone(title, home_field, home_closes, player)
 	form = form
 		.. "style_type[label;textcolor=#F5F7FA]"
 		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
+	local scale = bc_core.text_scale(player)
+	if scale < 1 then
+		form = form .. ("style_type[label,button,button_exit,image_button,image_button_exit;"
+			.. "font_size=%d]"):format(math.floor(16 * scale))
+	end
 	local home_area, title_at = "2.2,10.95;2,0.3", "0.55,1.2"
 	if layout then
 		form = form .. ("container[%.2f,%.2f]"):format(layout.x, layout.y)
@@ -112,11 +117,26 @@ function bc_core.phone_layout(player)
 		x = (width - 17.6) / 2, y = (height - 10) / 2}
 end
 
--- Centred text that wraps, for narrow spaces. The font keeps its size when the
--- screen shrinks the phone, so it is small enough for long words to stay visible.
-function bc_core.gui_caption(x, y, width, height, name, text)
+-- Luanti shrinks a phone that does not fit in the window (small screen or high
+-- display scaling), but not its text. Returns the factor to apply to font sizes.
+function bc_core.text_scale(player)
+	local info = player and minetest.get_player_window_information
+		and minetest.get_player_window_information(player:get_player_name())
+	local max = info and info.max_formspec_size
+	if not max then return 1 end
+	local layout = bc_core.phone_layout(player)
+	-- 0.95 allows for the margin Luanti keeps around a shrunk formspec
+	local fit = 0.95 * math.min(max.x / (layout and layout.width or 6.5),
+		max.y / (layout and layout.height or 11.62))
+	return math.max(0.5, math.min(1, fit))
+end
+
+-- Centred text that wraps, for narrow spaces. A word wider than the space is not
+-- shown at all, hence the small font.
+function bc_core.gui_caption(x, y, width, height, name, text, player)
 	return ("hypertext[%.2f,%.2f;%.2f,%.2f;%s;%s]"):format(x, y, width, height, name,
-		minetest.formspec_escape("<global halign=center color=#F5F7FA size=11>" .. text))
+		minetest.formspec_escape(("<global halign=center color=#F5F7FA size=%d>"):format(
+			math.floor(11 * bc_core.text_scale(player))) .. text))
 end
 
 -- Black screen with the game banner, like a phone starting up.

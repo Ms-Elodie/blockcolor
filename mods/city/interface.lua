@@ -57,7 +57,7 @@ return function(city)
 			.. card(4, "rain", "city_weather_rain.png", "Rain")
 			.. bc_core.gui_caption(wide and 3.8 or 0.45, wide and 6.3 or 6.8,
 				wide and 10 or 5.5, 1, "current",
-				S("Current: @1 weather, @2", weather_label, time_label))
+				S("Current: @1 weather, @2", weather_label, time_label), player)
 			.. bottom_button
 			.. bc_core.gui_phone_end(player)
 	end
