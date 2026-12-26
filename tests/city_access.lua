@@ -66,8 +66,27 @@ local city = {
 	can_change_world_settings = function() return allowed end,
 	set_weather = function() weather_changes = weather_changes + 1 return true end,
 }
+local page = ""
+player.set_inventory_formspec = function(_, form) page = form end
+inventory_plus = {
+	set_inventory_formspec = function(target, form) target:set_inventory_formspec(form) end,
+	get_formspec = function(_, name) return "page:" .. name end,
+}
 dofile("mods/city/residents.lua")(city)
 dofile("mods/city/interface.lua")(city)
+
+-- The village screen opened from the phone is a phone page leading back to it.
+inventory_plus.open_city_menu(player)
+assert(page:find(";main;Back to menu]", 1, true), "the village page needs a menu button")
+page, allowed = "", true
+receive_fields(player, "", {night = true})
+assert(time_changes == 1 and page:find(";main;", 1, true),
+	"the village buttons must work inside the phone")
+receive_fields(player, "", {quit = true})
+assert(page == "page:main", "closing the phone returns to its home screen")
+receive_fields(player, "", {night = true})
+assert(time_changes == 1, "the buttons only count while the village page is open")
+time_changes, allowed = 0, false
 
 receive_fields(player, "city:menu", {day = true, rain = true})
 assert(time_changes == 0 and weather_changes == 0,
