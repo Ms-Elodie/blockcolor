@@ -212,7 +212,8 @@ local creator_menu = assert(loadfile(path .. "/creator.lua"))(palette_menu.hold)
 -- Pages whose buttons only redraw themselves.
 local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
-	dictionary = dictionary_menu, animals = creator_menu}
+	dictionary = dictionary_menu, animals = creator_menu,
+	infos = dofile(path .. "/infos.lua")}
 
 -- Extra button above the cards of a collection.
 local header_buttons = {
@@ -230,6 +231,7 @@ page_titles.plans = S("Plans")
 page_titles.contacts = S("Contacts")
 page_titles.calculator = S("Calculator")
 page_titles.dictionary = S("Dictionary")
+page_titles.infos = S("Infos")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar.
 -- With a header, the grid starts lower to leave room for it.
@@ -1001,6 +1003,7 @@ if page == "planets" then
 			{name = "settings", icon = "settings", label = S("Settings")},
 			{name = "games", icon = "games", label = S("Games")},
 			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
+			{name = "infos", icon = "infos", label = S("Infos")},
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
 			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
@@ -1018,6 +1021,13 @@ if page == "planets" then
 			caption = 2.05
 			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
 				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
+		end
+		if #apps > columns * (wide and 2 or 4) then -- a tighter grid
+			if wide then
+				columns, first, step_x, caption = 9, 1.2, 1.9, 1.85
+			else
+				top, step_y, icon = 1.55, 1.53, 1
+			end
 		end
 		for index, app in ipairs(apps) do
 			local center = first + ((index - 1) % columns) * step_x

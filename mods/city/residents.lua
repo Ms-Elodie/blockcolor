@@ -936,11 +936,18 @@ return function(city)
 			local textures = {bc_core.character_texture(
 				skin_color, outfit_color, pants_color,
 				hair_colors[self.hair_color] or hair_colors.black)}
+			local mesh = model_names[self.gender]
+			if self.role == 4 then -- Mayor Elodie has her own look
+				mesh, textures = "bc_character_elodie.b3d", {"bc_character_elodie.png"}
+			end
 			self.object:set_properties({
-				mesh = model_names[self.gender],
+				mesh = mesh,
 				textures = textures,
 				visual_size = {x = size, y = size, z = size},
 				collisionbox = {-0.3, -self.half, -0.3, 0.3, self.half, 0.3},
+				-- The name tag follows the selection box: keep it above the ears.
+				selectionbox = {-0.3, -self.half, -0.3,
+					0.3, self.half + (self.role == 4 and 0.25 or 0), 0.3},
 			})
 			self.object:set_armor_groups({immortal = 1})
 			-- Unloaded during an outing: start again from the front door.
@@ -952,7 +959,7 @@ return function(city)
 			self.emotion_icon = core.add_entity(self.object:get_pos(), "city:emotion_icon")
 			if self.emotion_icon then
 				self.emotion_icon:set_attach(self.object, "",
-					{x = 0, y = self.half + 2.2, z = 0},
+					{x = 0, y = self.half + (self.role == 4 and 2.8 or 2.2), z = 0},
 					{x = 0, y = 0, z = 0}, true)
 			end
 			self.queue, self.wait, self.pause = {}, math.random(2, 8), 0

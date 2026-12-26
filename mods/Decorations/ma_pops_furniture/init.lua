@@ -20,30 +20,35 @@ for i in ipairs(chair_table) do
 
 	minetest.register_node('ma_pops_furniture:chair_' .. material, {
 		description = name,
-		drawtype = 'nodebox',
+		drawtype = 'mesh',
+		mesh = 'bc_chair.obj',
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#" .. colour .. ":70)",
 		wield_scale = { x = 1, y = 1, z = 0.5 },
-		inventory_image = "chair.png^[colorize:#" .. colour .. ":70",
-		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
+		tiles = bc_core.furniture_tiles(material),
 		groups = { choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, seat = 1, flammable = 1 },
 		paramtype = 'light',
 		paramtype2 = 'facedir',
+		sunlight_propagates = true,
 		sounds = bc_core.sound_wood(),
 		on_rightclick = function(pos, node, clicker, itemstack, pointed_thing)
 			return bc_core.player_interact_seat(clicker, itemstack, pointed_thing)
 		end,
 
-		node_box = {
+		collision_box = {
 			type = "fixed",
 			fixed = {
-				{ -0.375, -0.5,   -0.4375, -0.1875, 0,      -0.25 }, -- NodeBox1
-				{ -0.375, -0.5,   0.25,    -0.1875, 0,      0.4375 }, -- NodeBox2
-				{ 0.1875, -0.5,   0.25,    0.375,   0,      0.4375 }, -- NodeBox3
-				{ 0.1875, -0.5,   -0.4375, 0.375,   0,      -0.25 }, -- NodeBox4
-				{ -0.375, 0,      -0.4375, 0.375,   0.1875, 0.4375 }, -- NodeBox5
-				{ -0.375, 0.1875, 0.3125,  0.375,   0.875,  0.4375 }, -- NodeBox6
+				{ -0.375, -0.5,   -0.4375, -0.1875, 0,      -0.25 },
+				{ -0.375, -0.5,   0.25,    -0.1875, 0,      0.4375 },
+				{ 0.1875, -0.5,   0.25,    0.375,   0,      0.4375 },
+				{ 0.1875, -0.5,   -0.4375, 0.375,   0,      -0.25 },
+				{ -0.375, 0,      -0.4375, 0.375,   0.1875, 0.4375 },
+				{ -0.375, 0.1875, 0.3125,  0.375,   0.875,  0.4375 },
 			}
-		}
+		},
+		selection_box = {
+			type = "fixed",
+			fixed = { -0.375, -0.5, -0.4375, 0.375, 0.875, 0.4375 },
+		},
 	})
 end
 
@@ -72,20 +77,25 @@ for i in ipairs(table_table) do
 		description = name,
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#" .. colour .. ":70)",
 		wield_scale = { x = 1, y = 1, z = 0.5 },
-		inventory_image = "table.png^[colorize:#" .. colour .. ":70",
-		drawtype = 'nodebox',
-		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
+		drawtype = 'mesh',
+		mesh = 'bc_table.obj',
+		tiles = bc_core.furniture_tiles(material),
 		groups = { snappy = 2, oddly_breakable_by_hand = 2, furniture = 1, flammable = 1 },
 		paramtype = 'light',
 		paramtype2 = 'facedir',
+		sunlight_propagates = true,
 		sounds = bc_core.sound_wood(),
-		node_box = {
+		collision_box = {
 			type = "fixed",
 			fixed = {
-				{ -0.125, -0.5,   -0.125, 0.125, 0.3125, 0.125 }, -- NodeBox2
-				{ -0.5,   0.3125, -0.5,   0.5,   0.5,    0.5 }, -- NodeBox3
+				{ -0.125, -0.5,   -0.125, 0.125, 0.3125, 0.125 },
+				{ -0.5,   0.3125, -0.5,   0.5,   0.5,    0.5 },
 			}
-		}
+		},
+		selection_box = {
+			type = "fixed",
+			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
+		},
 	})
 end
 
@@ -112,20 +122,21 @@ for i in ipairs(chair2_table) do
 
 	minetest.register_node('ma_pops_furniture:chair2_' .. material, {
 		description = name,
-		drawtype = 'nodebox',
+		drawtype = 'mesh',
+		mesh = 'bc_sofa.obj',
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#" .. colour .. ":70)",
 		wield_scale = { x = 1, y = 1, z = 0.5 },
-		inventory_image = "sofas.png^[colorize:#" .. colour .. ":70",
-		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
+		tiles = bc_core.furniture_tiles(material),
 		groups = { choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, seat = 1, flammable = 1 },
 		paramtype = 'light',
 		paramtype2 = 'facedir',
+		sunlight_propagates = true,
 		sounds = bc_core.sound_wood(),
 		on_rightclick = function(pos, node, clicker, itemstack, pointed_thing)
 			return bc_core.player_interact_seat(clicker, itemstack, pointed_thing)
 		end,
 
-		node_box = {
+		collision_box = {
 			type = "fixed",
 			fixed = {
 				{ -0.4,   -0.5, -0.4,   -0.3,   -0.4, -0.3 },
@@ -138,6 +149,10 @@ for i in ipairs(chair2_table) do
 				{ 0.5,    0.1,  -0.5,   0.3,    0.3,  0.0 },
 				{ 0.450,  0.1,  -0.0,   -0.450, 0.5,  0.450 },
 			},
-		}
+		},
+		selection_box = {
+			type = "fixed",
+			fixed = { -0.5, -0.5, -0.45, 0.5, 0.5, 0.5 },
+		},
 	})
 end

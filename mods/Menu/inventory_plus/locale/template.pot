@@ -155,3 +155,24 @@ msgstr ""
 
 msgid "There is no room here."
 msgstr ""
+
+msgid "Infos"
+msgstr ""
+
+msgid "A simple and creative game for children and adults, without violence and easy to use."
+msgstr ""
+
+msgid "Build in eight colors, furnish your houses, drive around and visit the villagers."
+msgstr ""
+
+msgid "Created by Ms Elodie"
+msgstr ""
+
+msgid "In the village, Mayor Elodie is a nekomimi: she has cat ears."
+msgstr ""
+
+msgid "Nekomimi"
+msgstr ""
+
+msgid "A character with cat ears, like Mayor Elodie."
+msgstr ""

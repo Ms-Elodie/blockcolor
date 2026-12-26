@@ -14,6 +14,7 @@ vector = {
 bc_core = {
 	character_models = {female = "f.b3d", male = "m.b3d"},
 	registered_player_models = {["m.b3d"] = {textures = {}, animations = {}}},
+	furniture_tiles = function() return {} end,
 }
 
 local entities, placed, goal = {}, {}, nil

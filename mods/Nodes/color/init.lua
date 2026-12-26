@@ -54,10 +54,28 @@ for i in ipairs(source_list) do
 		groups = {dig_immediate=3},
 	})
 
+	-- A thin pane in a frame that joins the walls and the panes around it.
+	local frame = "#" .. colour
+	local pane = "[fill:16x16:" .. frame .. "55"
+		.. "^[fill:16x2:0,0:" .. frame .. "^[fill:16x2:0,14:" .. frame
+		.. "^[fill:2x16:0,0:" .. frame .. "^[fill:2x16:14,0:" .. frame
+		.. "^[fill:16x1:0,7:" .. frame .. "^[fill:1x16:7,0:" .. frame
+		.. "^[fill:1x3:4,3:#ffffffa0^[fill:1x2:3,5:#ffffffa0"
+	local t = 1 / 16
 	minetest.register_node(":glass:" .. name , {
 		description = desc .. " Glass",
-		drawtype = "glasslike",
-		tiles = {"whiteglass.png^[colorize:#"..colour..":70"},
+		drawtype = "nodebox",
+		node_box = {
+			type = "connected",
+			fixed = {-t, -0.5, -t, t, 0.5, t},
+			connect_front = {-t, -0.5, -0.5, t, 0.5, -t},
+			connect_back = {-t, -0.5, t, t, 0.5, 0.5},
+			connect_left = {-0.5, -0.5, -t, -t, 0.5, t},
+			connect_right = {t, -0.5, -t, 0.5, 0.5, t},
+			disconnected = {{-0.5, -0.5, -t, -t, 0.5, t}, {t, -0.5, -t, 0.5, 0.5, t}},
+		},
+		connects_to = {"group:pane", "group:wool", "group:cracky"},
+		tiles = {pane},
 		inventory_image = "windows.png^[colorize:#"..colour..":70",
 		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
 		wield_scale = {x=1,y=1,z=0.5},
@@ -65,7 +83,7 @@ for i in ipairs(source_list) do
 		use_texture_alpha = "blend",
 		sunlight_propagates = true,
 		sounds = bc_core.sound_glass(),
-		groups = {cracky=3,oddly_breakable_by_hand=3},
+		groups = {cracky=3,oddly_breakable_by_hand=3,pane=1},
 	})
 
 	minetest.register_node(":light:" .. name, {
