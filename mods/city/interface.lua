@@ -80,13 +80,8 @@ return function(city)
 			and player_or_name or player_or_name:get_player_name()
 		if not core.get_player_by_name(name) then return end
 		generation_viewers[name] = true
-		core.show_formspec(name, "city:generation",
-			"formspec_version[4]size[8,4]no_prepend[]"
-			.. "bgcolor[#000000;true;#000000]"
-			.. "style_type[label;textcolor=#FFFFFF]"
-			.. "label[1.75,1.35;Welcome to BlockColor City]"
-			.. "label[1.15,2.1;" .. core.formspec_escape(S(
-				"Your city is getting ready to welcome you...")) .. "]")
+		bc_core.boot_screen(name, "city:generation",
+			S("Your city is getting ready to welcome you..."))
 	end
 
 	function city.close_generation_screens()
