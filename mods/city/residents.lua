@@ -670,14 +670,21 @@ return function(city)
 
 	end
 
+	local function door_is_public(pos)
+		local meta = core.get_meta(pos)
+		return not core.is_protected(pos, "")
+			and not core.is_protected(vector.offset(pos, 0, 1, 0), "")
+			and meta:get_string("owner") == ""
+			and meta:get_string("doors_owner") == ""
+	end
+
 	local function near_door(pos, radius)
 		local rounded = vector.round(pos)
 		for _, door_pos in ipairs(core.find_nodes_in_area(
 			vector.offset(rounded, -radius, -1, -radius),
 			vector.offset(rounded, radius, 1, radius), {"group:door"})) do
 			local door = doors.get(door_pos)
-			if door and not door:state() then
-				door:open()
+			if door and door_is_public(door_pos) and not door:state() and door:open() then
 				opened[core.pos_to_string(door_pos)] = door_pos
 			end
 		end
@@ -700,7 +707,7 @@ return function(city)
 		for key, pos in pairs(opened) do
 			if not somebody_near(pos) then
 				local door = doors.get(pos)
-				if door then door:close() end
+				if door and door_is_public(pos) then door:close() end
 				opened[key] = nil
 			end
 		end

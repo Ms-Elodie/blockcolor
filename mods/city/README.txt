@@ -23,8 +23,7 @@ does not convert existing terrain retroactively. Without the island opt-in, an
 older world without saved city data can still get the standard city through
 the existing first-join generation hook if a clear, unprotected plot is
 available. City generation may reshape its reserved plot.
-Use `/spawn` to return to the starting plot. If movement remains blocked for
-several seconds, the player is returned there automatically.
+Use `/spawn` to return to the starting plot.
 Homes include one-storey cabins, bungalows, and two-storey houses with stairs.
 For a new world, set `blockcolor_city_island_world = true` in its `world.mt`
 before first start to use the island layout. On an existing world with an empty
@@ -84,9 +83,13 @@ Controls:
 2. Punch furniture to give the selected resident an activity order.
 3. Punch the ground to send the selected resident there.
 4. Use the wand in the air or type /city to open the city menu.
-5. Cities have a fixed footprint and cannot be extended or duplicated, but
-   players can freely customize and build within the city. The initial city is
-   generated automatically when the first player joins.
+5. Cities have a fixed footprint, and players can freely customize and build
+   within them. The initial city is generated automatically when the first
+   player joins. In singleplayer, or in multiplayer with the `server` privilege,
+   /city create builds another complete city plot centered on the caller's
+   current position; overlapping, protected, or non-natural areas are rejected.
+   Additional cities do not add rural homes or landscape outside their plot,
+   and do not move the caller.
 6. Each residential neighborhood gets traffic automatically; /city cars adds
    extra cars to the latest neighborhood. Police, hospital, fire and taxi
    vehicles are parked by their matching buildings in blue, white, red and
@@ -98,7 +101,8 @@ game's response library, can follow or stop following the player, and reacts to
 virtual hugs and comfort requests.
 
 The village menu has controls for roofs and wall height, plus day/night and
-sunny/rainy weather. Roof and city data persist with the world.
+sunny/rainy weather. In multiplayer, only the host or a server administrator
+can change the time and weather. Roof and city data persist with the world.
 
 City generation reshapes only its fixed plot and checks protection before
 building. Existing worlds and city sites are not converted automatically.
