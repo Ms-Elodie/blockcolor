@@ -181,7 +181,8 @@ off (or punch it with another item), repaint it with
 the brush, or take it back with **Undo**.
 
 The **Infos** button in **Settings** says what BlockColor is, a simple and creative game without
-violence for children and adults, and that Ms Elodie created it.
+violence for children and adults, and that Ms Elodie created it. Players never get hurt, whether
+by falling, drowning or being hit, even in a world with damage enabled.
 
 The phone and the game messages are translated; the French translation is the most
 complete.
