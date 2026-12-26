@@ -55,6 +55,8 @@ bc_core = {
 	registered_player_models = {["character_animated.b3d"] = {textures = {}}},
 	gui_base = function() return "" end,
 	gui_phone = function() return "" end,
+	gui_phone_end = function() return "" end,
+	phone_layout = function() end,
 	gui_caption = function() return "" end,
 	gui_panel_color = "#000",
 	gui_accent_color = "#fff",

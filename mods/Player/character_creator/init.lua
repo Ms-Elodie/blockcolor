@@ -54,10 +54,22 @@ local function get_formspec(player, standalone)
 	local model = bc_core.registered_player_models[model_name]
 	local idle = model and model.animations.stand or {x = 1, y = 19}
 	local exit = standalone and "button_exit" or "button"
+	-- The preview sits above the colours on the phone, beside them in landscape.
+	local layout = bc_core.phone_layout(player) and {
+		preview = "0.8,1.5;5.8,7.6", model = "1.3,1.6;4.8,7.4",
+		row_x = 7.2, row_width = 9.6, row_height = 1.85, value_x = 6.5,
+		swatch = 0.85, step = 1.12, swatch_y = 0.75, rows = {1.5, 3.55, 5.6},
+		back = "7.2,7.85;4.6,1.1", save = "12.2,7.85;4.6,1.1",
+	} or {
+		preview = "0.55,1.5;5.3,4.2", model = "1.6,1.55;3.2,4.1",
+		row_x = 0.55, row_width = 5.3, row_height = 1.2, value_x = 3.35,
+		swatch = 0.5, step = 0.63, swatch_y = 0.55, rows = {5.9, 7.25, 8.6},
+		back = "0.55,10;2.6,0.7", save = "3.25,10;2.6,0.7",
+	}
 	local formspec = bc_core.gui_phone(S("Customize your character"),
 			standalone and "skin_cancel" or "main", standalone, player)
-		.. "box[0.55,1.5;5.3,4.2;#111A28]"
-		.. "model[1.6,1.55;3.2,4.1;character_preview;" .. model_name .. ";"
+		.. "box[" .. layout.preview .. ";#111A28]"
+		.. "model[" .. layout.model .. ";character_preview;" .. model_name .. ";"
 		.. textures .. ";0,180;false;true;" .. idle.x .. "," .. idle.y .. ";15]"
 
 	local palette_order = {
@@ -71,44 +83,48 @@ local function get_formspec(player, standalone)
 		local current_value = skins_array[data_name][indexes[data_name]]
 		local value_label = minetest.formspec_escape(S(current_value))
 		formspec = formspec
-			.. "box[0.55," .. y .. ";5.3,1.2;#26364C]"
-			.. "label[0.75," .. (y + 0.28) .. ";"
+			.. "box[" .. layout.row_x .. "," .. y .. ";"
+			.. layout.row_width .. "," .. layout.row_height .. ";#26364C]"
+			.. "label[" .. (layout.row_x + 0.2) .. "," .. (y + 0.28) .. ";"
 			.. minetest.formspec_escape(S(title)) .. "]"
-			.. "label[3.9," .. (y + 0.28) .. ";"
+			.. "label[" .. (layout.row_x + layout.value_x) .. "," .. (y + 0.28) .. ";"
 			.. value_label .. "]"
 
+		local size = layout.swatch .. "," .. layout.swatch
+		local frame = (layout.swatch + 0.1) .. "," .. (layout.swatch + 0.1)
 		for index, color_name in ipairs(palette_order[data_name]) do
 			local color = values[color_name]
 			local field = data_name .. "_color_" .. color_name
-			local x = 0.75 + (index - 1) * 0.63
-			local swatch_y = y + 0.55
+			local x = layout.row_x + 0.2 + (index - 1) * layout.step
+			local swatch_y = y + layout.swatch_y
 			if color_name == current_value then
 				formspec = formspec
 					.. "box[" .. (x - 0.05) .. "," .. (swatch_y - 0.05)
-					.. ";0.6,0.6;#F5F7FA]"
+					.. ";" .. frame .. ";#F5F7FA]"
 			end
 			formspec = formspec
 				.. "box[" .. x .. "," .. swatch_y
-				.. ";0.5,0.5;" .. color .. "]"
+				.. ";" .. size .. ";" .. color .. "]"
 				.. "style[" .. field .. ";bgcolor=#00000000;border=false]"
 				.. "button[" .. x .. "," .. swatch_y
-				.. ";0.5,0.5;" .. field .. "; ]"
+				.. ";" .. size .. ";" .. field .. "; ]"
 				.. "tooltip[" .. field .. ";"
 				.. minetest.formspec_escape(S(color_name)) .. "]"
 		end
 	end
 
-	add_color_row(5.9, "Skin tone", "skin")
-	add_color_row(7.25, "Outfit", "tshirt")
-	add_color_row(8.6, "Pants", "pants")
+	add_color_row(layout.rows[1], "Skin tone", "skin")
+	add_color_row(layout.rows[2], "Outfit", "tshirt")
+	add_color_row(layout.rows[3], "Pants", "pants")
 
 	return formspec
-		.. "box[0.55,10;2.6,0.7;#455A64]"
-		.. exit .. "[0.55,10;2.6,0.7;skin_cancel;"
+		.. "box[" .. layout.back .. ";#455A64]"
+		.. exit .. "[" .. layout.back .. ";skin_cancel;"
 		.. minetest.formspec_escape(S("Back")) .. "]"
-		.. "box[3.25,10;2.6,0.7;#2E7D32]"
-		.. exit .. "[3.25,10;2.6,0.7;skin_save;"
+		.. "box[" .. layout.save .. ";#2E7D32]"
+		.. exit .. "[" .. layout.save .. ";skin_save;"
 		.. minetest.formspec_escape(S("Save")) .. "]"
+		.. bc_core.gui_phone_end(player)
 end
 
 local function show_formspec(player)

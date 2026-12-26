@@ -278,4 +278,54 @@ end
 attributes["blockcolor:wallpaper"] = "removed"
 assert(bc_core.get_wallpaper(player) == "night", "an unknown wallpaper falls back")
 
+-- On a touch device in landscape, every page fills the screen.
+local window = {touch_controls = true, size = {x = 2400, y = 1080},
+	max_formspec_size = {x = 20, y = 9}}
+minetest.get_player_window_information = function() return window end
+
+press("main")
+tick()
+assert(formspec:find("size[22.22,10.00]padding[0,0]", 1, true),
+	"the page must be redrawn when the window information arrives")
+
+local function check_wide(page)
+	local form = page == "current" and formspec or inventory_plus.get_formspec(player, page)
+	local content = assert(form:match("container%[[%d.,]+%](.*)container_end%[%]$"),
+		page .. " must use the landscape screen")
+	assert(content:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
+	for element, x, y, width, height in content:gmatch(
+			"([%a_]+)%[([%d.]+),([%d.]+);([%d.]+),([%d.]+)[;%]]") do
+		assert(tonumber(x) + tonumber(width) <= 17.61
+				and tonumber(y) + tonumber(height) <= 10.01,
+			element .. " leaves the screen on page " .. page)
+	end
+end
+
+for _, page in ipairs({"main", "settings", "vehicules", "animals",
+		"nodes", "nodes2", "nodes3", "furnitures", "furnitures2", "furnitures3",
+		"lettermenu", "lettermenu2", "lettermenu3", "mathmenu", "mathmenu2",
+		"wallpaper", "games", "game_snake", "game_tetris", "game_glouton",
+		"character"}) do
+	check_wide(page)
+end
+press("games")
+press("game_open_tetris")
+press("game_play")
+tick()
+check_wide("current")
+
+-- Portrait devices and computers keep the phone.
+window.size = {x = 1080, y = 2400}
+assert(inventory_plus.get_formspec(player, "main"):find("size[6.4,11.6]", 1, true))
+window.size, window.touch_controls = {x = 1920, y = 1080}, false
+press("main")
+press("wallpaper")
+assert(formspec:find("size[6.4,11.6]", 1, true))
+
+-- A computer can force the landscape screen to try it.
+press("landscape_toggle")
+check_wide("current")
+press("landscape_toggle")
+assert(formspec:find("size[6.4,11.6]", 1, true), "the toggle must turn off again")
+
 print("phone menu and mini-game checks passed")

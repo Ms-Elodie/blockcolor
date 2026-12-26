@@ -174,37 +174,54 @@ local collection_pages = {
 local settings_menu = dofile(minetest.get_modpath("inventory_plus") .. "/settings.lua")
 local games_menu = dofile(minetest.get_modpath("inventory_plus") .. "/games.lua")
 
--- Grid of items, three per row, followed by the bottom toolbar
-local function draw_items(formspec, items, previous, next_page)
+-- Grid of items, three per row (six in landscape), followed by the bottom toolbar
+local function draw_items(formspec, items, previous, next_page, wide)
+	local grid = wide
+		and {columns = 6, x = 0.925, y = 1.55, step_x = 2.65, step_y = 3.05,
+			width = 2.5, height = 2.85, image_x = 0.5, image_y = 0.2,
+			image = "1.5,1.5", caption = 1.85}
+		or {columns = 3, x = 0.45, y = 1.6, step_x = 1.87, step_y = 2.05,
+			width = 1.75, height = 1.95, image_x = 0.32, image_y = 0.08,
+			image = "1.1,1", caption = 1.12}
 	for index, card in ipairs(items) do
-		local x = 0.45 + ((index - 1) % 3) * 1.87
-		local y = 1.6 + math.floor((index - 1) / 3) * 2.05
+		local x = grid.x + ((index - 1) % grid.columns) * grid.step_x
+		local y = grid.y + math.floor((index - 1) / grid.columns) * grid.step_y
 		local field = minetest.formspec_escape(card.field)
 		formspec = formspec
-			.. "box[" .. x .. "," .. y .. ";1.75,1.95;#26364C]"
-			.. "image_button_exit[" .. (x + 0.32) .. "," .. (y + 0.08)
-			.. ";1.1,1;" .. card.icon .. ";" .. field .. ";]"
-			.. bc_core.gui_caption(x, y + 1.12, 1.75, 0.8, "caption_" .. index, S(card.label))
+			.. "box[" .. x .. "," .. y .. ";" .. grid.width .. "," .. grid.height .. ";#26364C]"
+			.. "image_button_exit[" .. (x + grid.image_x) .. "," .. (y + grid.image_y)
+			.. ";" .. grid.image .. ";" .. card.icon .. ";" .. field .. ";]"
+			.. bc_core.gui_caption(x - 0.05, y + grid.caption, grid.width + 0.1, 0.8,
+				"caption_" .. index, S(card.label))
 			.. "tooltip[" .. field .. ";"
 			.. minetest.formspec_escape(S(card.tooltip or card.label)) .. "]"
 	end
 
+	local bar = wide
+		and {box = "5.3,8;7,1.2", y = 8.1, size = "1,1",
+			main = 5.5, rotate = 6.9, none = 8.3, previous = 9.9, next = 11.1}
+		or {box = "0.4,9.95;5.6,0.8", y = 10, size = "0.7,0.7",
+			main = 0.5, rotate = 1.4, none = 2.3, previous = 4.3, next = 5.2}
+	local function at(name)
+		return "[" .. bar[name] .. "," .. bar.y .. ";" .. bar.size .. ";"
+	end
+
 	formspec = formspec
-		.. "box[0.4,9.95;5.6,0.8;#1B2738]"
-		.. "image_button[0.5,10;0.7,0.7;gauche.png;main;]"
+		.. "box[" .. bar.box .. ";#1B2738]"
+		.. "image_button" .. at("main") .. "gauche.png;main;]"
 		.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
-		.. "image_button_exit[1.4,10;0.7,0.7;rotate.png;rotate;]"
+		.. "image_button_exit" .. at("rotate") .. "rotate.png;rotate;]"
 		.. "tooltip[rotate;" .. minetest.formspec_escape(S("Rotate")) .. "]"
-		.. "image_button_exit[2.3,10;0.7,0.7;nones.png;none;]"
+		.. "image_button_exit" .. at("none") .. "nones.png;none;]"
 		.. "tooltip[none;" .. minetest.formspec_escape(S("None")) .. "]"
 
 	if previous then
 		formspec = formspec
-			.. "image_button[4.3,10;0.7,0.7;gauche.png;" .. previous .. ";]"
+			.. "image_button" .. at("previous") .. "gauche.png;" .. previous .. ";]"
 	end
 	if next_page then
 		formspec = formspec
-			.. "image_button[5.2,10;0.7,0.7;droite.png;" .. next_page .. ";]"
+			.. "image_button" .. at("next") .. "droite.png;" .. next_page .. ";]"
 	end
 	return formspec
 end
@@ -214,27 +231,41 @@ local wallpaper_names = {
 	forest = S("Forest"), space = S("Space"), candy = S("Candy"), blocks = S("Blocks"),
 }
 
--- Miniatures of the phone, four per row; the chosen one is framed.
-local function draw_wallpapers(formspec, player)
+-- Miniatures of the screen, four per row; the chosen one is framed.
+local function draw_wallpapers(formspec, player, wide)
 	local current = bc_core.get_wallpaper(player)
+	local width, height, x0, step_x, step_y = 1.2, 2.17, 0.4, 1.47, 3
+	if wide then
+		width, height, x0, step_x, step_y = 3.6, 2.03, 1, 4, 2.85
+	end
 	for index, id in ipairs(bc_core.wallpapers) do
-		local x = 0.4 + ((index - 1) % 4) * 1.47
-		local y = 1.8 + math.floor((index - 1) / 4) * 3
+		local x = x0 + ((index - 1) % 4) * step_x
+		local y = 1.8 + math.floor((index - 1) / 4) * step_y
 		local field = "wallpaper_" .. id
 		if id == current then
 			formspec = formspec .. "box[" .. (x - 0.08) .. "," .. (y - 0.08)
-				.. ";1.36,2.33;" .. bc_core.gui_accent_color .. "]"
+				.. ";" .. (width + 0.16) .. "," .. (height + 0.16) .. ";"
+				.. bc_core.gui_accent_color .. "]"
 		end
 		formspec = formspec
 			.. "style[" .. field .. ";border=false]"
-			.. "image_button[" .. x .. "," .. y .. ";1.2,2.17;"
-			.. bc_core.wallpaper_texture(id) .. ";" .. field .. ";]"
-			.. bc_core.gui_caption(x - 0.1, y + 2.3, 1.4, 0.55,
+			.. "image_button[" .. x .. "," .. y .. ";" .. width .. "," .. height .. ";"
+			.. (wide and "bc_wall_" .. id .. ".png" or bc_core.wallpaper_texture(id))
+			.. ";" .. field .. ";]"
+			.. bc_core.gui_caption(x - 0.1, y + height + 0.13, width + 0.2, 0.55,
 				"caption_" .. index, wallpaper_names[id])
 	end
+	local back = wide and "2.7,8.2;5.8,0.85" or "0.45,9.4;5.5,0.75"
+	local landscape = wide and "9.1,8.2;5.8,0.85" or "0.45,8.35;5.5,0.75"
+	-- Forces the landscape screen, to try it without a touch device.
+	local mode = player:get_attribute("blockcolor:landscape") == "on"
+		and S("Full screen landscape: On") or S("Full screen landscape: Auto")
 	return formspec
-		.. "box[0.45,9.4;5.5,0.75;#455A64]"
-		.. "button[0.45,9.4;5.5,0.75;main;"
+		.. "box[" .. landscape .. ";#31455F]"
+		.. "button[" .. landscape .. ";landscape_toggle;"
+		.. minetest.formspec_escape(mode) .. "]"
+		.. "box[" .. back .. ";#455A64]"
+		.. "button[" .. back .. ";main;"
 		.. minetest.formspec_escape(S("Back to menu")) .. "]"
 end
 
@@ -279,6 +310,44 @@ local trashInv = minetest.create_detached_inventory(
 
 trashInv:set_size("main", 1)
 
+-- The page shown in each player's inventory, and the screen it was drawn for.
+local screens = {}
+
+local function layout_key(player)
+	local layout = bc_core.phone_layout(player)
+	return layout and ("%.1fx%.1f"):format(layout.width, layout.height) or "phone"
+end
+
+function inventory_plus.remember_screen(player, page)
+	screens[player:get_player_name()] = {page = page, layout = layout_key(player)}
+end
+
+-- The window information arrives after the player joins and changes when the
+-- device is rotated, so redraw the page when it no longer fits.
+local screen_timer = 0
+minetest.register_globalstep(function(dtime)
+	screen_timer = screen_timer + dtime
+	if screen_timer < 1 then return end
+	screen_timer = 0
+	for name, screen in pairs(screens) do
+		local player = minetest.get_player_by_name(name)
+		if player and screen.layout ~= layout_key(player) then
+			if screen.page == "village" then
+				inventory_plus.open_city_menu(player)
+			else
+				inventory_plus.set_inventory_formspec(player,
+					inventory_plus.get_formspec(player, screen.page))
+			end
+		end
+	end
+end)
+
+minetest.register_on_leaveplayer(function(player)
+	screens[player:get_player_name()] = nil
+end)
+
+local draw_page
+
 -- get_formspec
 inventory_plus.get_formspec = function(player, page)
 
@@ -286,18 +355,32 @@ inventory_plus.get_formspec = function(player, page)
 		return
 	end
 
-	local title = page ~= "main" and (page_titles[page] or "Blockcolor") or nil
+	inventory_plus.remember_screen(player, page)
+
+	if page == "character" and character_creator and character_creator.get_formspec then
+		return character_creator.get_formspec(player)
+	end
+
+	local formspec = draw_page(player, page)
+	return formspec and formspec .. bc_core.gui_phone_end(player)
+end
+
+function draw_page(player, page)
+
+	local wide = bc_core.phone_layout(player) ~= nil
+	local title = page ~= "main" and page_titles[page] or nil
 	local home = page == "main"
 	local formspec = bc_core.gui_phone(title, home and "close" or "main", home, player)
 	if page == "wallpaper" then
-		return draw_wallpapers(formspec, player)
+		return draw_wallpapers(formspec, player, wide)
 	end
 	local collection = collection_pages[page]
 	if collection then
-		return draw_items(formspec, collection.items, collection.previous, collection.next)
+		return draw_items(formspec, collection.items, collection.previous,
+			collection.next, wide)
 	end
 	if page == "settings" then
-		return settings_menu.draw(formspec, player)
+		return settings_menu.draw(formspec, player, wide)
 	end
 
 	-- nodes page
@@ -608,7 +691,7 @@ if page == "furnitures" then
 			{field = "rails", icon = "carts_rail_straight_pwr.png", label = "Rail"},
 		}
 
-		formspec = draw_items(formspec, vehicles)
+		formspec = draw_items(formspec, vehicles, nil, nil, wide)
 
 	end
 
@@ -843,9 +926,6 @@ if page == "planets" then
 		local player_name = player:get_player_name()
 		inventory_plus.buttons[player_name] = inventory_plus.buttons[player_name] or {}
 
-		formspec = formspec .. bc_core.gui_caption(0.5, 0.9, 5.4, 0.8, "greeting",
-			S("Choose a collection to fill your inventory"))
-
 		local apps = {
 			{name = "character_creator", icon = "character", label = S("Character")},
 			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
@@ -862,40 +942,45 @@ if page == "planets" then
 			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
 		end
 
+		local columns, first, step_x, top, step_y, icon = 3, 1.3, 1.9, 1.75, 1.85, 1.2
+		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
+			"0.55,9.55;2.6,0.75", "3.25,9.55;2.6,0.75"
+		if wide then
+			columns, first, step_x, top, step_y, icon = 6, 1.9, 2.76, 1.8, 2.7, 1.6
+			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
+				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
+		end
 		for index, app in ipairs(apps) do
-			local center = 1.3 + ((index - 1) % 3) * 1.9
-			local y = 1.75 + math.floor((index - 1) / 3) * 1.85
+			local center = first + ((index - 1) % columns) * step_x
+			local y = top + math.floor((index - 1) / columns) * step_y
 			formspec = formspec
 				.. "style[" .. app.name .. ";border=false]"
-				.. "image_button[" .. (center - 0.6) .. "," .. y .. ";1.2,1.2;bc_phone_app_"
+				.. "image_button[" .. (center - icon / 2) .. "," .. y .. ";"
+				.. icon .. "," .. icon .. ";bc_phone_app_"
 				.. app.icon .. ".png;" .. app.name .. ";]"
-				.. bc_core.gui_caption(center - 0.9, y + 1.25, 1.8, 0.55,
+				.. bc_core.gui_caption(center - 0.95, y + icon + 0.05, 1.9, 0.55,
 					"caption_" .. index, app.label)
 				.. "tooltip[" .. app.name .. ";" .. minetest.formspec_escape(app.label) .. "]"
 		end
 
-		formspec = formspec .. "box[0.4,9.35;5.6,1.15;#243449]"
+		formspec = formspec .. "box[" .. dock .. ";#243449]"
 		if type(player.set_camera) == "function" then
 			local camera_mode = player:get_attribute("blockcolor:camera_mode")
 			local camera_label = camera_mode == "third"
 				and S("Third person") or S("First person")
 			formspec = formspec
-				.. "box[0.55,9.55;2.6,0.75;#455A64]"
-				.. "button[0.55,9.55;2.6,0.75;camera_toggle;"
+				.. "box[" .. camera_area .. ";#455A64]"
+				.. "button[" .. camera_area .. ";camera_toggle;"
 				.. minetest.formspec_escape(camera_label) .. "]"
 		end
 		formspec = formspec
-			.. "box[3.25,9.55;2.6,0.75;#455A64]"
-			.. "button_exit[3.25,9.55;2.6,0.75;quit;"
+			.. "box[" .. quit_area .. ";#455A64]"
+			.. "button_exit[" .. quit_area .. ";quit;"
 			.. minetest.formspec_escape(S("Back to game")) .. "]"
 	end
 
 	if games_menu.has_page(page) then
-		formspec = games_menu.draw(formspec, player, page)
-	end
-
-	if page == "character" and character_creator and character_creator.get_formspec then
-		return character_creator.get_formspec(player)
+		formspec = games_menu.draw(formspec, player, page, wide)
 	end
 
 	return formspec
@@ -971,6 +1056,14 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 				inventory_plus.get_formspec(player, page))
 			return
 		end
+	end
+
+	if fields.landscape_toggle then
+		local forced = player:get_attribute("blockcolor:landscape") == "on"
+		player:set_attribute("blockcolor:landscape", forced and "auto" or "on")
+		inventory_plus.set_inventory_formspec(player,
+			inventory_plus.get_formspec(player, "wallpaper"))
+		return
 	end
 
 	for _, id in ipairs(bc_core.wallpapers) do

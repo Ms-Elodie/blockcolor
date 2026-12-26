@@ -23,30 +23,43 @@ return function(city)
 		local weather_label = city.weather == "rain" and S("Rain") or S("Sunny")
 		local form = bc_core.gui_phone(S("Village and weather"),
 			phone and "main" or "close", not phone, player)
-		local function card(x, y, field, icon, label)
+		-- Two rows of two cards on the phone, one row of four in landscape.
+		local wide = bc_core.phone_layout(player) ~= nil
+		local function card(index, field, icon, label)
+			local x = 0.45 + (index - 1) % 2 * 2.85
+			local y = 1.8 + math.floor((index - 1) / 2) * 2.4
+			local width, height, image, label_y = 2.65, 2.1, 1, 1.48
+			if wide then
+				x, y = 1.15 + (index - 1) * 3.9, 2.2
+				width, height, image, label_y = 3.6, 3.2, 1.7, 2.55
+			end
 			local escaped_label = core.formspec_escape(S(label))
-			return ("box[%f,%f;2.65,2.1;#26364C]"
-				.. "box[%f,%f;0.07,2.1;%s]"
-				.. "image_button[%f,%f;1,1;%s;%s;]"
+			return ("box[%f,%f;%f,%f;#26364C]"
+				.. "box[%f,%f;0.07,%f;%s]"
+				.. "image_button[%f,%f;%f,%f;%s;%s;]"
 				.. "label[%f,%f;%s]"
 				.. "tooltip[%s;%s]"):format(
-					x, y, x, y, bc_core.gui_accent_color,
-					x + 0.82, y + 0.12, icon, field,
-					x + 0.35, y + 1.48, escaped_label,
+					x, y, width, height,
+					x, y, height, bc_core.gui_accent_color,
+					x + (width - image) / 2, y + (wide and 0.4 or 0.12), image, image, icon, field,
+					x + (wide and 0.6 or 0.35), y + label_y, escaped_label,
 					field, escaped_label)
 		end
-		local bottom_button = ("box[0.45,9.4;5.5,0.75;#455A64]"
-			.. "%s[0.45,9.4;5.5,0.75;%s;%s]")
-			:format(phone and "button" or "button_exit", phone and "main" or "close",
+		local area = wide and "6.05,8;5.5,1" or "0.45,9.4;5.5,0.75"
+		local bottom_button = ("box[%s;#455A64]%s[%s;%s;%s]")
+			:format(area, phone and "button" or "button_exit", area,
+				phone and "main" or "close",
 				core.formspec_escape(phone and S("Back to menu") or S("Close")))
 		return form
-			.. card(0.45, 1.8, "day", "city_weather_day.png", "Day")
-			.. card(3.3, 1.8, "night", "city_weather_night.png", "Night")
-			.. card(0.45, 4.2, "sunny", "city_weather_sunny.png", "Sunny")
-			.. card(3.3, 4.2, "rain", "city_weather_rain.png", "Rain")
-			.. bc_core.gui_caption(0.45, 6.8, 5.5, 1, "current",
+			.. card(1, "day", "city_weather_day.png", "Day")
+			.. card(2, "night", "city_weather_night.png", "Night")
+			.. card(3, "sunny", "city_weather_sunny.png", "Sunny")
+			.. card(4, "rain", "city_weather_rain.png", "Rain")
+			.. bc_core.gui_caption(wide and 3.8 or 0.45, wide and 6.3 or 6.8,
+				wide and 10 or 5.5, 1, "current",
 				S("Current: @1 weather, @2", weather_label, time_label))
 			.. bottom_button
+			.. bc_core.gui_phone_end(player)
 	end
 
 	local function main_menu(name)
@@ -56,6 +69,9 @@ return function(city)
 
 	local function show_phone_page(player)
 		phone_viewers[player:get_player_name()] = true
+		if inventory_plus.remember_screen then
+			inventory_plus.remember_screen(player, "village")
+		end
 		inventory_plus.set_inventory_formspec(player, village_form(true, player))
 	end
 
