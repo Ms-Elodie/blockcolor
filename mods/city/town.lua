@@ -660,7 +660,7 @@ return function(city)
 	end
 
 	local function build_rural_homes(site)
-		if not city.island_world then return end
+		if not city.island_world or site.rural_enabled == false then return end
 		if type(site.rural_homes) ~= "table" then
 			local center_x = site.origin.x + math.floor(city.plot_width / 2)
 			local center_z = site.origin.z + math.floor(city.plot_depth / 2)
@@ -741,7 +741,8 @@ return function(city)
 		build_rural_landscape_when_ready(site)
 	end
 
-	function city.build_site(origin)
+	function city.build_site(origin, options)
+		local additional = options and options.additional
 		local id = 1
 		for _, existing in ipairs(city.sites) do
 			id = math.max(id, existing.id + 1)
@@ -755,7 +756,8 @@ return function(city)
 			plot_width = city.plot_width,
 			plot_depth = city.plot_depth,
 			island_world = city.island_world,
-			rural_landscape_version = city.island_world and 0 or nil,
+			rural_enabled = not additional,
+			rural_landscape_version = city.island_world and not additional and 0 or nil,
 			roofs = true,
 		}
 		for index, offset in ipairs(city.neighborhood_offsets) do
@@ -830,13 +832,22 @@ return function(city)
 		local padding = city.terrain_padding + 8
 		local max_x = origin.x + city.plot_width
 		local max_z = origin.z + city.plot_depth
+		local function overlaps(min_x, area_max_x, min_z, area_max_z)
+			return origin.x - padding < area_max_x
+				and max_x + padding > min_x
+				and origin.z - padding < area_max_z
+				and max_z + padding > min_z
+		end
 		for _, site in ipairs(city.sites) do
 			local min_x, site_max_x, min_z, site_max_z = site_bounds(site)
-			if origin.x - padding < site_max_x
-					and max_x + padding > min_x
-					and origin.z - padding < site_max_z
-					and max_z + padding > min_z then
+			if overlaps(min_x, site_max_x, min_z, site_max_z) then
 				return site
+			end
+			for _, home in ipairs(site.rural_homes or {}) do
+				if overlaps(home.x, home.x + home.width,
+						home.z, home.z + home.depth) then
+					return site
+				end
 			end
 		end
 	end
@@ -845,8 +856,13 @@ return function(city)
 		return not close_site(origin)
 	end
 
-	function city.create(name, pos)
-		if #city.sites > 0 then
+	function city.create(name, pos, options)
+		local additional = options and options.additional
+		if additional and #city.sites == 0 then
+			core.chat_send_player(name, S("The starter city is not ready yet."))
+			return false
+		end
+		if not additional and #city.sites > 0 then
 			core.chat_send_player(name, S("Additional cities are disabled."))
 			return false
 		end
@@ -855,12 +871,12 @@ return function(city)
 			return false
 		end
 		city.building = true
-		if city.show_generation_screen then
+		if not additional and city.show_generation_screen then
 			city.show_generation_screen(name)
 		end
 		local x = math.floor(pos.x) - math.floor(city.plot_width / 2)
 		local z = math.floor(pos.z) - math.floor(city.plot_depth / 2)
-		if city.island_world then
+		if city.island_world and not additional then
 			x = -math.floor(city.plot_width / 2)
 			z = -math.floor(city.plot_depth / 2)
 		end
@@ -893,6 +909,11 @@ return function(city)
 				end
 				core.chat_send_player(name,
 					S("Choose a clear, unprotected plot with natural terrain nodes."))
+				return
+			end
+
+			if additional then
+				core.chat_send_player(name, S("Additional city created."))
 				return
 			end
 
@@ -929,7 +950,7 @@ return function(city)
 								or not city.can_build_at(origin, name) then
 							return nil
 						end
-						return city.build_site(origin)
+						return city.build_site(origin, {additional = additional})
 					end, traceback)
 					if not ok then
 						complete(false, result)
@@ -1012,59 +1033,6 @@ return function(city)
 				end
 			end
 		end)
-	end)
-
-	local stuck_players = {}
-	local stuck_sample_interval = 1
-	local stuck_movement_threshold = 0.25
-	local stuck_timeout = 8
-
-	core.register_globalstep(function(dtime)
-		for _, player in ipairs(core.get_connected_players()) do
-			local name = player:get_player_name()
-			local controls = player:get_player_control()
-			local moving = controls.up or controls.down
-				or controls.left or controls.right or controls.jump
-			local attached = bc_core.player_attached
-				and bc_core.player_attached[name]
-			local position = player:get_pos()
-
-			if not moving or attached or not city.player_start_position() then
-				stuck_players[name] = nil
-			else
-				local state = stuck_players[name]
-				if not state then
-					state = {position = position, sample_time = 0, blocked_time = 0}
-					stuck_players[name] = state
-				end
-
-				state.sample_time = state.sample_time + dtime
-				if state.sample_time >= stuck_sample_interval then
-					local moved_x = math.abs(position.x - state.position.x)
-					local moved_z = math.abs(position.z - state.position.z)
-					if moved_x > stuck_movement_threshold
-							or moved_z > stuck_movement_threshold then
-						state.blocked_time = 0
-					else
-						state.blocked_time = state.blocked_time + state.sample_time
-					end
-
-					state.position = position
-					state.sample_time = 0
-					if state.blocked_time >= stuck_timeout then
-						player:set_pos(city.player_start_position())
-						player:set_velocity(V(0, 0, 0))
-						core.chat_send_player(name, S(
-							"You were stuck and have been returned to the starting area."))
-						stuck_players[name] = nil
-					end
-				end
-			end
-		end
-	end)
-
-	core.register_on_leaveplayer(function(player)
-		stuck_players[player:get_player_name()] = nil
 	end)
 
 	do
