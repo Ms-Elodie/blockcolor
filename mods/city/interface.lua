@@ -11,12 +11,18 @@ return function(city)
 	end
 	city.give_wand = give_wand
 
-	local function main_menu(name)
+	-- Players looking at the village page inside the phone (the inventory menu).
+	local phone_viewers = {}
+
+	-- The phone page goes back to the home screen; the window opened by the
+	-- wand or /city closes instead.
+	local function village_form(phone)
 		local timeofday = core.get_timeofday()
 		local time_label = (timeofday < 0.21 or timeofday > 0.79)
 			and S("Night") or S("Day")
 		local weather_label = city.weather == "rain" and S("Rain") or S("Sunny")
-		local form = bc_core.gui_phone(S("Village and weather"), "close", true)
+		local form = bc_core.gui_phone(S("Village and weather"),
+			phone and "main" or "close", not phone)
 		local function card(x, y, field, icon, label)
 			local escaped_label = core.formspec_escape(S(label))
 			return ("box[%f,%f;2.65,2.1;#26364C]"
@@ -29,18 +35,27 @@ return function(city)
 					x + 0.35, y + 1.48, escaped_label,
 					field, escaped_label)
 		end
-		local close_button = ("box[0.45,9.4;5.5,0.75;#455A64]"
-			.. "button_exit[0.45,9.4;5.5,0.75;close;%s]")
-			:format(core.formspec_escape(S("Close")))
-		core.show_formspec(name, "city:menu",
-			form
+		local bottom_button = ("box[0.45,9.4;5.5,0.75;#455A64]"
+			.. "%s[0.45,9.4;5.5,0.75;%s;%s]")
+			:format(phone and "button" or "button_exit", phone and "main" or "close",
+				core.formspec_escape(phone and S("Back to menu") or S("Close")))
+		return form
 			.. card(0.45, 1.8, "day", "city_weather_day.png", "Day")
 			.. card(3.3, 1.8, "night", "city_weather_night.png", "Night")
 			.. card(0.45, 4.2, "sunny", "city_weather_sunny.png", "Sunny")
 			.. card(3.3, 4.2, "rain", "city_weather_rain.png", "Rain")
 			.. bc_core.gui_caption(0.45, 6.8, 5.5, 1, "current",
 				S("Current: @1 weather, @2", weather_label, time_label))
-			.. close_button)
+			.. bottom_button
+	end
+
+	local function main_menu(name)
+		core.show_formspec(name, "city:menu", village_form(false))
+	end
+
+	local function show_phone_page(player)
+		phone_viewers[player:get_player_name()] = true
+		inventory_plus.set_inventory_formspec(player, village_form(true))
 	end
 
 	function city.show_generation_screen(player_or_name)
@@ -191,7 +206,16 @@ return function(city)
 				end
 			end
 			return true
-		elseif form == "city:menu" then
+		elseif form == "city:menu" or (form == "" and phone_viewers[name]) then
+			if form == "" and (fields.main or fields.quit) then
+				phone_viewers[name] = nil
+				-- Reopening the phone after closing it shows the home screen.
+				if fields.quit then
+					inventory_plus.set_inventory_formspec(player,
+						inventory_plus.get_formspec(player, "main"))
+				end
+				return
+			end
 			local refresh_menu = false
 			if (fields.day or fields.night or fields.sunny or fields.rain)
 					and not city.can_change_world_settings(player) then
@@ -210,7 +234,11 @@ return function(city)
 				refresh_menu = true
 			end
 			if refresh_menu then
-				main_menu(name)
+				if form == "" then
+					show_phone_page(player)
+				else
+					main_menu(name)
+				end
 			end
 			return true
 		end
@@ -220,11 +248,10 @@ return function(city)
 		local name = player:get_player_name()
 		city.selected[name], city.target[name] = nil, nil
 		generation_viewers[name] = nil
+		phone_viewers[name] = nil
 	end)
 
 	if inventory_plus then
-		inventory_plus.open_city_menu = function(player)
-			main_menu(player:get_player_name())
-		end
+		inventory_plus.open_city_menu = show_phone_page
 	end
 end

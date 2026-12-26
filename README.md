@@ -93,7 +93,8 @@ menu cannot read the keyboard):
   they flash just before turning dangerous again. A cherry appears after thirty
   dots. You have three lives.
 
-The games list and every game screen have a button back to the main menu. A game
+The games list, every game screen and the village page opened from the phone have
+a button back to the main menu. A game
 pauses when you leave its screen or close the phone, and the best score of each
 player is saved.
 
