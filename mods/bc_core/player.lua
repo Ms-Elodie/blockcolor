@@ -39,16 +39,23 @@ bc_core.character_models = {
 	female = "bc_character_female.b3d",
 	male = "bc_character_male.b3d",
 }
+-- Kept apart: villagers never get the mayor's look by chance.
+bc_core.mayor_model = "bc_character_elodie.b3d"
 
-for _, name in pairs(bc_core.character_models) do
+local function register_character(name, texture)
 	bc_core.player_register_model(name, {
 		animation_speed = 30,
 		visual_size = 3.8,
-		textures = {bc_core.character_texture(
-			"#f4d0ad", "#1e88e5", "#43a047", "#5d4037")},
+		textures = {texture},
 		animations = table.copy(character_animations),
 	})
 end
+
+for _, name in pairs(bc_core.character_models) do
+	register_character(name, bc_core.character_texture(
+		"#f4d0ad", "#1e88e5", "#43a047", "#5d4037"))
+end
+register_character(bc_core.mayor_model, "bc_character_elodie.png")
 
 local function hand_name(gender, skin, outfit)
 	return ("bc_core:hand_%s_%s_%s"):format(gender, skin:sub(2), outfit:sub(2))

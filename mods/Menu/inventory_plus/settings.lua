@@ -36,7 +36,7 @@ end
 
 -- Row sizes and control offsets: the portrait phone, then the landscape screen
 -- with buttons large enough for fingers.
-local narrow_row = {width = 5.6, height = 1.3, down = 3.15, value = 4.05, up = 4.85,
+local narrow_row = {width = 5.6, height = 1.25, down = 3.15, value = 4.05, up = 4.85,
 	button = "0.62,0.42", toggle = "2.32,0.42", button_y = 0.8, text_y = 1.01,
 	message = 2.4}
 local wide_row = {width = 7.8, height = 2.2, down = 3.9, value = 5.55, up = 6.4,
@@ -94,7 +94,7 @@ function settings.draw(formspec, player, wide)
 		if wide then
 			return 0.8 + math.floor((index - 1) / 3) * 8.2, 1.5 + (index - 1) % 3 * 2.4
 		end
-		return 0.4, 1.5 + (index - 1) * 1.4
+		return 0.4, 1.5 + (index - 1) * 1.35
 	end
 	local city = city_api()
 	local can_edit_world = can_change_world(player)
@@ -149,11 +149,15 @@ function settings.draw(formspec, player, wide)
 			"Unavailable", "Unavailable")
 	end
 
-	local back, size_back, saved_x, saved_y = "0.5,10", "0.7,0.7", 1.35, 10
+	local back, size_back, saved_x, saved_y = "0.5,10.4", "0.65,0.65", 1.35, 10.35
+	local infos = "0.4,9.62;5.6,0.65"
 	if wide then
 		back, size_back, saved_x, saved_y = "0.8,8.75", "0.9,0.9", 6.5, 8.95
+		infos = "12.4,8.75;4.8,0.9"
 	end
 	formspec = formspec
+		.. "box[" .. infos .. ";#455A64]"
+		.. "button[" .. infos .. ";infos;" .. minetest.formspec_escape(S("Infos")) .. "]"
 		.. "image_button[" .. back .. ";" .. size_back .. ";gauche.png;main;]"
 		.. "tooltip[main;" .. minetest.formspec_escape(S("Back to Menu")) .. "]"
 		.. bc_core.gui_caption(saved_x, saved_y, 4.6, 0.8, "saved",

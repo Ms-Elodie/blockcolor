@@ -140,9 +140,8 @@ them. A finished model is marked as done.
 The **Animals and villagers** app creates animals and villagers. Choose a dog, a cat,
 a girl or a boy, its size (small, medium or large) and its colours (seven coats
 for dogs and cats; skin, hair, outfit and pants for villagers), watch the 3D
-preview, then press **Make it appear**: it shows up in front of you. The **Lasso**
-picks a creature up and puts it down elsewhere with the same look, and the
-**Name tag** names it. Villagers made this way stroll around but are not
+preview, then press **Make it appear**: it shows up in front of you. Villagers made
+this way stroll around but are not
 residents of the city: they have no home or routine and are not in Contacts.
 
 The **Contacts** app lists the villagers of the city; no two villagers of a
@@ -152,14 +151,14 @@ home. A villager who is far away is looked for where they were last seen. In
 multiplayer, **Go and see** needs the `teleport` privilege.
 
 The **Letters** pages have a **Dictionary** button: pick a letter, then a word of
-the game (block, beacon, lasso, quest, …) to read its definition with its
+the game (block, beacon, quest, …) to read its definition with its
 picture. Words are sorted in the player's language; the definitions are written
 in English and French.
 
 The **Maths** pages have a **Calculator** button: add, subtract, multiply and
 divide, with decimal numbers.
 
-The **Infos** app says what BlockColor is, a simple and creative game without
+The **Infos** button in **Settings** says what BlockColor is, a simple and creative game without
 violence for children and adults, and that Ms Elodie created it.
 
 The phone and the game messages are translated; the French translation is the most

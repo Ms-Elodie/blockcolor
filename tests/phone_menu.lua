@@ -103,6 +103,11 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nod
 	check_bounds(page)
 end
 
+assert(inventory_plus.get_formspec(player, "settings"):find(";infos;", 1, true),
+	"Settings must open Infos")
+assert(not inventory_plus.get_formspec(player, "main"):find(";infos;", 1, true),
+	"Infos is no longer on the home screen")
+
 local games = dofile("mods/Menu/inventory_plus/games.lua")
 local snake, tetris, glouton = games.logic.snake, games.logic.tetris, games.logic.glouton
 
@@ -265,6 +270,9 @@ bc_core.player_set_model = function(_, model) worn_model = model end
 bc_core.player_set_textures = ignore
 bc_core.register_hand = ignore
 bc_core.player_set_hand = ignore
+bc_core.mayor_model = "bc_character_elodie.b3d"
+local chat
+minetest.register_on_chat_message = function(f) chat = f end
 player.set_properties = ignore
 dofile("mods/Player/character_creator/init.lua")
 joins[1](player)
@@ -294,6 +302,20 @@ assert(attributes["character_creator:gender"] == "male", "Save keeps the model")
 open_editor()
 press("main")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "the home bar leaves the editor")
+
+-- The secret words turn the player into the mayor and back.
+assert(not chat("test", "miaou"), "other messages must reach the chat")
+assert(chat("test", " Miaou Élodie "), "the secret words stay out of the chat")
+assert(worn_model == "bc_character_elodie.b3d", "the player must look like the mayor")
+open_editor()
+press("skin_cancel")
+assert(worn_model == "bc_character_elodie.b3d", "Back keeps the mayor")
+assert(chat("test", "miaou elodie"))
+assert(worn_model == "bc_character_male.b3d", "saying it again restores the character")
+chat("test", "miaou elodie")
+open_editor()
+press("skin_save")
+assert(worn_model == "bc_character_male.b3d", "Save wears the chosen character")
 
 -- The chosen wallpaper is saved and shown behind every phone screen.
 press("main")
