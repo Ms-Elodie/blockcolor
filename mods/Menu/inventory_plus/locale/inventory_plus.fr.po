@@ -82,6 +82,42 @@ msgid "First person"
 msgstr "Première personne"
 msgid "Third person"
 msgstr "Troisième personne"
+
+msgid "Girl"
+msgstr "Fille"
+
+msgid "Boy"
+msgstr "Garçon"
+
+msgid "Small"
+msgstr "Petit"
+
+msgid "Medium"
+msgstr "Moyen"
+
+msgid "Large"
+msgstr "Grand"
+
+msgid "Coat"
+msgstr "Pelage"
+
+msgid "Skin tone"
+msgstr "Peau"
+
+msgid "Hair"
+msgstr "Cheveux"
+
+msgid "Outfit"
+msgstr "Tenue"
+
+msgid "Pants"
+msgstr "Pantalon"
+
+msgid "Make it appear"
+msgstr "Faire apparaître"
+
+msgid "There is no room here."
+msgstr "Il n'y a pas de place ici."
 msgid "Games"
 msgstr "Jeux"
 msgid "Wallpaper"

@@ -50,10 +50,6 @@ local function cards(...)
 end
 
 local collection_pages = {
-	animals = {items = cards(
-		{field = "animal_items", icon = "mobs.png",
-			label = "Animals and tools"}
-	)},
 	nodes = {items = cards(
 		{field = "blocks", icon = "blocks.png", label = "Blocks"},
 		{field = "stairs", icon = "stairs.png", label = "Stairs"},
@@ -211,11 +207,12 @@ local plans_menu = assert(loadfile(path .. "/plans.lua"))(palette_menu.hold)
 local contacts_menu = dofile(path .. "/contacts.lua")
 local calculator_menu = dofile(path .. "/calculator.lua")
 local dictionary_menu = dofile(path .. "/dictionary.lua")
+local creator_menu = assert(loadfile(path .. "/creator.lua"))(palette_menu.hold)
 
 -- Pages whose buttons only redraw themselves.
 local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
-	dictionary = dictionary_menu}
+	dictionary = dictionary_menu, animals = creator_menu}
 
 -- Extra button above the cards of a collection.
 local header_buttons = {
@@ -602,34 +599,6 @@ function draw_page(player, page)
 
 .. "image_button[0,6.5;1,1;gauche.png;nodes;]"
 .. "tooltip[nodes;Nodes Page 1]"
-
-.. "image_button_exit[1,6.5;1,1;rotate.png;rotate;]"
-.. "tooltip[rotate;Rotate]"
-
-.. "image_button_exit[2,6.5;1,1;nones.png;none;]"
-.. "tooltip[none;None]"
-
-.. ""
-
-	end
-
-	if page == "animals" then
-
-		local inv = player:get_inventory() or nil
-
-		if not inv then
-			print ("NO INVENTORY FOUND")
-			return
-		end
-
-		 formspec = formspec
-
-
-.. "image_button_exit[0,0.5;1,1;mobs_chicken_egg_overlay.png;animal_items;]"
-.. "tooltip[animal_items;Animals & Tools]"
-
-.. "image_button[0,6.5;1,1;gauche.png;main;]"
-.. "tooltip[main;Back to Menu]"
 
 .. "image_button_exit[1,6.5;1,1;rotate.png;rotate;]"
 .. "tooltip[rotate;Rotate]"
