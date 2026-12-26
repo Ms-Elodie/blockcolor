@@ -69,7 +69,7 @@ return function(city)
 			depth = 10, name = "CAFE"},
 		{key = "post", label = S("Post office"), color = "white",
 			roof = "blue", door = "red", x = 126, z = 122, width = 12,
-			depth = 10, name = "POST OFFICE"},
+			depth = 10, name = "POST OFFICE", vehicle_color = "yellow"},
 		{key = "school", label = S("School"), color = "yellow",
 			roof = "red", door = "blue", x = 139, z = 122, width = 12,
 			depth = 10, name = "SCHOOL"},
@@ -122,6 +122,7 @@ return function(city)
 			if plan then
 				building.name = building.name or plan.name
 				building.color = building.color or plan.color
+				building.vehicle_color = building.vehicle_color or plan.vehicle_color
 				city.label_public_building(building)
 			end
 		end
@@ -304,9 +305,12 @@ return function(city)
 			end
 		end
 		for _, building in ipairs(site.public_buildings or {}) do
-			if building.vehicle_color and not found[building.key] then
-				local pos = V(building.x + math.floor(building.width / 2),
-					building.y + 0.25, building.z + 2)
+			local pos = building.vehicle_color and V(
+				building.x + math.floor(building.width / 2),
+				building.y + 0.25, building.z + 2)
+			-- A player may have left a car in the way.
+			if pos and not found[building.key]
+					and not (city.car_occupied and city.car_occupied(pos)) then
 				local object = core.add_entity(pos, "city:car", core.serialize({
 					city_id = site.id,
 					block_index = 1,
@@ -1135,6 +1139,9 @@ return function(city)
 	do
 		-- Paint of the four traffic colours, as in mods/Nodes/color.
 		local car_colours = {red = "FF0000", blue = "0000FF", white = "F5F5F5", yellow = "FFFF00"}
+		-- The vehicle of each public building.
+		local service_vehicles = {police = "police", hospital = "ambulance",
+			fire = "firetruck", taxi = "taxi", post = "post"}
 
 		-- A moving car always has somebody at the wheel.
 		core.register_entity("city:car_driver", {
@@ -1218,14 +1225,22 @@ return function(city)
 				self.city_id, self.block_index, self.color, self.step =
 					d.city_id, block_index, d.color, d.step
 				self.parked, self.service = d.parked == true, d.service
-				self.object:set_properties({
-					textures = bc_core.vehicle_textures(car_colours[self.color]),
-				})
+				local livery = self.parked
+					and driftcar.services[service_vehicles[self.service]]
+				self.object:set_properties(livery and
+					{mesh = livery.mesh, textures = livery.textures}
+					or {textures = bc_core.vehicle_textures(car_colours[self.color])})
 				self.object:set_armor_groups({immortal = 1})
 				if self.parked then
 					self.object:set_rotation(V(0, core.dir_to_yaw(V(-1, 0, 0)), 0))
 				else
 					self.sound_timer = math.random(4, 12)
+				end
+			end,
+			on_rightclick = function(self, clicker)
+				if self.parked then
+					city.give_car(self.object,
+						"driftcar:" .. service_vehicles[self.service], clicker)
 				end
 			end,
 			get_staticdata = function(self)

@@ -12,10 +12,15 @@ local TACC = 0.12 -- Turn acceleration on control input
 local TMAX = 2.4 -- Maximum turn speed
 local TDEC = 0.24 -- Turn deceleration on no control input
 
-for i in ipairs(source_list) do
-	local name = source_list[i][1]
-	local description = source_list[i][2]
-	local colour = source_list[i][3]
+-- The vehicles of the village services, also parked in front of their buildings.
+driftcar = {services = {}}
+local SERVICES = {
+	{"police", "Police car", "f5f5f5", "1e4fd8", "e53935"},
+	{"ambulance", "Ambulance", "f5f5f5", "1e88e5", "e53935"},
+	{"firetruck", "Fire truck", "d32f2f", "fdd835", "1e88e5"},
+	{"taxi", "Taxi", "ffc400", "202020", "43a047"},
+	{"post", "Post van", "ffcc00", "1e4fa0", "ff8c00"},
+}
 
 -- Constants
 
@@ -93,14 +98,16 @@ end
 
 -- Entity
 
+local function register_car(id, description, mesh, textures, icon)
+
 local car = {
 	initial_properties = {
 		physical = true,
 		collide_with_objects = false, -- Fixes a MT 0.4.16 engine bug
 		collisionbox = {-0.53, -0.75, -0.53, 0.53, 0.75, 0.53},
 		visual = "mesh",
-		mesh = "driftcar.obj",
-		textures = bc_core.vehicle_textures(colour),
+		mesh = mesh,
+		textures = textures,
 		backface_culling = false,
 		stepheight = 0.6,
 	},
@@ -156,14 +163,7 @@ function car.on_punch(self, puncher)
 		bc_core.player_unboard(puncher)
 	end
 	if not self.driver then
-		-- Move to inventory
 		self.removed = true
-		local inv = puncher:get_inventory()
-		if not (creative and creative.is_enabled_for
-				and creative.is_enabled_for(name))
-				or not inv:contains_item("main", "driftcar:driftcar" .. name) then
-
-		end
 		minetest.after(0.1, function()
 			self.object:remove()
 		end)
@@ -370,13 +370,13 @@ end
 
 -- Register entity
 
-minetest.register_entity("driftcar:driftcar" .. name, car)
+minetest.register_entity("driftcar:" .. id, car)
 
 -- Craftitem
 
-minetest.register_craftitem("driftcar:driftcar" .. name, {
-	description = "Drift Car" .. name,
-	inventory_image = "cars.png^[colorize:#"..colour..":70",
+minetest.register_craftitem("driftcar:" .. id, {
+	description = description,
+	inventory_image = icon,
 	wield_image = "blank.png",
 	wield_scale = {x = 2, y = 2, z = 2},
 
@@ -399,7 +399,7 @@ minetest.register_craftitem("driftcar:driftcar" .. name, {
 
 		pointed_thing.under.y = pointed_thing.under.y + 1.25
 		local car = minetest.add_entity(pointed_thing.under,
-			"driftcar:driftcar" .. name)
+			"driftcar:" .. id)
 		if car then
 			if placer then
 				car:set_yaw(placer:get_look_horizontal())
@@ -414,4 +414,22 @@ minetest.register_craftitem("driftcar:driftcar" .. name, {
 	end,
 })
 
+end
+
+for _, entry in ipairs(source_list) do
+	local name, colour = entry[1], entry[3]
+	register_car("driftcar" .. name, "Drift Car" .. name, "driftcar.obj",
+		bc_core.vehicle_textures(colour), "cars.png^[colorize:#" .. colour .. ":70")
+end
+
+for _, entry in ipairs(SERVICES) do
+	local id, description, paint, accent, signal = entry[1], entry[2], entry[3],
+		entry[4], entry[5]
+	local service = {
+		mesh = "driftcar_" .. id .. ".obj",
+		textures = bc_core.vehicle_textures(paint, accent, signal),
+	}
+	driftcar.services[id] = service
+	register_car(id, description, service.mesh, service.textures,
+		"driftcar_" .. id .. ".png")
 end

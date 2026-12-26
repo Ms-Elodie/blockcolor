@@ -9,6 +9,7 @@ vector = {
 bc_core = {vehicle_textures = function() return {} end}
 
 local cars = {}
+local viewer = V(60, 0, 80)
 local function new_object(pos)
 	local object = {pos = pos}
 	function object:get_pos() return self.pos end
@@ -24,15 +25,31 @@ end
 core = {
 	register_entity = function() end,
 	register_globalstep = function() end,
-	add_entity = function(pos)
+	add_entity = function(pos, name)
 		local car = new_object(pos)
+		car.name = name
+		function car:get_yaw() return 0 end
+		function car:get_luaentity()
+			return {on_rightclick = function(_, player) player.seat = car end}
+		end
 		cars[#cars + 1] = car
 		return car
 	end,
 	get_connected_players = function()
-		return {{get_pos = function() return V(60, 0, 80) end}}
+		return {{get_pos = function() return viewer end}}
 	end,
 	get_timeofday = function() return 0.5 end,
+	get_objects_inside_radius = function(pos, radius)
+		local found = {}
+		for _, car in ipairs(cars) do
+			if car.pos and vector.distance(car.pos, pos) <= radius then
+				found[#found + 1] = {get_luaentity = function()
+					return {name = car.name}
+				end}
+			end
+		end
+		return found
+	end,
 	dir_to_yaw = function() return 0 end,
 }
 
@@ -192,6 +209,23 @@ for _, island in ipairs({false, true}) do
 	local pos = resident.object:get_pos()
 	assert(pos.x == door.x and pos.z == door.z, "back at the front door")
 
+	-- A player takes a parked car, even one its owner is walking to.
+	city.cancel_trip(resident)
+	city.update_parked_cars()
+	assert(city.start_trip(resident, site))
+	local key = resident.trip.car_key
+	local parked_car = city.village_cars[key]
+	local player = {is_player = function() return true end,
+		get_attach = function() end}
+	viewer = parked_car:get_pos()
+	city.take_car(parked_car, "e53935", player)
+	assert(player.seat.name == "driftcar:driftcarred", "seated in a real car")
+	assert(not parked_car:get_pos() and not resident.trip and not next(city.trips))
+	player.seat:set_pos(V(500, 0, 500))
+	city.update_parked_cars()
+	assert(not city.village_cars[key], "no car pops up in front of the player")
+
 	city.disable_driving()
+	player.seat:remove()
 	for _, object in ipairs(cars) do assert(not object:get_pos(), "cars removed") end
 end
