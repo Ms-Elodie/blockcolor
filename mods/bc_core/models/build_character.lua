@@ -104,8 +104,8 @@ local ELODIE = {
 	{"leaf", "#4f8a45"}, {"ribbon", "#e91e63"},
 }
 
--- The female body with cat ears, a long braid on her left shoulder, a swept
--- fringe and hydrangeas in her hair.
+-- The female body with cat ears and tail, a long braid on her left shoulder, a
+-- swept fringe and hydrangeas in her hair.
 local function elodie_plan()
 	local bones, boxes = body_plan(true)
 	local function box(...) boxes[#boxes + 1] = {...} end
@@ -162,6 +162,19 @@ local function elodie_plan()
 	end
 	box("torso", "ribbon", -0.45, 0.09, 0.39, -0.25, 0.18, 0.57)
 	box("torso", "hair", -0.42, -0.1, 0.42, -0.28, 0.09, 0.53)
+
+	-- The cat tail leaves the back and curls up on the side without the braid.
+	local tail = {
+		{0, -0.5, -0.5}, {0.2, -0.68, -0.68}, {0.45, -0.8, -0.78}, {0.72, -0.78, -0.82},
+		{0.97, -0.66, -0.82}, {1.17, -0.46, -0.8}, {1.3, -0.22, -0.78},
+		{1.36, 0.04, -0.76}, {1.34, 0.29, -0.74}, {1.25, 0.5, -0.72},
+	}
+	for i, point in ipairs(tail) do
+		local x, y, z = table.unpack(point)
+		local r = i < #tail and 0.15 or 0.12
+		box("body", i > #tail - 2 and "shine" or "hair",
+			x - r, y - r, z - r, x + r, y + r, z + r)
+	end
 
 	-- Cat ears.
 	for _, sign in ipairs({-1, 1}) do

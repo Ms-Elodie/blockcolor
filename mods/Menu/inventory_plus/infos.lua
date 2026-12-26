@@ -11,13 +11,14 @@ function infos.draw(formspec, player, wide)
 	local size = math.floor(16 * bc_core.text_scale(player))
 	local content = ("<global color=#F5F7FA halign=center size=%d>"
 		.. "<style size=%d color=#FFD54F><b>BlockColor</b></style>\n"):format(size, size + 10)
+		.. "Version 2.4.0 — Call & Drive\n\n"
 		.. S("A simple and creative game for children and adults, without violence and easy to use.")
 		.. "\n\n"
 		.. S("Build in eight colors, furnish your houses, drive around and visit the villagers.")
 		.. "\n\n<b><style color=#FF80AB>"
 		.. S("Created by Ms Elodie")
 		.. "</style></b>\n\n"
-		.. S("In the village, Mayor Elodie is a nekomimi: she has cat ears.")
+		.. S("In the village, Mayor Elodie is a nekomimi: she has cat ears and a tail.")
 	return formspec
 		.. "box[" .. model .. ";#26364C]"
 		.. "model[" .. model .. ";infos_elodie;bc_character_elodie.b3d;"

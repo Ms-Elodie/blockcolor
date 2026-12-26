@@ -168,7 +168,7 @@ msgstr ""
 msgid "Created by Ms Elodie"
 msgstr ""
 
-msgid "In the village, Mayor Elodie is a nekomimi: she has cat ears."
+msgid "In the village, Mayor Elodie is a nekomimi: she has cat ears and a tail."
 msgstr ""
 
 msgid "Nekomimi"
