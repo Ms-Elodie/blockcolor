@@ -65,6 +65,51 @@ return function(city)
 		return tostring(self.city_id) .. ":" .. self.name_
 	end
 
+	-- The loaded villagers, and where each one was last seen.
+	city.live = {}
+	local seen = {}
+
+	function city.last_seen(id)
+		local pos = seen[id]
+		if not pos and city.storage then
+			pos = core.string_to_pos(city.storage:get_string("seen:" .. id))
+		end
+		return pos
+	end
+
+	function city.remember(self)
+		local pos = self.name_ and self.object:get_pos()
+		if not pos then return end
+		local id = city.resident_id(self)
+		seen[id] = pos
+		if city.storage then
+			city.storage:set_string("seen:" .. id, core.pos_to_string(pos, 1))
+		end
+	end
+
+	-- Villagers saved as "Alex 2" get their own first name and keep their friends.
+	function city.rename_resident(info)
+		if info.role == 4 or not info.name:match(" %d+$") or not city.resident_name then
+			return
+		end
+		local old = tostring(info.city_id) .. ":" .. info.name
+		info.name = city.resident_name(info.house, info.role)
+		local new = tostring(info.city_id) .. ":" .. info.name
+		local renamed = {}
+		for key, value in pairs(city.bonds) do
+			local first, second = key:match("^(.-)%+(.*)$")
+			if first == old or second == old then
+				first = first == old and new or first
+				second = second == old and new or second
+				if second < first then first, second = second, first end
+				renamed[#renamed + 1] = {key, first .. "+" .. second, value}
+			end
+		end
+		for _, bond in ipairs(renamed) do
+			city.bonds[bond[1]], city.bonds[bond[2]] = nil, bond[3]
+		end
+	end
+
 	local function clamp_need(value, fallback)
 		if type(value) ~= "number" then return fallback end
 		return math.max(0, math.min(100, value))
@@ -856,6 +901,7 @@ return function(city)
 				self.object:remove()
 				return
 			end
+			city.rename_resident(info)
 			self.name_, self.city_id, self.house, self.role, self.texture =
 				info.name, info.city_id, info.house, info.role, info.texture
 			self.gender = info.gender == "Female" and "Female"
@@ -898,13 +944,17 @@ return function(city)
 			self.queue, self.wait, self.pause = {}, math.random(2, 8), 0
 			animate(self, "stand")
 			say(self)
+			city.live[city.resident_id(self)] = self
 		end,
 		on_deactivate = function(self)
+			local id = self.name_ and city.resident_id(self)
+			if id and city.live[id] == self then city.live[id] = nil end
 			if self.emotion_icon and self.emotion_icon:get_pos() then
 				self.emotion_icon:remove()
 			end
 		end,
 		get_staticdata = function(self)
+			city.remember(self)
 			return core.serialize({
 				name = self.name_, city_id = self.city_id,
 				house = self.house, role = self.role, texture = self.texture,

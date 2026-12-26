@@ -11,6 +11,7 @@ awards.gettext, awards.ngettext = dofile(minetest.get_modpath("awards").."/src/i
 
 -- Load files
 dofile(minetest.get_modpath("awards").."/src/data.lua")
+dofile(minetest.get_modpath("awards").."/src/popup.lua")
 dofile(minetest.get_modpath("awards").."/src/api_awards.lua")
 dofile(minetest.get_modpath("awards").."/src/api_triggers.lua")
 dofile(minetest.get_modpath("awards").."/src/chat_commands.lua")

@@ -115,4 +115,25 @@ for _, plan in ipairs({"cabin", "bungalow"}) do
 	end
 end
 
+-- A villager called from the phone joins the player, then follows them.
+dofile("mods/city/phonebook.lua")(city)
+core.get_player_by_name = function(name) return name == "other" or name == "me" end
+local caller = {
+	get_player_name = function() return "me" end,
+	get_pos = function() return V(200, 0, 200) end,
+	get_look_horizontal = function() return 0 end,
+}
+local called = resident(0)
+assert(city.call_resident(caller, called) and called.following_player == "me")
+assert(vector.distance(called.object:get_pos(), caller:get_pos()) < 4,
+	"a far villager is brought next to the player")
+called.following_player = "other"
+assert(not city.call_resident(caller, called), "a villager follows one player at a time")
+
+-- A villager saved with a numbered name gets a new one and keeps their friends.
+city.resident_name = function() return "Louis" end
+city.bonds["1:Alex 2+1:Sam"] = 20
+city.rename_resident({name = "Alex 2", city_id = 1, house = 5, role = 1})
+assert(city.bonds["1:Louis+1:Sam"] == 20 and city.bonds["1:Alex 2+1:Sam"] == nil)
+
 print("resident activity, floor and bed orientation checks passed")
