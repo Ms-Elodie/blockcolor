@@ -68,4 +68,28 @@ placed.placed = true
 assert(placed:settle())
 assert(placed.object:get_pos().x == 0, "an animal placed by a player was moved")
 
+-- the phone's creator
+local creator = mobs_animal
+local look = creator.look({kind = "cat", size = "huge", coat = 99})
+assert(look.size == "medium" and look.coat == 1, "a wrong choice is not corrected")
+look = creator.look({kind = "boy", size = "small", hair = "pink", skin = "none"})
+assert(look.gender == "boy" and look.hair == "pink" and look.skin == "light")
+
+local added
+core.serialize = function(data) return data end
+core.add_entity = function(pos, name, data)
+	added = {pos = pos, name = name, data = data}
+	return {set_yaw = function() end}
+end
+for _, size in ipairs(creator.sizes) do
+	assert(creator.spawn({kind = "dog", size = size, coat = 5}, {x = 6, y = 1, z = -2}, 0))
+	local def = entities[added.name]
+	local bottom = added.pos.y
+		+ def.initial_properties.collisionbox[2] * def.model.sizes[size]
+	assert(added.data.size == size and added.data.coat == 5 and added.data.placed)
+	assert(math.abs(bottom - 0.51) < 0.001, size .. " dog does not stand on the ground")
+end
+assert(creator.spawn({kind = "girl"}, {x = 6, y = 1, z = -2}, 0))
+assert(added.name == "mobs_animal:villager" and added.data.gender == "girl")
+
 print("animals ok")

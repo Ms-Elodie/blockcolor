@@ -49,7 +49,7 @@ end
 local Animal = {}
 
 function Animal:feet_cell(pos)
-	local box = self.initial_properties.collisionbox
+	local box = self.box or self.initial_properties.collisionbox
 	return {
 		x = math.floor(pos.x + 0.5),
 		y = math.floor(pos.y + box[2] + 0.51),
@@ -68,7 +68,7 @@ function Animal:settle()
 	if not floor or on_road then
 		cell = find_spot(pos, 12, GRASS) or find_spot(pos, 8)
 		if not cell then return true end
-		local box = self.initial_properties.collisionbox
+		local box = self.box or self.initial_properties.collisionbox
 		self.object:set_pos({x = cell.x, y = cell.y - 0.49 - box[2], z = cell.z})
 		self.home = nil
 	end
@@ -79,7 +79,7 @@ end
 -- Animals stay on lawns once they are on one, and never wander onto roads.
 function Animal:can_walk(pos, yaw)
 	local direction = core.yaw_to_dir(yaw)
-	local reach = self.initial_properties.collisionbox[4] + 0.4
+	local reach = (self.box or self.initial_properties.collisionbox)[4] + 0.4
 	local cell = self:feet_cell(pos)
 	local current = floor_of(cell)
 	local ahead = {
@@ -193,6 +193,36 @@ function Animal:show_name(name)
 	self.object:set_properties({nametag = self.pet_name or ""})
 end
 
+local function scaled(box, factor)
+	local result = {}
+	for index, value in ipairs(box) do result[index] = value * factor end
+	return result
+end
+
+local function pet_size(self, size)
+	local factor = self.model.sizes[size]
+	if not factor then return end
+	self.size = size
+	self.box = scaled(self.initial_properties.collisionbox, factor)
+	local scale = self.initial_properties.visual_size.x * factor
+	self.object:set_properties({collisionbox = self.box,
+		visual_size = {x = scale, y = scale, z = scale}})
+end
+
+function Animal:dress(data)
+	self.coat = self.model.coats[data.coat] and data.coat
+		or math.random(self.model.natural)
+	self.object:set_properties({textures =
+		coat_textures(self.model, self.model.coats[self.coat])})
+	pet_size(self, data.size)
+	if self.size == "small" then self.pitch = 1.5 end
+end
+
+-- What a lasso keeps so that the same creature comes back.
+function Animal:look()
+	return {coat = self.coat, size = self.size, pet_name = self.pet_name}
+end
+
 function Animal:on_activate(staticdata)
 	local data = core.deserialize(staticdata or "") or {}
 	self.object:set_armor_groups({immortal = 1})
@@ -200,10 +230,7 @@ function Animal:on_activate(staticdata)
 	self.object:set_yaw(math.random() * math.pi * 2)
 	self.home = data.home
 	self.placed = data.placed
-	self.coat = self.model.coats[data.coat] and data.coat
-		or math.random(#self.model.coats)
-	self.object:set_properties({textures =
-		coat_textures(self.model, self.model.coats[self.coat])})
+	self:dress(data)
 	-- "nametag" is what animals saved by the previous system used
 	self:show_name(data.pet_name or data.nametag or "")
 	self:animate("stand")
@@ -212,12 +239,13 @@ function Animal:on_activate(staticdata)
 end
 
 function Animal:get_staticdata()
-	return core.serialize({home = self.home, placed = self.placed,
-		coat = self.coat, pet_name = self.pet_name})
+	local data = self:look()
+	data.home, data.placed = self.home, self.placed
+	return core.serialize(data)
 end
 
 function Animal:on_step(dtime)
-	if self.walking then
+	if self.walking and not self.villager then
 		self.stride = (self.stride or 0) + dtime
 		if self.stride > 0.2 then
 			self.stride = 0
@@ -247,8 +275,14 @@ function Animal:on_rightclick(player)
 	local item = player:get_wielded_item():get_name()
 	local name = player:get_player_name()
 	if item == "mobs_animal:lasso" then
-		local leftover = player:get_inventory():add_item("main", self.name)
-		if leftover:is_empty() then self.object:remove() end
+		-- Only the item in hand can be seen: the creature takes the lasso's
+		-- place, and the lasso comes back once it is put down.
+		local stack = ItemStack(self.name)
+		local look = self:look()
+		look.lasso = true
+		stack:get_meta():set_string("look", core.serialize(look))
+		player:set_wielded_item(stack)
+		self.object:remove()
 		return
 	end
 	if item == "mobs_animal:nametag" then
@@ -287,6 +321,16 @@ core.register_on_leaveplayer(function(player)
 	naming[player:get_player_name()] = nil
 end)
 
+-- Puts a creature with the given look on top of the cell.
+local function add_creature(name, cell, data)
+	local def = core.registered_entities[name]
+	local bottom = def.initial_properties.collisionbox[2]
+		* (def.model.sizes[data.size] or 1)
+	data.placed = true
+	return core.add_entity({x = cell.x, y = cell.y - 0.49 - bottom, z = cell.z},
+		name, core.serialize(data))
+end
+
 local function spawn_item(name, description, texture)
 	core.register_craftitem(name, {
 		description = description,
@@ -294,13 +338,14 @@ local function spawn_item(name, description, texture)
 			.. ")^[resize:16x16^[mask:mobs_chicken_egg_overlay.png)",
 		on_place = function(itemstack, placer, pointed_thing)
 			if pointed_thing.type ~= "node" then return end
-			local cell = pointed_thing.above
-			local box = core.registered_entities[name].initial_properties.collisionbox
-			local object = core.add_entity(
-				{x = cell.x, y = cell.y - 0.49 - box[2], z = cell.z}, name,
-				core.serialize({placed = true}))
+			local look = itemstack:get_meta():get_string("look")
+			local data = look ~= "" and core.deserialize(look) or {}
+			local lasso = data.lasso
+			data.lasso = nil
+			if not add_creature(name, pointed_thing.above, data) then return end
+			if lasso then return ItemStack("mobs_animal:lasso") end
 			local player_name = placer and placer:get_player_name() or ""
-			if object and not core.is_creative_enabled(player_name) then
+			if not core.is_creative_enabled(player_name) then
 				itemstack:take_item()
 			end
 			return itemstack
@@ -308,24 +353,30 @@ local function spawn_item(name, description, texture)
 	})
 end
 
+local SIZES = {small = 0.65, medium = 1, large = 1.35}
+
+-- Wild animals only take the first `natural` coats; the others are chosen.
 local PETS = {
 	dog = {name = "dog", eyes = "#1d1d1d", accent = "#d93a3a", scale = 1.2,
 		box = {-0.4, -0.5, -0.4, 0.4, 0.45, 0.4}, food = "color:red",
+		sizes = SIZES, natural = 3,
 		coats = {{"#b9804a", "#6b4426", "#f1dfc2"}, {"#f4efe6", "#2b2b2b", "#ffffff"},
-			{"#3b332f", "#1f1a17", "#c99a63"}}},
+			{"#3b332f", "#1f1a17", "#c99a63"}, {"#f4a6c6", "#c2648c", "#ffffff"},
+			{"#8fb8f0", "#4f74ad", "#ffffff"}, {"#e53935", "#8e1f1d", "#ffe0d0"},
+			{"#43a047", "#256029", "#e4f5d8"}}},
 	cat = {name = "cat", eyes = "#2f7d32", accent = "#f08aa0", scale = 1.1,
 		box = {-0.3, -0.4, -0.3, 0.3, 0.35, 0.3}, food = "color:white",
+		sizes = SIZES, natural = 3,
 		coats = {{"#e8953f", "#b5651d", "#fbeedb"}, {"#8d9096", "#55585e", "#e8e8ea"},
-			{"#2e2b30", "#17151a", "#f2f2f2"}}},
+			{"#2e2b30", "#17151a", "#f2f2f2"}, {"#f4a6c6", "#c2648c", "#ffffff"},
+			{"#8fb8f0", "#4f74ad", "#ffffff"}, {"#fdd835", "#c29d12", "#fff6c8"},
+			{"#f4efe6", "#c9bfae", "#ffffff"}}},
 }
 
 local function register_pet(kind, description, model, baby)
 	local name = "mobs_animal:" .. kind
 	local scale = model.scale * (baby and 0.65 or 1)
-	local box = {}
-	for index, value in ipairs(model.box) do
-		box[index] = value * (baby and 0.65 or 1)
-	end
+	local box = scaled(model.box, baby and 0.65 or 1)
 	-- the paws of the meshes touch the bottom of the collision box
 	local coat = model.coats[1]
 	local definition_table = {
@@ -356,6 +407,158 @@ register_pet("babydog", S("Puppy"), PETS.dog, true)
 register_pet("adultcat", S("Cat"), PETS.cat)
 register_pet("babycat", S("Kitten"), PETS.cat, true)
 
+-- Villagers chosen on the phone. They stroll like the animals and are not
+-- residents of a city.
+local VILLAGER = {sizes = {small = 0.7, medium = 1, large = 1.2},
+	box = {-0.3, -0.95, -0.3, 0.3, 0.95, 0.3}}
+
+-- The same colours as the character editor.
+local COLOURS = {
+	skin = {{"light", "#f4d0ad"}, {"medium", "#bd8059"}, {"dark", "#70482f"}},
+	hair = {{"black", "#252525"}, {"brown", "#5d4037"}, {"blond", "#e8c15a"},
+		{"red", "#b8461f"}, {"white", "#eeeeee"}, {"pink", "#e91e63"},
+		{"blue", "#1e88e5"}, {"green", "#43a047"}},
+	outfit = {{"red", "#e53935"}, {"orange", "#fb8c00"}, {"yellow", "#fdd835"},
+		{"green", "#43a047"}, {"blue", "#1e88e5"}, {"pink", "#e91e63"},
+		{"white", "#eeeeee"}, {"black", "#252525"}},
+}
+COLOURS.pants = COLOURS.outfit
+local DEFAULT_COLOUR = {skin = 1, hair = 2, outfit = 5, pants = 5}
+
+local function colour_of(data, part)
+	for _, entry in ipairs(COLOURS[part]) do
+		if entry[1] == data[part] then return entry[1], entry[2] end
+	end
+	local entry = COLOURS[part][DEFAULT_COLOUR[part]]
+	return entry[1], entry[2]
+end
+
+local function villager_mesh(gender)
+	return "bc_character_" .. (gender == "boy" and "male" or "female") .. ".b3d"
+end
+
+local function villager_textures(data)
+	local _, skin = colour_of(data, "skin")
+	local _, outfit = colour_of(data, "outfit")
+	local _, pants = colour_of(data, "pants")
+	local _, hair = colour_of(data, "hair")
+	return {bc_core.character_texture(skin, outfit, pants, hair)}
+end
+
+local Villager = {}
+for key, value in pairs(Animal) do Villager[key] = value end
+
+function Villager:dress(data)
+	self.gender = data.gender == "boy" and "boy" or "girl"
+	for part in pairs(COLOURS) do self[part] = colour_of(data, part) end
+	self.size = VILLAGER.sizes[data.size] and data.size or "medium"
+	local factor = VILLAGER.sizes[self.size]
+	self.box = scaled(VILLAGER.box, factor)
+	self.pitch = self.size == "small" and 1.3 or 1
+	self.animation_name = nil
+	self.object:set_properties({mesh = villager_mesh(self.gender),
+		textures = villager_textures(self), collisionbox = self.box,
+		visual_size = {x = 3.8 * factor, y = 3.8 * factor, z = 3.8 * factor}})
+end
+
+function Villager:look()
+	return {gender = self.gender, size = self.size, skin = self.skin,
+		hair = self.hair, outfit = self.outfit, pants = self.pants,
+		pet_name = self.pet_name}
+end
+
+function Villager:animate(name)
+	if self.animation_name == name then return end
+	self.animation_name = name
+	self.object:set_animation(
+		name == "walk" and {x = 60, y = 89} or {x = 0, y = 59}, 24)
+end
+
+local villager_definition = {
+	initial_properties = {
+		physical = true,
+		collide_with_objects = false,
+		stepheight = 0.6,
+		collisionbox = VILLAGER.box,
+		visual = "mesh",
+		mesh = villager_mesh("girl"),
+		textures = {"blank.png"},
+		visual_size = {x = 3.8, y = 3.8},
+		makes_footstep_sound = true,
+	},
+	model = VILLAGER,
+	villager = true,
+	sound = "city_villager_happy",
+	pitch = 1,
+}
+for key, value in pairs(Villager) do villager_definition[key] = value end
+core.register_entity("mobs_animal:villager", villager_definition)
+spawn_item("mobs_animal:villager", S("Villager"), "[fill:16x16:#f4d0ad")
+
+-- What the phone needs to offer, preview and create a creature.
+local creator = {kinds = {"dog", "cat", "girl", "boy"},
+	sizes = {"small", "medium", "large"}}
+
+local function entity_of(kind)
+	if PETS[kind] then return "mobs_animal:adult" .. kind end
+	return "mobs_animal:villager"
+end
+
+-- The colour rows of a kind: {key, {{value, hex}, ...}}.
+function creator.colours(kind)
+	if PETS[kind] then
+		local coats = {}
+		for index, coat in ipairs(PETS[kind].coats) do
+			coats[index] = {index, coat[1]}
+		end
+		return {{"coat", coats}}
+	end
+	local rows = {}
+	for _, part in ipairs({"skin", "hair", "outfit", "pants"}) do
+		rows[#rows + 1] = {part, COLOURS[part]}
+	end
+	return rows
+end
+
+-- Completes a choice and drops what does not suit its kind.
+function creator.look(choice)
+	local kind = choice.kind
+	if not (PETS[kind] or kind == "girl" or kind == "boy") then kind = "dog" end
+	local look = {kind = kind, size = SIZES[choice.size] and choice.size or "medium"}
+	if PETS[kind] then
+		look.coat = PETS[kind].coats[choice.coat] and choice.coat or 1
+	else
+		look.gender = kind
+		for part in pairs(COLOURS) do look[part] = colour_of(choice, part) end
+	end
+	return look
+end
+
+-- The mesh and textures of a choice, for the preview.
+function creator.preview(choice)
+	local look = creator.look(choice)
+	local model = PETS[look.kind]
+	if model then
+		return pet_mesh(model.name, "stand"),
+			coat_textures(model, model.coats[look.coat]), look
+	end
+	return villager_mesh(look.gender), villager_textures(look), look
+end
+
+-- Makes the chosen creature appear near a position, turned towards it.
+function creator.spawn(choice, pos, yaw)
+	local look = creator.look(choice)
+	local direction = core.yaw_to_dir(yaw)
+	local cell = find_spot({x = pos.x + direction.x * 2.5, y = pos.y,
+		z = pos.z + direction.z * 2.5}, 3)
+	if not cell then return end
+	local kind = look.kind
+	look.kind = nil
+	local object = add_creature(entity_of(kind), cell, look)
+	if object then object:set_yaw(yaw + math.pi) end
+	return object
+end
+
 -- The pigs, pandas and aliens of older worlds are gone: their entities remove
 -- themselves and their spawn items become dogs and cats.
 for old, new in pairs({adultpig = "adultdog", babypig = "babydog",
@@ -379,5 +582,7 @@ core.register_craftitem("mobs_animal:nametag", {
 core.register_alias("mobs:lasso", "mobs_animal:lasso")
 core.register_alias("mobs:magic_lasso", "mobs_animal:lasso")
 core.register_alias("mobs:nametag", "mobs_animal:nametag")
+
+mobs_animal = creator
 
 return {find_spot = find_spot}

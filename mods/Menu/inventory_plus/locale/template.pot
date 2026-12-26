@@ -9,7 +9,7 @@ msgstr ""
 msgid "Build / page 2"
 msgstr ""
 
-msgid "Animals and tools"
+msgid "Animals and villagers"
 msgstr ""
 
 msgid "Decorations"
@@ -118,4 +118,40 @@ msgid "First person"
 msgstr ""
 
 msgid "Third person"
+msgstr ""
+
+msgid "Girl"
+msgstr ""
+
+msgid "Boy"
+msgstr ""
+
+msgid "Small"
+msgstr ""
+
+msgid "Medium"
+msgstr ""
+
+msgid "Large"
+msgstr ""
+
+msgid "Coat"
+msgstr ""
+
+msgid "Skin tone"
+msgstr ""
+
+msgid "Hair"
+msgstr ""
+
+msgid "Outfit"
+msgstr ""
+
+msgid "Pants"
+msgstr ""
+
+msgid "Make it appear"
+msgstr ""
+
+msgid "There is no room here."
 msgstr ""

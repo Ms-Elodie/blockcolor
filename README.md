@@ -132,6 +132,14 @@ tree and a little house. **Build here** shows see-through blocks a few steps in
 front of you (on flat, empty ground); take each colour from the phone and fill
 them. A finished model is marked as done.
 
+The **Animals and villagers** app creates animals and villagers. Choose a dog, a cat,
+a girl or a boy, its size (small, medium or large) and its colours (seven coats
+for dogs and cats; skin, hair, outfit and pants for villagers), watch the 3D
+preview, then press **Make it appear**: it shows up in front of you. The **Lasso**
+picks a creature up and puts it down elsewhere with the same look, and the
+**Name tag** names it. Villagers made this way stroll around but are not
+residents of the city: they have no home or routine and are not in Contacts.
+
 The **Contacts** app lists the villagers of the city; no two villagers of a
 village share a first name. Pick one to make them come
 and follow you, go and see them, say hello, ask how they are or send them back
