@@ -50,6 +50,20 @@ function bc_core.gui_phone(title, home_field, home_closes, player)
 		form = form .. ("container[%.2f,%.2f]"):format(layout.x, layout.y)
 		home_area, title_at = "7.3,9.45;3,0.45", "0.5,1.05"
 	end
+	-- Status bar: the game time and the weather. A tap switches day and night.
+	local clock = player and bc_core.clock_text()
+	if clock then
+		local weather = blockcolor_city and blockcolor_city.weather == "rain" and "rain"
+			or (bc_core.is_night() and "night" or "sunny")
+		form = form
+			.. "style[phone_clock;border=false;bgcolor=#00000000]"
+			.. "button[" .. (layout and "0.3,0.15;1.5,0.6" or "0.3,0.18;1.3,0.55")
+			.. ";phone_clock;" .. clock .. "]"
+		if blockcolor_city then
+			form = form .. "image[" .. (layout and "1.85,0.18" or "1.55,0.22")
+				.. ";0.45,0.45;city_weather_" .. weather .. ".png]"
+		end
+	end
 	form = form
 		.. "style[" .. home_field .. ";border=false]"
 		.. (home_closes and "image_button_exit" or "image_button")
@@ -58,6 +72,19 @@ function bc_core.gui_phone(title, home_field, home_closes, player)
 		form = form .. "label[" .. title_at .. ";" .. minetest.formspec_escape(title) .. "]"
 	end
 	return form
+end
+
+-- The game time, rounded to the half hour so the phone is not redrawn all the time.
+function bc_core.clock_text()
+	local time = minetest.get_timeofday and minetest.get_timeofday()
+	if not time then return nil end
+	local half_hours = math.floor(time * 48) % 48
+	return ("%02d:%02d"):format(math.floor(half_hours / 2), half_hours % 2 * 30)
+end
+
+function bc_core.is_night()
+	local time = minetest.get_timeofday() or 0.5
+	return time < 0.21 or time > 0.79
 end
 
 function bc_core.gui_phone_end(player)

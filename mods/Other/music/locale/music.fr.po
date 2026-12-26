@@ -24,3 +24,12 @@ msgstr "Musique d'ambiance activée."
 
 msgid "Background music disabled."
 msgstr "Musique d'ambiance désactivée."
+
+msgid "Invalid music volume."
+msgstr "Volume de la musique non valide."
+
+msgid "Toggle BlockColor's background music."
+msgstr "Active ou coupe la musique d'ambiance de BlockColor."
+
+msgid "Set the music volume above zero in Settings first."
+msgstr "Monte d'abord le volume de la musique dans les réglages."

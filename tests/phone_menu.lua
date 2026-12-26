@@ -25,6 +25,9 @@ minetest = {
 core = minetest
 minetest.register_tool, minetest.register_on_mods_loaded = ignore, ignore
 minetest.register_chatcommand, minetest.register_craftitem = ignore, ignore
+local placed, dug = {}, {}
+minetest.register_on_placenode = function(f) placed[#placed + 1] = f end
+minetest.register_on_dignode = function(f) dug[#dug + 1] = f end
 
 local attributes, formspec, camera = {}, "", nil
 player = {
@@ -70,7 +73,7 @@ end
 for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nodes2",
 		"nodes3", "furnitures", "furnitures2", "furnitures3", "lettermenu",
 		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
-		"game_snake", "game_tetris", "game_glouton"}) do
+		"game_snake", "game_tetris", "game_glouton", "gps", "messages"}) do
 	formspec = inventory_plus.get_formspec(player, page)
 	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
 	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
@@ -306,7 +309,7 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals",
 		"nodes", "nodes2", "nodes3", "furnitures", "furnitures2", "furnitures3",
 		"lettermenu", "lettermenu2", "lettermenu3", "mathmenu", "mathmenu2",
 		"wallpaper", "games", "game_snake", "game_tetris", "game_glouton",
-		"character"}) do
+		"character", "gps", "messages"}) do
 	check_wide(page)
 end
 press("games")
@@ -374,5 +377,75 @@ press("palette")
 assert(formspec:find(";main;Back to menu]", 1, true), "the palette needs a menu button")
 press("main")
 assert(formspec:find("bc_phone_app_palette.png", 1, true), "the menu button goes home")
+
+-- The brush repaints a block, and Undo takes it back.
+local world = {}
+local function at(pos) return pos.x .. "," .. pos.y .. "," .. pos.z end
+minetest.get_node = function(pos) return world[at(pos)] or {name = "air", param2 = 0} end
+minetest.set_node = function(pos, node) world[at(pos)] = node end
+minetest.swap_node = minetest.set_node
+minetest.is_protected = function() return false end
+minetest.facedir_to_dir = function() return {x = 0, y = 0, z = 1} end
+minetest.registered_nodes = {
+	["color:white"] = {}, ["color:pink"] = {},
+	["beds:bed_bottom_red"] = {}, ["beds:bed_top_red"] = {},
+	["beds:bed_bottom_pink"] = {}, ["beds:bed_top_pink"] = {},
+}
+local brush, spot = {}, {x = 0, y = 0, z = 0}
+minetest.register_craftitem = function(name, def) brush[name] = def end
+local undo = assert(loadfile("mods/Menu/inventory_plus/undo.lua"))()
+local painter = assert(loadfile("mods/Menu/inventory_plus/brush.lua"))(undo, ignore)
+world[at(spot)] = {name = "color:white", param2 = 0}
+brush["inventory_plus:brush_pink"].on_use(nil, player, {type = "node", under = spot})
+assert(minetest.get_node(spot).name == "color:pink", "the brush repaints the block")
+assert(undo.apply(player) and minetest.get_node(spot).name == "color:white",
+	"Undo restores the block")
+assert(not undo.apply(player), "there is nothing left to undo")
+local head = {x = 0, y = 0, z = 1}
+world[at(spot)] = {name = "beds:bed_bottom_red", param2 = 0}
+world[at(head)] = {name = "beds:bed_top_red", param2 = 0}
+painter.paint(player, spot, "pink")
+assert(minetest.get_node(head).name == "beds:bed_top_pink", "both bed halves are painted")
+
+-- A challenge counts the blocks asked for and pays one star.
+player.get_player_name = function() return "test" end
+press("messages")
+assert(formspec:find(";quest_take;", 1, true), "the message offers the blocks")
+for _ = 1, 10 do
+	for _, callback in ipairs(placed) do
+		callback(spot, {name = "color:pink"}, player, {name = "air"})
+	end
+end
+assert(attributes["blockcolor:stars"] == "1", "a finished challenge earns a star")
+press("messages")
+press("quest_next")
+assert(attributes["blockcolor:quest"] == "2,0", "the next message arrives")
+
+-- The GPS saves places, travels to them and forgets them.
+local here = {x = 3, y = 2, z = 1}
+player.get_pos = function() return here end
+player.set_pos = function(_, pos) here = pos end
+minetest.pos_to_string = function(p) return "(" .. p.x .. "," .. p.y .. "," .. p.z .. ")" end
+minetest.string_to_pos = function(text)
+	local x, y, z = text:match("%((.-),(.-),(.-)%)")
+	return {x = tonumber(x), y = tonumber(y), z = tonumber(z)}
+end
+minetest.is_singleplayer = function() return true end
+press("gps")
+press("gps_save")
+here = {x = 50, y = 2, z = 50}
+press("gps_go_1")
+assert(here.x == 3 and here.z == 1, "the saved place can be visited")
+press("gps_del_1")
+assert(attributes["blockcolor:places"] == "", "a saved place can be removed")
+
+-- The clock shows the game time and switches between day and night.
+local time = 0.5
+minetest.get_timeofday = function() return time end
+minetest.set_timeofday = function(value) time = value end
+press("main")
+assert(formspec:find(";phone_clock;12:00]", 1, true), "the phone shows the time")
+press("phone_clock")
+assert(time == 0.85 and formspec:find(";phone_clock;20:00]", 1, true))
 
 print("phone menu and mini-game checks passed")

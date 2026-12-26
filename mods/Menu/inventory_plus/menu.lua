@@ -196,9 +196,22 @@ end
 
 local settings_menu = dofile(minetest.get_modpath("inventory_plus") .. "/settings.lua")
 local games_menu = dofile(minetest.get_modpath("inventory_plus") .. "/games.lua")
-local palette_menu = dofile(minetest.get_modpath("inventory_plus") .. "/palette.lua")
+local path = minetest.get_modpath("inventory_plus")
+local undo = dofile(path .. "/undo.lua")
+local messages_menu
+local brush = assert(loadfile(path .. "/brush.lua"))(undo, function(player, name)
+	messages_menu.painted(player, name)
+end)
+local palette_menu = assert(loadfile(path .. "/palette.lua"))(brush.colors, undo)
+messages_menu = assert(loadfile(path .. "/messages.lua"))(palette_menu.hold)
+local gps_menu = dofile(path .. "/gps.lua")
+
+-- Pages whose buttons only redraw themselves.
+local app_menus = {gps = gps_menu, messages = messages_menu}
 
 page_titles.palette = S("Palette")
+page_titles.gps = S("GPS")
+page_titles.messages = S("Messages")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar
 local function draw_items(formspec, items, previous, next_page, wide)
@@ -345,8 +358,26 @@ local function layout_key(player)
 end
 
 function inventory_plus.remember_screen(player, page)
-	screens[player:get_player_name()] = {page = page, layout = layout_key(player)}
+	screens[player:get_player_name()] =
+		{page = page, layout = layout_key(player), clock = bc_core.clock_text()}
 end
+
+local function redraw(player)
+	local screen = screens[player:get_player_name()]
+	if not screen then return end
+	if screen.page == "village" then
+		inventory_plus.open_city_menu(player)
+	else
+		inventory_plus.set_inventory_formspec(player,
+			inventory_plus.get_formspec(player, screen.page))
+	end
+end
+messages_menu.register(function(player)
+	local screen = screens[player:get_player_name()]
+	if screen and (screen.page == "main" or screen.page == "messages") then
+		redraw(player)
+	end
+end)
 
 -- The window information arrives after the player joins and changes when the
 -- device is rotated, so redraw the page when it no longer fits.
@@ -357,13 +388,11 @@ minetest.register_globalstep(function(dtime)
 	screen_timer = 0
 	for name, screen in pairs(screens) do
 		local player = minetest.get_player_by_name(name)
-		if player and screen.layout ~= layout_key(player) then
-			if screen.page == "village" then
-				inventory_plus.open_city_menu(player)
-			else
-				inventory_plus.set_inventory_formspec(player,
-					inventory_plus.get_formspec(player, screen.page))
-			end
+		-- Only the home screen follows the clock: redrawing the other pages
+		-- every half hour would lose their scroll position.
+		if player and (screen.layout ~= layout_key(player)
+				or screen.page == "main" and screen.clock ~= bc_core.clock_text()) then
+			redraw(player)
 		end
 	end
 end)
@@ -410,6 +439,9 @@ function draw_page(player, page)
 	end
 	if page == "palette" then
 		return palette_menu.draw(formspec, player, wide)
+	end
+	if app_menus[page] then
+		return app_menus[page].draw(formspec, player, wide)
 	end
 
 	-- nodes page
@@ -945,6 +977,8 @@ if page == "planets" then
 
 		local apps = {
 			{name = "palette", icon = "palette", label = S("Palette")},
+			{name = "messages", icon = "messages", label = S("Messages")},
+			{name = "gps", icon = "gps", label = S("GPS")},
 			{name = "character_creator", icon = "character", label = S("Character")},
 			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
 			{name = "animals", icon = "animals", label = S("Animals")},
@@ -960,11 +994,13 @@ if page == "planets" then
 			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
 		end
 
-		local columns, first, step_x, top, step_y, icon = 3, 1.3, 1.9, 1.75, 1.85, 1.2
+		local columns, first, step_x, top, step_y, icon = 4, 0.98, 1.48, 1.7, 1.85, 1.1
+		local caption = 1.46
 		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
-			"0.55,9.55;2.6,0.75", "3.25,9.55;2.6,0.75"
+			"0.5,9.55;3.2,0.75", "3.8,9.55;2.1,0.75"
 		if wide then
-			columns, first, step_x, top, step_y, icon = 6, 1.9, 2.76, 1.8, 2.7, 1.6
+			columns, first, step_x, top, step_y, icon = 7, 1.6, 2.4, 1.8, 2.7, 1.6
+			caption = 2.2
 			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
 				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
 		end
@@ -976,9 +1012,13 @@ if page == "planets" then
 				.. "image_button[" .. (center - icon / 2) .. "," .. y .. ";"
 				.. icon .. "," .. icon .. ";bc_phone_app_"
 				.. app.icon .. ".png;" .. app.name .. ";]"
-				.. bc_core.gui_caption(center - 0.95, y + icon + 0.05, 1.9, 0.55,
+				.. bc_core.gui_caption(center - caption / 2, y + icon + 0.05, caption, 0.55,
 					"caption_" .. index, app.label)
 				.. "tooltip[" .. app.name .. ";" .. minetest.formspec_escape(app.label) .. "]"
+			if app.name == "messages" and messages_menu.unread(player) then
+				formspec = formspec .. "box[" .. (center + icon / 2 - 0.2) .. ","
+					.. (y - 0.1) .. ";0.3,0.3;#FF1744]"
+			end
 		end
 
 		formspec = formspec .. "box[" .. dock .. ";#243449]"
@@ -1022,6 +1062,21 @@ end)
 -- register_on_player_receive_fields
 minetest.register_on_player_receive_fields(function(player, formname, fields)
 
+	-- The status bar clock switches between day and night. The city window,
+	-- which has its own form name, handles it itself.
+	if fields.phone_clock and formname == "" then
+		local name = player:get_player_name()
+		if minetest.is_singleplayer()
+				or minetest.check_player_privs(name, {server = true}) then
+			minetest.set_timeofday(bc_core.is_night() and 0.3 or 0.85)
+			redraw(player)
+		else
+			minetest.chat_send_player(name,
+				S("Only the host or a server administrator can change this."))
+		end
+		return true
+	end
+
 	if games_menu.handle(player, formname, fields) then
 		return
 	end
@@ -1048,6 +1103,14 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 
 	if palette_menu.handle(player, fields) then
 		return
+	end
+
+	for page, menu in pairs(app_menus) do
+		if fields[page] or menu.handle(player, fields) then
+			inventory_plus.set_inventory_formspec(player,
+				inventory_plus.get_formspec(player, page))
+			return
+		end
 	end
 
 	for _, field in ipairs(card_fields) do
