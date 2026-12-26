@@ -173,8 +173,9 @@ windmill, French cancan and star jumps. The camera turns to face you, and idle
 villagers nearby join in for a few seconds. Move, jump, sneak, click or press
 **Stop** to end the dance.
 
-The **Sprays** app paints a heart, star, paw, smiley, flower or lightning bolt on
-walls, in the eight colours. Pick a colour and a drawing: the spray can goes in
+The **Sprays** app paints on walls, in the eight colours. Its three tabs hold
+drawings (heart, star, cat paw, sun, rocket, …), the letters, and the numbers
+and maths signs. Pick a colour and a drawing: the spray can goes in
 your hand, then use it on a wall. Punch a drawing to remove it, repaint it with
 the brush, or take it back with **Undo**.
 

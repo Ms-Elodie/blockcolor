@@ -134,6 +134,15 @@ assert(nodes["0,0,0"].name == "inventory_plus:tag_star_red" and nodes["0,0,0"].p
 	"spraying a drawing replaces it in place")
 minetest.registered_nodes = nil
 
+-- Each tab of the sprays page fits the phone, letters and maths included.
+for _, tab in ipairs({"letters", "maths", "drawings"}) do
+	attributes["blockcolor:spray_tab"] = tab
+	formspec = inventory_plus.get_formspec(player, "sprays")
+	assert(formspec:find(tab == "drawings" and "tag_rocket_" or tab == "maths" and "tag_plus_"
+		or "tag_z_", 1, true), tab .. " tab is empty")
+	check_bounds("sprays")
+end
+
 -- The hidden paw of the Infos page turns the player into the mayor.
 local infos = dofile("mods/Menu/inventory_plus/infos.lua")
 local toggled

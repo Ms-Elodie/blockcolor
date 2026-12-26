@@ -598,6 +598,71 @@ end
 icons.bc_spray_bolt = function()
 	poly(W, 56, 3, 16, 56, 43, 56, 34, 97, 84, 38, 55, 38, 70, 3)
 end
+icons.bc_spray_sun = function()
+	ellipse(W, 50, 50, 24)
+	for a = 0, 7 do
+		local r = math.rad(a * 45)
+		line(W, 50 + 33 * math.cos(r), 50 + 33 * math.sin(r),
+			50 + 46 * math.cos(r), 50 + 46 * math.sin(r), 9)
+	end
+end
+icons.bc_spray_moon = function()
+	ellipse(W, 50, 50, 44)
+	ellipse(CLEAR, 70, 36, 36)
+end
+icons.bc_spray_crown = function()
+	poly(W, 8, 76, 8, 28, 29, 50, 50, 18, 71, 50, 92, 28, 92, 76)
+	rect(W, 8, 80, 92, 90, 3)
+	for _, x in ipairs({8, 50, 92}) do ellipse(W, x, x == 50 and 16 or 26, 7) end
+end
+icons.bc_spray_house = function()
+	poly(W, 50, 6, 96, 48, 4, 48)
+	rect(W, 17, 46, 83, 94, 2)
+	rect(CLEAR, 42, 64, 58, 94, 3)
+end
+icons.bc_spray_cat = function()
+	ellipse(W, 50, 58, 40, 34)
+	poly(W, 13, 50, 15, 8, 46, 28)
+	poly(W, 87, 50, 85, 8, 54, 28)
+	ellipse(CLEAR, 35, 52, 6, 9)
+	ellipse(CLEAR, 65, 52, 6, 9)
+	poly(CLEAR, 44, 66, 56, 66, 50, 73)
+end
+icons.bc_spray_fish = function()
+	ellipse(W, 41, 50, 36, 26)
+	poly(W, 66, 50, 95, 24, 95, 76)
+	ellipse(CLEAR, 23, 43, 5)
+end
+icons.bc_spray_butterfly = function()
+	ellipse(W, 28, 34, 23, 24)
+	ellipse(W, 72, 34, 23, 24)
+	ellipse(W, 32, 70, 18)
+	ellipse(W, 68, 70, 18)
+	rect(G, 45, 24, 55, 88, 5)
+	line(G, 48, 26, 36, 8, 5)
+	line(G, 52, 26, 64, 8, 5)
+end
+icons.bc_spray_note = function()
+	ellipse(W, 27, 76, 17, 13)
+	ellipse(W, 72, 66, 17, 13)
+	line(W, 41, 76, 41, 24, 8)
+	line(W, 86, 66, 86, 14, 8)
+	poly(W, 37, 18, 90, 6, 90, 24, 37, 36)
+end
+icons.bc_spray_tree = function()
+	rect(G, 42, 62, 58, 95, 3)
+	ellipse(W, 50, 28, 25)
+	ellipse(W, 29, 48, 23)
+	ellipse(W, 71, 48, 23)
+	ellipse(W, 50, 52, 24)
+end
+icons.bc_spray_rocket = function()
+	ellipse(W, 50, 46, 21, 43)
+	poly(W, 32, 54, 12, 84, 36, 74)
+	poly(W, 68, 54, 88, 84, 64, 74)
+	ellipse(CLEAR, 50, 36, 10)
+	poly(G, 41, 90, 59, 90, 50, 99)
+end
 icons.bc_spraycan = function()
 	rect(L, 26, 30, 68, 96, 8)
 	rect(G, 32, 18, 62, 32, 6)
@@ -819,6 +884,16 @@ for folder, glyphs in pairs({
 			end
 		end
 		save(name, folder)
+
+		-- The same character without its tile, larger, for the spray cans.
+		blank()
+		for _, p in ipairs(strokes) do
+			for i = 1, #p - 3, 2 do
+				line(W, 50 + (p[i] - 50) * 1.4, 50 + (p[i + 1] - 50) * 1.4,
+					50 + (p[i + 2] - 50) * 1.4, 50 + (p[i + 3] - 50) * 1.4, 15)
+			end
+		end
+		save("bc_spray_" .. name)
 	end
 end
 
