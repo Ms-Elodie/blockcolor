@@ -16,13 +16,13 @@ return function(city)
 
 	-- The phone page goes back to the home screen; the window opened by the
 	-- wand or /city closes instead.
-	local function village_form(phone)
+	local function village_form(phone, player)
 		local timeofday = core.get_timeofday()
 		local time_label = (timeofday < 0.21 or timeofday > 0.79)
 			and S("Night") or S("Day")
 		local weather_label = city.weather == "rain" and S("Rain") or S("Sunny")
 		local form = bc_core.gui_phone(S("Village and weather"),
-			phone and "main" or "close", not phone)
+			phone and "main" or "close", not phone, player)
 		local function card(x, y, field, icon, label)
 			local escaped_label = core.formspec_escape(S(label))
 			return ("box[%f,%f;2.65,2.1;#26364C]"
@@ -50,12 +50,13 @@ return function(city)
 	end
 
 	local function main_menu(name)
-		core.show_formspec(name, "city:menu", village_form(false))
+		core.show_formspec(name, "city:menu",
+			village_form(false, core.get_player_by_name(name)))
 	end
 
 	local function show_phone_page(player)
 		phone_viewers[player:get_player_name()] = true
-		inventory_plus.set_inventory_formspec(player, village_form(true))
+		inventory_plus.set_inventory_formspec(player, village_form(true, player))
 	end
 
 	function city.show_generation_screen(player_or_name)

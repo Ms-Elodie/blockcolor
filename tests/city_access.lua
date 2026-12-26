@@ -35,6 +35,7 @@ core = {
 	get_timeofday = function() return 0.3 end,
 	formspec_escape = function(value) return value end,
 	show_formspec = function() end,
+	get_player_by_name = function() end,
 	chat_send_player = function() end,
 }
 vector = {

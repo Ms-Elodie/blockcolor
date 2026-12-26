@@ -260,4 +260,22 @@ open_editor()
 press("main")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "the home bar leaves the editor")
 
+-- The chosen wallpaper is saved and shown behind every phone screen.
+press("main")
+press("wallpaper")
+assert(formspec:find(";wallpaper_ocean;]", 1, true), "the wallpaper page must open")
+check_bounds("wallpaper")
+for _, id in ipairs(bc_core.wallpapers) do
+	local file = io.open("mods/bc_core/textures/" .. bc_core.wallpaper_texture(id), "rb")
+	assert(file, "missing wallpaper texture " .. id)
+	file:close()
+end
+press("wallpaper_ocean")
+for _, page in ipairs({"main", "settings", "games", "game_snake", "character", "wallpaper"}) do
+	assert(inventory_plus.get_formspec(player, page):find(";bc_phone_ocean.png]", 1, true),
+		page .. " must use the chosen wallpaper")
+end
+attributes["blockcolor:wallpaper"] = "removed"
+assert(bc_core.get_wallpaper(player) == "night", "an unknown wallpaper falls back")
+
 print("phone menu and mini-game checks passed")

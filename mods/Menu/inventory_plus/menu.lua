@@ -25,6 +25,7 @@ inventory_plus.default = "main"
 local page_titles = {
 	settings = S("Settings"),
 	games = S("Games"),
+	wallpaper = S("Wallpaper"),
 	game_snake = "Snake",
 	game_tetris = "Tetris",
 	game_glouton = "Glouton",
@@ -208,6 +209,35 @@ local function draw_items(formspec, items, previous, next_page)
 	return formspec
 end
 
+local wallpaper_names = {
+	night = S("Night blue"), black = S("Black"), ocean = S("Ocean"), sunset = S("Sunset"),
+	forest = S("Forest"), space = S("Space"), candy = S("Candy"), blocks = S("Blocks"),
+}
+
+-- Miniatures of the phone, four per row; the chosen one is framed.
+local function draw_wallpapers(formspec, player)
+	local current = bc_core.get_wallpaper(player)
+	for index, id in ipairs(bc_core.wallpapers) do
+		local x = 0.4 + ((index - 1) % 4) * 1.47
+		local y = 1.8 + math.floor((index - 1) / 4) * 3
+		local field = "wallpaper_" .. id
+		if id == current then
+			formspec = formspec .. "box[" .. (x - 0.08) .. "," .. (y - 0.08)
+				.. ";1.36,2.33;" .. bc_core.gui_accent_color .. "]"
+		end
+		formspec = formspec
+			.. "style[" .. field .. ";border=false]"
+			.. "image_button[" .. x .. "," .. y .. ";1.2,2.17;"
+			.. bc_core.wallpaper_texture(id) .. ";" .. field .. ";]"
+			.. bc_core.gui_caption(x - 0.1, y + 2.3, 1.4, 0.55,
+				"caption_" .. index, wallpaper_names[id])
+	end
+	return formspec
+		.. "box[0.45,9.4;5.5,0.75;#455A64]"
+		.. "button[0.45,9.4;5.5,0.75;main;"
+		.. minetest.formspec_escape(S("Back to menu")) .. "]"
+end
+
 -- register_button
 inventory_plus.register_button = function(player, name, label)
 
@@ -258,7 +288,10 @@ inventory_plus.get_formspec = function(player, page)
 
 	local title = page ~= "main" and (page_titles[page] or "Blockcolor") or nil
 	local home = page == "main"
-	local formspec = bc_core.gui_phone(title, home and "close" or "main", home)
+	local formspec = bc_core.gui_phone(title, home and "close" or "main", home, player)
+	if page == "wallpaper" then
+		return draw_wallpapers(formspec, player)
+	end
 	local collection = collection_pages[page]
 	if collection then
 		return draw_items(formspec, collection.items, collection.previous, collection.next)
@@ -823,6 +856,7 @@ if page == "planets" then
 			{name = "mathmenu", icon = "mathmenu", label = S("Maths")},
 			{name = "settings", icon = "settings", label = S("Settings")},
 			{name = "games", icon = "games", label = S("Games")},
+			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
 		}
 		if type(inventory_plus.open_city_menu) == "function" then
 			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
@@ -930,10 +964,20 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		"vehicules", "animals",
 		"lettermenu", "lettermenu2", "lettermenu3",
 		"mathmenu", "mathmenu2",
+		"wallpaper",
 	}) do
 		if fields[page] then
 			inventory_plus.set_inventory_formspec(player,
 				inventory_plus.get_formspec(player, page))
+			return
+		end
+	end
+
+	for _, id in ipairs(bc_core.wallpapers) do
+		if fields["wallpaper_" .. id] then
+			player:set_attribute("blockcolor:wallpaper", id)
+			inventory_plus.set_inventory_formspec(player,
+				inventory_plus.get_formspec(player, "wallpaper"))
 			return
 		end
 	end
