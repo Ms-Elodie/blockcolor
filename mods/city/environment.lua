@@ -247,8 +247,30 @@ return function(city)
 				local marking = x == road_x + 3 and z % 4 < 2
 				city.put(V(o.x + x, o.y - 1, o.z + z),
 					(shoulder or marking) and "color:white" or "color:black")
-				city.put(V(o.x + x, o.y, o.z + z), "air")
-				city.put(V(o.x + x, o.y + 1, o.z + z), "air")
+				-- clear whole park trees, not only their trunks
+				for height = 0, 5 do
+					city.put(V(o.x + x, o.y + height, o.z + z), "air")
+				end
+			end
+		end
+	end
+
+	-- Worlds built before the fix above kept the foliage of those trees
+	-- floating over the road. Overlapping trees have no reliable trunk left,
+	-- so clear the whole space above both connectors.
+	function city.repair_road_trees(site)
+		for _, road_x in ipairs({25, 89}) do
+			for x = road_x, road_x + 6 do
+				for z = 27, 76 do
+					for height = 1, 5 do
+						local pos = V(site.origin.x + x, site.origin.y + height,
+							site.origin.z + z)
+						local name = core.get_node(pos).name
+						if name == "color:green" or name == "color:orange" then
+							core.set_node(pos, {name = "air"})
+						end
+					end
+				end
 			end
 		end
 	end

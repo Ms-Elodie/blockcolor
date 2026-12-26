@@ -65,7 +65,7 @@ encouraging players to create with shapes, contrast, and architecture.
   restarting the current track. Music and city ambience have separate volume
   controls; rain, birds, and villager mood sounds accompany their in-game events.
 - Gentle village weather and low-volume outdoor ambience. The city also gets a
-  pig and a panda when the animal mod is enabled.
+  dogs and cats when the animal mod is enabled, and birds fly over by day.
 - Resident activity routines use dedicated sitting, cooking, washing, eating,
   and computer-use animations, alongside the existing locomotion and work
   animations. The original `character.b3d` remains unchanged as a fallback.

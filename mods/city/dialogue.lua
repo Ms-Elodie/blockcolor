@@ -115,8 +115,8 @@ return function(city)
 		},
 		{
 			key = "animals",
-			phrases = {"les animaux", "les pandas", "les cochons", "le panda",
-				"le cochon", "j'aime les animaux", "j aime les animaux"},
+			phrases = {"les animaux", "les chiens", "les chats", "le chien",
+				"le chat", "j'aime les animaux", "j aime les animaux"},
 			replies = {
 				"Les animaux apportent beaucoup de vie au village.",
 				"J'aime voir les habitants prendre soin des animaux.",

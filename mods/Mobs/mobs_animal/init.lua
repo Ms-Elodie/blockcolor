@@ -1,13 +1,7 @@
 
-local path = minetest.get_modpath("mobs_animal")
+local path = core.get_modpath("mobs_animal")
 
--- Animals
-
-dofile(path .. "/adultpanda.lua")
-dofile(path .. "/babypanda.lua")
-
-dofile(path .. "/adultpig.lua")
-dofile(path .. "/babypig.lua")
-
-dofile(path .. "/adultalien.lua")
-dofile(path .. "/babyalien.lua")
+-- Dogs and cats (adults and babies), with their spawn items, lasso and name tag
+dofile(path .. "/animals.lua")
+-- Decorative flocks flying over the players during the day
+dofile(path .. "/birds.lua")

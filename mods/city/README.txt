@@ -41,7 +41,7 @@ name and mayor title. Residents make occasional quiet sounds matching their
 needs. Residents use BlockColor's animated character model with dedicated
 poses for sitting, cooking, hand-washing, eating, and computer use. The
 original `character.b3d` remains unchanged as a fallback. The city also
-welcomes a pig and a panda when the animal mod is available.
+welcomes dogs and cats when the animal mod is available.
 Elodie is the mayor of each city; she wears pink and lives in the pink house.
 Type `/Elodie your message` or `/elodie your message` in the chat to talk to
 her. Her messages and replies appear in the public chat, and she can answer

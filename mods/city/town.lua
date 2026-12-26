@@ -397,17 +397,7 @@ return function(city)
 		return true
 	end
 
-	function city.spawn_village_animals(site)
-		if site.animals_spawned then return true end
-		local block = (site.blocks or {site.origin})[1]
-		if not block then return false end
-		local animals = city.island_world and {
-			{"mobs_animal:adultpig", 157, 48},
-			{"mobs_animal:adultpanda", 175, 48},
-		} or {
-			{"mobs_animal:adultpig", 26, 31},
-			{"mobs_animal:adultpanda", 30, 33},
-		}
+	local function spawn_animal_group(site, block, animals)
 		for _, animal in ipairs(animals) do
 			local name = animal[1]
 			if not core.registered_entities[name] then
@@ -429,8 +419,29 @@ return function(city)
 				return false
 			end
 		end
-		site.animals_spawned = true
-		city.save()
+		return true
+	end
+
+	function city.spawn_village_animals(site)
+		local block = (site.blocks or {site.origin})[1]
+		if not block then return false end
+		local island = city.island_world
+		local groups = {
+			{"pets_spawned", {
+				{"mobs_animal:adultdog", island and 157 or 24, island and 48 or 30},
+				{"mobs_animal:babydog", island and 160 or 24, island and 48 or 34},
+				{"mobs_animal:adultcat", island and 175 or 32, island and 48 or 30},
+				{"mobs_animal:babycat", island and 172 or 32, island and 48 or 34},
+			}},
+		}
+		for _, group in ipairs(groups) do
+			local flag, animals = group[1], group[2]
+			if not site[flag] then
+				if not spawn_animal_group(site, block, animals) then return false end
+				site[flag] = true
+				city.save()
+			end
+		end
 		return true
 	end
 
@@ -1041,6 +1052,25 @@ return function(city)
 				site.blocks = site.blocks or {site.origin}
 				ensure_mayor(site)
 				build_rural_homes(site)
+				local emerge_ok, emerge_err = pcall(core.emerge_area,
+					V(site.origin.x, site.origin.y - 2, site.origin.z),
+					V(site.origin.x + city.plot_width, site.origin.y + 8,
+						site.origin.z + 112),
+					function(_, _, remaining)
+						if remaining == 0 then
+							core.after(2, function()
+								if not site.island_world and not site.road_trees_repaired then
+									city.repair_road_trees(site)
+									site.road_trees_repaired = true
+									city.save()
+								end
+								city.spawn_village_animals(site)
+							end)
+						end
+					end)
+				if not emerge_ok then
+					city.log("warning", "Could not update the village: " .. tostring(emerge_err))
+				end
 				if site.public_buildings and #site.public_buildings > 0 then
 					local service_min = V(site.origin.x + 120,
 						site.origin.y - 2, site.origin.z)
