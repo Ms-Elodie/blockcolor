@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff3f8">
+  <meta name="description" content="BlockColor, un jeu sandbox voxel indépendant où la construction et les couleurs ouvrent le champ des possibles.">
+  <title>BlockColor — Build a world of your own</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="announcement"><span class="sparkle">✦</span> Un univers à construire, une couleur à la fois <span class="sparkle">✦</span></div>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="BlockColor, accueil">
+      <span class="brand-mark"><i></i><i></i><i></i><i></i></span>
+      <span>BLOCK<span class="brand-color">COLOR</span></span>
+    </a>
+    <nav id="nav" class="nav">
+      <a href="#game" data-i18n="nav_game">Le jeu</a>
+      <a href="#features" data-i18n="nav_features">Fonctionnalités</a>
+      <a href="#world" data-i18n="nav_world">Univers</a>
+      <a href="#roadmap" data-i18n="nav_roadmap">Développement</a>
+    </nav>
+    <div class="header-actions">
+      <button id="langToggle" class="lang-toggle" type="button" aria-label="Change language">EN</button>
+      <a class="button button-small button-dark" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">GitHub <span>↗</span></a>
+      <button id="menuToggle" class="menu-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero section-wrap" id="home">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="live-dot"></span><span data-i18n="eyebrow">UN JEU SANDBOX VOXEL INDÉPENDANT</span></div>
+        <h1 data-i18n-html="hero_title">Imagine.<br><span>Construis.</span><br>Colorie.</h1>
+        <p class="hero-lead" data-i18n="hero_lead">Un monde fait de blocs, de possibilités et de couleurs. Bienvenue dans BlockColor, un projet de jeu indépendant imaginé autour de la liberté de construire.</p>
+        <div class="hero-buttons">
+          <a class="button button-primary" href="#game" data-i18n="discover">Découvrir le projet <span>→</span></a>
+          <a class="button button-ghost" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener"><span class="github-mark">⌘</span> <span data-i18n="source_code">Code source</span></a>
+        </div>
+        <div class="hero-note"><span class="mini-cube">▧</span><span data-i18n="hero_note">Créé indépendamment · En développement</span></div>
+      </div>
+      <div class="hero-art" aria-label="Illustration décorative de blocs colorés">
+        <div class="art-glow"></div>
+        <div class="floating-label label-top">YOUR WORLD, YOUR COLORS</div>
+        <div class="voxel-scene">
+          <div class="cloud cloud-one"></div><div class="cloud cloud-two"></div>
+          <div class="sun"></div>
+          <div class="hill hill-back"></div><div class="hill hill-front"></div>
+          <div class="block b-pink"><span></span></div>
+          <div class="block b-lilac"><span></span></div>
+          <div class="block b-mint"><span></span></div>
+          <div class="block b-yellow"><span></span></div>
+          <div class="block b-blue"><span></span></div>
+          <div class="block b-peach"><span></span></div>
+          <div class="block b-rose"><span></span></div>
+          <div class="block b-white"><span></span></div>
+          <div class="flower flower-a">✿</div><div class="flower flower-b">✿</div>
+        </div>
+        <div class="floating-label label-bottom"><span>▦</span> BUILD YOUR OWN UNIVERSE</div>
+        <div class="art-sticker">✦<small>PLAY<br>CREATE<br>REPEAT</small></div>
+      </div>
+      <div class="hero-bottom"><span>01 / 04</span><span class="hero-line"></span><span data-i18n="scroll">FAITES DÉFILER POUR EXPLORER</span></div>
+    </section>
+
+    <section class="intro section-wrap" id="game">
+      <div class="section-kicker" data-i18n="section_about">À PROPOS DU PROJET</div>
+      <div class="intro-grid">
+        <h2 data-i18n-html="intro_title">Un terrain de jeu.<br><em>Huit couleurs.</em><br>Des idées sans limites.</h2>
+        <div class="intro-text">
+          <p data-i18n="intro_p1">BlockColor est un projet de jeu sandbox en voxel. Son idée centrale est simple : proposer un univers où les blocs, leurs formes et une palette de huit couleurs deviennent les outils d'une créativité libre.</p>
+          <p data-i18n="intro_p2">Le projet a commencé dans l'écosystème Luanti. Il est présenté ici dans son état actuel, tandis qu'une réflexion autour d'une version indépendante avec son propre moteur constitue une piste d'évolution.</p>
+          <a class="text-link" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener" data-i18n="follow_github">Suivre le projet sur GitHub <span>↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="features-section" id="features">
+      <div class="section-wrap">
+        <div class="section-heading">
+          <div><div class="section-kicker" data-i18n="section_features">L'ESPRIT BLOCKCOLOR</div><h2 data-i18n-html="features_title">Simple à prendre en main.<br><em>Libre à imaginer.</em></h2></div>
+          <p data-i18n="features_lead">Les fondations d'une expérience créative, accessible et colorée.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card card-pink"><div class="feature-icon">▦</div><span class="feature-number">01</span><h3 data-i18n="f1_title">Construire en voxel</h3><p data-i18n="f1_text">Assembler des blocs et des formes pour façonner des espaces qui vous ressemblent.</p><div class="card-cubes"><i></i><i></i><i></i></div></article>
+          <article class="feature-card card-lilac"><div class="feature-icon">◈</div><span class="feature-number">02</span><h3 data-i18n="f2_title">Huit couleurs</h3><p data-i18n="f2_text">Une palette claire et reconnaissable au cœur de l'identité visuelle du projet.</p><div class="palette"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></article>
+          <article class="feature-card card-mint"><div class="feature-icon">⌂</div><span class="feature-number">03</span><h3 data-i18n="f3_title">Explorer et créer</h3><p data-i18n="f3_text">Imaginer des paysages, des constructions et des petits mondes à habiter.</p><div class="tiny-landscape"><span></span><span></span><span></span></div></article>
+          <article class="feature-card card-yellow"><div class="feature-icon">✧</div><span class="feature-number">04</span><h3 data-i18n="f4_title">Un projet évolutif</h3><p data-i18n="f4_text">Un développement indépendant, partagé ouvertement et amené à grandir étape par étape.</p><div class="orbit">✦</div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="world-section section-wrap" id="world">
+      <div class="world-visual">
+        <div class="world-window">
+          <div class="window-sky"><span class="window-sun"></span><span class="window-cloud">☁</span></div>
+          <div class="voxel-house"><div class="roof"></div><div class="house-body"><div class="door"></div><div class="window"></div></div></div>
+          <div class="tree tree-one"><i></i><b></b></div><div class="tree tree-two"><i></i><b></b></div>
+          <div class="world-ground"></div><div class="world-path"></div><div class="world-flower">✿　✿　✿</div>
+        </div>
+        <div class="world-caption"><span class="caption-dot"></span><span data-i18n="world_caption">Un monde à façonner, bloc après bloc.</span></div>
+      </div>
+      <div class="world-copy">
+        <div class="section-kicker" data-i18n="section_world">UN MONDE À IMAGINER</div>
+        <h2 data-i18n-html="world_title">La créativité<br>n'a pas de <em>mode d'emploi.</em></h2>
+        <p data-i18n="world_text">Des constructions aux paysages, BlockColor place l'imagination au centre. L'ambition est de faire évoluer cet univers avec une direction artistique douce, lisible et pleine de personnalité.</p>
+        <div class="world-tags"><span>VOXEL</span><span>SANDBOX</span><span>CREATIVITY</span></div>
+      </div>
+    </section>
+
+    <section class="roadmap-section" id="roadmap">
+      <div class="section-wrap roadmap-inner">
+        <div class="section-kicker" data-i18n="section_progress">LE PROJET AVANCE</div>
+        <h2 data-i18n-html="roadmap_title">Chaque bloc compte.<br><em>Chaque étape aussi.</em></h2>
+        <p class="roadmap-lead" data-i18n="roadmap_lead">BlockColor est en développement. Cette page présente les grandes directions du projet sans annoncer de fonctionnalités ou de dates qui ne sont pas encore confirmées.</p>
+        <div class="roadmap-steps">
+          <div class="roadmap-step"><span class="step-bubble">01</span><div><b data-i18n="r1_title">Prototype et identité</b><p data-i18n="r1_text">Explorer les mécaniques de blocs, les couleurs et les bases de l'expérience.</p></div><span class="step-state" data-i18n="r1_state">EN COURS / EXPLORÉ</span></div>
+          <div class="roadmap-step"><span class="step-bubble">02</span><div><b data-i18n="r2_title">Consolider le gameplay</b><p data-i18n="r2_text">Améliorer la construction, les interactions et la cohérence du monde.</p></div><span class="step-state" data-i18n="r2_state">À EXPLORER</span></div>
+          <div class="roadmap-step"><span class="step-bubble">03</span><div><b data-i18n="r3_title">Évolution indépendante</b><p data-i18n="r3_text">Étudier une version autonome et son architecture technique.</p></div><span class="step-state" data-i18n="r3_state">PISTE FUTURE</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-section section-wrap">
+      <div class="cta-card">
+        <div class="cta-spark cta-spark-one">✦</div><div class="cta-spark cta-spark-two">✿</div>
+        <div class="section-kicker" data-i18n="section_join">SUIVRE L'AVENTURE</div>
+        <h2 data-i18n-html="cta_title">Le prochain bloc<br>est entre <em>vos mains.</em></h2>
+        <p data-i18n="cta_text">Retrouvez le code, les évolutions et les informations du projet sur GitHub.</p>
+        <a class="button button-dark" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener"><span class="github-mark">⌘</span> <span data-i18n="visit_repo">Visiter le dépôt GitHub</span> <span>↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer section-wrap">
+    <a class="brand" href="#home"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>BLOCK<span class="brand-color">COLOR</span></span></a>
+    <p data-i18n="footer_line">Un projet indépendant imaginé avec créativité.</p>
+    <div class="footer-links"><a href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">GitHub ↗</a><a href="#home" data-i18n="back_top">Retour en haut ↑</a></div>
+    <small>© <span id="year"></span> BlockColor · <span data-i18n="footer_rights">Projet indépendant</span></small>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
