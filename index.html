@@ -3,111 +3,107 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Découvrez BlockColor : un univers voxel coloré à explorer, construire et personnaliser.">
-  <title>BlockColor | Le monde est à construire</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <meta name="theme-color" content="#fff8fc">
+  <meta name="description" content="Découvrez BlockColor, un univers voxel coloré : village, personnages, téléphone, animaux et mini-jeux.">
+  <title>BlockColor — Un monde à vivre et à créer</title>
+  <link rel="icon" href="./assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="BlockColor accueil"><span class="brand-mark">B</span><span>BlockColor</span></a>
+    <a class="brand" href="#home" aria-label="BlockColor, accueil">
+      <img src="./assets/icon.png" alt="" onerror="this.style.display='none'">
+      <span>Block<span>Color</span></span>
+    </a>
     <div class="top-actions">
-      <button class="lang-switch" id="langSwitch" type="button" aria-label="Switch language">EN</button>
-      <a class="github-link" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">GitHub ↗</a>
+      <span class="project-pill"><i></i> Projet voxel</span>
+      <button class="language" id="langSwitch" type="button" aria-label="Changer de langue">EN</button>
+      <a class="github" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">Voir sur GitHub <span>↗</span></a>
     </div>
   </header>
 
-  <main>
-    <section class="intro">
-      <div class="eyebrow" data-fr="UN UNIVERS VOXEL À EXPLORER" data-en="A VOXEL WORLD TO EXPLORE">UN UNIVERS VOXEL À EXPLORER</div>
-      <h1 data-fr="Construis ton monde.<br><em>Vis tes aventures.</em>" data-en="Build your world.<br><em>Live your adventures.</em>">Construis ton monde.<br><em>Vis tes aventures.</em></h1>
-      <p data-fr="BlockColor mêle construction, personnalisation et vie dans un monde coloré fait de blocs." data-en="BlockColor brings together building, customization and everyday life in a colorful block-based world.">BlockColor mêle construction, personnalisation et vie dans un monde coloré fait de blocs.</p>
-    </section>
-
-    <nav class="tabs" role="tablist" aria-label="Fonctionnalités BlockColor">
-      <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-overview" id="tab-overview" data-tab="overview" data-fr="Découvrir" data-en="Discover">Découvrir</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-character" id="tab-character" data-tab="character" data-fr="Personnage" data-en="Character">Personnage</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-phone" id="tab-phone" data-tab="phone" data-fr="Téléphone" data-en="Phone">Téléphone</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-blocks" id="tab-blocks" data-tab="blocks" data-fr="Blocs" data-en="Blocks">Blocs</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-villagers" id="tab-villagers" data-tab="villagers" data-fr="Villageois" data-en="Villagers">Villageois</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-cars" id="tab-cars" data-tab="cars" data-fr="Voitures" data-en="Cars">Voitures</button>
-      <button class="tab" role="tab" aria-selected="false" aria-controls="panel-minigames" id="tab-minigames" data-tab="minigames" data-fr="Mini-jeux" data-en="Mini-games">Mini-jeux</button>
-    </nav>
-
-    <section class="feature-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="BIENVENUE DANS BLOCKCOLOR" data-en="WELCOME TO BLOCKCOLOR">BIENVENUE DANS BLOCKCOLOR</div>
-        <h2 data-fr="Un monde, plusieurs façons de jouer." data-en="One world, many ways to play.">Un monde, plusieurs façons de jouer.</h2>
-        <p data-fr="Explore les différentes facettes du projet : crée ton personnage, découvre les outils, façonne le décor et rencontre les habitants de cet univers voxel." data-en="Explore the different sides of the project: create your character, discover the tools, shape the world and meet the inhabitants of this voxel universe.">Explore les différentes facettes du projet : crée ton personnage, découvre les outils, façonne le décor et rencontre les habitants de cet univers voxel.</p>
-        <div class="tag-row"><span>VOXEL</span><span>CRÉATIVITÉ</span><span>EXPLORATION</span></div>
+  <main id="home">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="kicker"><span>✦</span> UN UNIVERS VOXEL PLEIN DE VIE</div>
+        <h1>Un monde à<br><em>vivre et à créer.</em></h1>
+        <p>Construis, explore, personnalise ton personnage et découvre les petites activités qui donnent vie à BlockColor.</p>
+        <div class="hero-actions">
+          <button class="primary" type="button" data-open-tab="world">Explorer le monde <span>↓</span></button>
+          <a class="secondary" href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">Découvrir le projet ↗</a>
+        </div>
+        <div class="hero-meta"><span>8 captures du jeu</span><b>•</b><span>Village · Personnages · Activités</span></div>
       </div>
-      <div class="voxel-art overview-art" aria-hidden="true"><i></i><b></b><span></span><strong></strong><small></small></div>
-    </section>
-
-    <section class="feature-panel hidden" id="panel-character" role="tabpanel" aria-labelledby="tab-character" hidden>
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="TON AVATAR, TON STYLE" data-en="YOUR AVATAR, YOUR STYLE">TON AVATAR, TON STYLE</div>
-        <h2 data-fr="Éditeur de personnage" data-en="Character editor">Éditeur de personnage</h2>
-        <p data-fr="Personnalise ton avatar et donne-lui une identité qui te ressemble. L’éditeur de personnage est pensé comme le point de départ de ton aventure dans BlockColor." data-en="Customize your avatar and give it an identity of its own. The character editor is designed as the starting point of your BlockColor adventure.">Personnalise ton avatar et donne-lui une identité qui te ressemble. L’éditeur de personnage est pensé comme le point de départ de ton aventure dans BlockColor.</p>
-        <p class="note" data-fr="Les options exactes dépendent de la version du jeu." data-en="The available options depend on the current game version.">Les options exactes dépendent de la version du jeu.</p>
+      <div class="hero-visual">
+        <div class="hero-image-wrap"><img src="./assets/1-village-et-vehicules.png" alt="Vue du village BlockColor et de ses routes" fetchpriority="high"></div>
+        <div class="float-note note-top"><span>☀</span> Une ville colorée</div>
+        <div class="float-note note-bottom"><span>♡</span> Un monde à explorer</div>
+        <span class="hero-spark spark-one">✦</span><span class="hero-spark spark-two">✧</span>
       </div>
-      <div class="voxel-art character-art" aria-hidden="true"><div class="avatar"><span class="ears"></span><span class="head"></span><span class="body"></span><span class="legs"></span></div><b class="spark s1">✦</b><b class="spark s2">✧</b></div>
     </section>
 
-    <section class="feature-panel hidden" id="panel-phone" role="tabpanel" aria-labelledby="tab-phone" hidden>
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="LE PETIT COMPAGNON DU QUOTIDIEN" data-en="YOUR EVERYDAY COMPANION">LE PETIT COMPAGNON DU QUOTIDIEN</div>
-        <h2 data-fr="Le téléphone" data-en="The phone">Le téléphone</h2>
-        <p data-fr="Un téléphone intégré à l’univers du jeu, pour rassembler des interactions et des outils dans une interface familière. Il peut devenir le centre des activités et services disponibles dans le monde." data-en="A phone built into the game world, bringing interactions and tools together in a familiar interface. It can become the hub for activities and services available in the world.">Un téléphone intégré à l’univers du jeu, pour rassembler des interactions et des outils dans une interface familière. Il peut devenir le centre des activités et services disponibles dans le monde.</p>
-        <p class="note" data-fr="Les applications et fonctions présentées évolueront avec le développement." data-en="Its apps and functions will evolve as development progresses.">Les applications et fonctions présentées évolueront avec le développement.</p>
+    <section class="explore" aria-labelledby="explore-title">
+      <div class="section-heading">
+        <div><div class="kicker">LE GUIDE DU MONDE</div><h2 id="explore-title">Que veux-tu découvrir ?</h2></div>
+        <p>Choisis un univers pour voir les captures et les fonctionnalités correspondantes.</p>
       </div>
-      <div class="phone-art" aria-hidden="true"><div class="phone"><div class="phone-notch"></div><div class="phone-screen"><div class="phone-time">09:41</div><div class="app-grid"><i>▦</i><i>♡</i><i>♫</i><i>⚙</i></div><div class="phone-dock"></div></div></div></div>
+      <nav class="tabs" role="tablist" aria-label="Rubriques BlockColor">
+        <button class="tab active" role="tab" aria-selected="true" aria-controls="panel-world" id="tab-world" data-tab="world">🌸 Le monde</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-character" id="tab-character" data-tab="character">🐱 Personnage</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-phone" id="tab-phone" data-tab="phone">📱 Téléphone</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-life" id="tab-life" data-tab="life">🏡 Vie du village</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="panel-play" id="tab-play" data-tab="play">🎮 Activités</button>
+      </nav>
+
+      <section class="panel" id="panel-world" role="tabpanel" aria-labelledby="tab-world">
+        <div class="panel-copy"><div class="eyebrow">EXPLORATION & CONSTRUCTION</div><h3>Un village haut en couleur</h3><p>Découvre un village composé de maisons pastel, de rues aménagées et de véhicules qui circulent. Le décor s'étend sous un grand ciel bleu, accompagné d'un soleil et de petits nuages.</p><div class="chips"><span>Village voxel</span><span>Maisons pastel</span><span>Routes & voitures</span><span>Ciel animé</span></div></div>
+        <figure class="showcase"><img src="./assets/1-village-et-vehicules.png" alt="Maisons pastel, rues et voitures dans le village"><figcaption>Le village et ses véhicules</figcaption></figure>
+        <figure class="showcase secondary-shot"><img src="./assets/2-soleil-et-nuages.png" alt="Soleil pixelisé et nuages dans le ciel bleu"><figcaption>Le soleil et les nuages</figcaption></figure>
+      </section>
+
+      <section class="panel" id="panel-character" role="tabpanel" aria-labelledby="tab-character" hidden>
+        <div class="panel-copy"><div class="eyebrow">PERSONNALISATION</div><h3>Crée un personnage qui te ressemble</h3><p>L'éditeur permet de parcourir plusieurs catégories de personnalisation : coiffure, chapeau, lunettes, oreilles et queue. Les réglages sont présentés directement dans l'interface du jeu.</p><div class="chips"><span>Coiffure</span><span>Chapeaux</span><span>Lunettes</span><span>Oreilles & queue</span></div></div>
+        <figure class="showcase wide-shot"><img src="./assets/5-mon-personnage.png" alt="Écran du téléphone affichant l'éditeur de personnage"><figcaption>L'éditeur de personnage sur le téléphone</figcaption></figure>
+      </section>
+
+      <section class="panel" id="panel-phone" role="tabpanel" aria-labelledby="tab-phone" hidden>
+        <div class="panel-copy"><div class="eyebrow">OUTILS DU QUOTIDIEN</div><h3>Le téléphone au cœur du jeu</h3><p>Un téléphone intégré rassemble les applications et les raccourcis du monde. La capture montre notamment les palettes, messages, contacts, GPS, plans, apparence, véhicules, animaux, construction, décorations, lettres, météo, paramètres, musique et mini-jeux.</p><div class="chips"><span>Applications</span><span>Personnalisation</span><span>Navigation</span><span>Mini-jeux</span></div></div>
+        <figure class="showcase wide-shot"><img src="./assets/6-telephone.png" alt="Téléphone en jeu et grille de ses applications"><figcaption>Les applications du téléphone</figcaption></figure>
+      </section>
+
+      <section class="panel" id="panel-life" role="tabpanel" aria-labelledby="tab-life" hidden>
+        <div class="panel-copy"><div class="eyebrow">HABITANTS & COMPAGNONS</div><h3>Un village avec ses habitants</h3><p>Rencontre les villageois et le maire, puis retrouve les animaux qui partagent leur environnement. Les captures présentent plusieurs personnages, ainsi que des chiens et des chats dans les rues du village.</p><div class="chips"><span>Villageois</span><span>Maire</span><span>Chiens</span><span>Chats</span></div></div>
+        <figure class="showcase"><img src="./assets/3-villageois-et-maire.png" alt="Groupe de villageois avec le maire au centre"><figcaption>Les villageois et le maire</figcaption></figure>
+        <figure class="showcase secondary-shot"><img src="./assets/4-chiens-et-chats.png" alt="Chiens et chats dans le village"><figcaption>Les chiens et les chats</figcaption></figure>
+      </section>
+
+      <section class="panel" id="panel-play" role="tabpanel" aria-labelledby="tab-play" hidden>
+        <div class="panel-copy"><div class="eyebrow">JEUX & EXPRESSIONS</div><h3>Des activités pour s'amuser</h3><p>Exprime-toi avec les sprays et les danses, ou lance une partie de Tetris depuis le téléphone. Les captures dévoilent des icônes expressives, des personnages en mouvement et l'interface du mini-jeu.</p><div class="chips"><span>Sprays</span><span>Danses</span><span>Émotions</span><span>Tetris</span></div></div>
+        <figure class="showcase"><img src="./assets/8-sprays-et-danses.png" alt="Personnages utilisant des sprays et des danses"><figcaption>Sprays, émotions et danses</figcaption></figure>
+        <figure class="showcase secondary-shot"><img src="./assets/7-jeu-tetris.png" alt="Mini-jeu Tetris affiché sur le téléphone"><figcaption>Le mini-jeu Tetris</figcaption></figure>
+      </section>
     </section>
 
-    <section class="feature-panel hidden" id="panel-blocks" role="tabpanel" aria-labelledby="tab-blocks" hidden>
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="CONSTRUIS SANS LIMITE" data-en="BUILD WITHOUT LIMITS">CONSTRUIS SANS LIMITE</div>
-        <h2 data-fr="Les blocs et la construction" data-en="Blocks and building">Les blocs et la construction</h2>
-        <p data-fr="Le cœur de BlockColor : un monde composé de blocs à placer, retirer et assembler. La palette de huit couleurs donne une identité visuelle forte aux constructions et aux créations." data-en="The heart of BlockColor: a world made of blocks you can place, remove and combine. The eight-color palette gives builds and creations a distinctive visual identity.">Le cœur de BlockColor : un monde composé de blocs à placer, retirer et assembler. La palette de huit couleurs donne une identité visuelle forte aux constructions et aux créations.</p>
-        <div class="color-palette" aria-label="Palette de huit couleurs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <section class="gallery-section">
+      <div class="section-heading"><div><div class="kicker">EN IMAGES</div><h2>Un aperçu de BlockColor</h2></div><p>Retrouve les huit captures qui illustrent les différentes facettes du projet.</p></div>
+      <div class="gallery">
+        <button class="gallery-card" data-image="1-village-et-vehicules.png" data-caption="Village et véhicules"><img src="./assets/1-village-et-vehicules.png" alt="Village et véhicules"><span>01 · Le village</span></button>
+        <button class="gallery-card" data-image="2-soleil-et-nuages.png" data-caption="Soleil et nuages"><img src="./assets/2-soleil-et-nuages.png" alt="Soleil et nuages"><span>02 · Le ciel</span></button>
+        <button class="gallery-card" data-image="3-villageois-et-maire.png" data-caption="Villageois et maire"><img src="./assets/3-villageois-et-maire.png" alt="Villageois et maire"><span>03 · Les habitants</span></button>
+        <button class="gallery-card" data-image="4-chiens-et-chats.png" data-caption="Chiens et chats"><img src="./assets/4-chiens-et-chats.png" alt="Chiens et chats"><span>04 · Les animaux</span></button>
+        <button class="gallery-card" data-image="5-mon-personnage.png" data-caption="Mon personnage"><img src="./assets/5-mon-personnage.png" alt="Éditeur de personnage"><span>05 · Personnalisation</span></button>
+        <button class="gallery-card" data-image="6-telephone.png" data-caption="Téléphone"><img src="./assets/6-telephone.png" alt="Téléphone et applications"><span>06 · Le téléphone</span></button>
+        <button class="gallery-card" data-image="7-jeu-tetris.png" data-caption="Jeu Tetris"><img src="./assets/7-jeu-tetris.png" alt="Mini-jeu Tetris"><span>07 · Tetris</span></button>
+        <button class="gallery-card" data-image="8-sprays-et-danses.png" data-caption="Sprays et danses"><img src="./assets/8-sprays-et-danses.png" alt="Sprays et danses"><span>08 · Les expressions</span></button>
       </div>
-      <div class="voxel-art blocks-art" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </section>
 
-    <section class="feature-panel hidden" id="panel-villagers" role="tabpanel" aria-labelledby="tab-villagers" hidden>
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="LE MONDE EST HABITÉ" data-en="A LIVING WORLD">LE MONDE EST HABITÉ</div>
-        <h2 data-fr="Les villageois" data-en="The villagers">Les villageois</h2>
-        <p data-fr="Les villageois donnent de la vie au décor. Ils se déplacent dans le village et participent à l’ambiance d’un monde qui ne se résume pas aux constructions du joueur." data-en="Villagers bring the environment to life. They move around the village and help create a world that is more than just the player's buildings.">Les villageois donnent de la vie au décor. Ils se déplacent dans le village et participent à l’ambiance d’un monde qui ne se résume pas aux constructions du joueur.</p>
-      </div>
-      <div class="voxel-art villagers-art" aria-hidden="true"><div class="house"></div><div class="npc n1"><i></i></div><div class="npc n2"><i></i></div><div class="tree"></div></div>
-    </section>
-
-    <section class="feature-panel hidden" id="panel-cars" role="tabpanel" aria-labelledby="tab-cars" hidden>
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="ÇA CIRCULE EN VILLE" data-en="TRAFFIC IN TOWN">ÇA CIRCULE EN VILLE</div>
-        <h2 data-fr="Les voitures et la circulation" data-en="Cars and traffic">Les voitures et la circulation</h2>
-        <p data-fr="Des voitures colorées circulent sur les routes du village. La circulation, les croisements et les passages piétons contribuent à donner au monde une atmosphère de petite ville vivante." data-en="Colorful cars travel along the village roads. Traffic, intersections and pedestrian crossings help give the world the atmosphere of a lively little town.">Des voitures colorées circulent sur les routes du village. La circulation, les croisements et les passages piétons contribuent à donner au monde une atmosphère de petite ville vivante.</p>
-      </div>
-      <div class="voxel-art cars-art" aria-hidden="true"><div class="road"></div><div class="car car1"></div><div class="car car2"></div><div class="crossing"></div></div>
-    </section>
-
-    <section class="feature-panel hidden" id="panel-minigames" role="tabpanel" aria-labelledby="tab-minigames" hidden>
-      <div class="feature-copy">
-        <div class="eyebrow" data-fr="FAIS UNE PAUSE, RELÈVE UN DÉFI" data-en="TAKE A BREAK, PLAY A CHALLENGE">FAIS UNE PAUSE, RELÈVE UN DÉFI</div>
-        <h2 data-fr="Les mini-jeux" data-en="Mini-games">Les mini-jeux</h2>
-        <p data-fr="BlockColor a vocation à accueillir des activités ludiques en complément de l’exploration et de la construction. Les mini-jeux pourront offrir de petits défis et d’autres façons de profiter de l’univers." data-en="BlockColor aims to offer playful activities alongside exploration and building. Mini-games can bring small challenges and new ways to enjoy the world.">BlockColor a vocation à accueillir des activités ludiques en complément de l’exploration et de la construction. Les mini-jeux pourront offrir de petits défis et d’autres façons de profiter de l’univers.</p>
-        <p class="note" data-fr="Les mini-jeux disponibles seront précisés au fil des versions." data-en="Available mini-games will be detailed as versions are released.">Les mini-jeux disponibles seront précisés au fil des versions.</p>
-      </div>
-      <div class="voxel-art games-art" aria-hidden="true"><div class="game-tile t1">✦</div><div class="game-tile t2">?</div><div class="game-tile t3">★</div><div class="game-tile t4">!</div></div>
-    </section>
-
-    <footer>
-      <span>© BlockColor</span>
-      <span data-fr="Un projet indépendant en développement." data-en="An independent project in development.">Un projet indépendant en développement.</span>
-      <a href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">Voir le projet sur GitHub ↗</a>
-    </footer>
+    <section class="closing"><div class="closing-icon">✿</div><div><div class="kicker">SUIVRE LE PROJET</div><h2>BlockColor continue de grandir.</h2><p>Retrouve le code source et les évolutions du projet sur GitHub.</p></div><a href="https://github.com/Ms-Elodie/blockcolor" target="_blank" rel="noopener">Ouvrir le dépôt GitHub ↗</a></section>
   </main>
+
+  <footer><a class="footer-brand" href="#home">BlockColor</a><span>Un univers voxel à explorer, construire et partager.</span><span>© BlockColor</span></footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Agrandissement de la capture"><button class="close-lightbox" type="button" aria-label="Fermer">×</button><img id="lightboxImage" alt=""><p id="lightboxCaption"></p></dialog>
 </body>
 </html>
