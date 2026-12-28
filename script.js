@@ -73,7 +73,7 @@ document.getElementById('langSwitch').addEventListener('click', () => {
 const dialog = document.getElementById('lightbox');
 const lightboxImage = document.getElementById('lightboxImage');
 document.querySelectorAll('.gallery-card').forEach(card => card.addEventListener('click', () => {
-  lightboxImage.src = `./assets/${card.dataset.image}`;
+  lightboxImage.src = `./${card.dataset.image}`;
   lightboxImage.alt = card.querySelector('img').alt;
   document.getElementById('lightboxCaption').textContent = card.dataset.caption;
   dialog.showModal();
