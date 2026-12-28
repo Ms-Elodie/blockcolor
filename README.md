@@ -1,25 +1,43 @@
-# BlockColor official website
+# BlockColor
 
-Bilingual (French / English) pastel landing page for the BlockColor project.
+**A colorful voxel world to explore, customize, and build.**
 
-## Publish with GitHub Pages
+BlockColor is an independent voxel game project built around creativity, exploration, and interaction. Its goal is to offer a welcoming, colorful world where players can shape their surroundings, personalize their character, and discover a lively village.
 
-1. Copy the contents of this folder into the **root** of `Ms-Elodie/blockcolor`.
-2. Commit and push the files to the `main` branch.
-3. Open **Settings → Pages** in the repository.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch `main` and folder `/ (root)`, then Save.
-6. GitHub Pages will publish the site at `https://ms-elodie.github.io/blockcolor/`.
+## The world of BlockColor
 
-## Files
+BlockColor brings together several gameplay ideas:
 
-- `index.html` — page structure and content
-- `style.css` — responsive pastel design
-- `script.js` — French / English language switch and mobile navigation
-- `assets/favicon.svg` — site icon
+- **Character customization** — personalize your character and give them their own style.
+- **An in-game phone** — access useful features through an interface integrated into the game.
+- **Colorful blocks** — build with voxel blocks and an eight-color palette.
+- **Villagers** — bring the village to life with characters moving around the world.
+- **Cars and traffic** — add movement and activity to the village streets.
+- **Mini-games** — make room for additional activities beyond building and exploration.
 
-The illustrations are CSS-built placeholders, so the site works without external image assets. Replace them with real, approved BlockColor screenshots when available.
+## The vision
 
-## Important
+BlockColor aims to combine the freedom of voxel building with the atmosphere of a small, lively world.
 
-The copy distinguishes the existing Luanti project from a possible future standalone version. No release date, download, or unconfirmed feature is promised.
+Players should be able to:
+
+- Explore a village and its surroundings.
+- Build and modify their environment.
+- Customize their character.
+- Discover interactive elements and activities.
+- Help the world grow through future updates.
+
+The project focuses on a colorful visual identity, accessible gameplay, and the freedom to create.
+
+## Development
+
+BlockColor is an independent project currently in development. Its features and gameplay systems may change as development progresses. Some ideas described here may still be under construction and may not yet be available in every version.
+
+## Follow the project
+
+- **Website:** https://ms-elodie.github.io/blockcolor/
+- **GitHub repository:** https://github.com/Ms-Elodie/blockcolor
+
+---
+
+*BlockColor — Build your world, your way.*
