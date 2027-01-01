@@ -953,6 +953,8 @@ return function(city)
 			self.object:set_attach(trip.car, "", {x = 0, y = SEAT_HEIGHT, z = 0},
 				{x = 0, y = 0, z = 0})
 			trip.riding = true
+			-- Boarding a service vehicle is going on duty.
+			if trip.lot.service and city.set_uniform then city.set_uniform(self, true) end
 			city.resident_animate(self, "sit")
 			advance()
 		elseif step.kind == "drive" or step.kind == "cruise" then
@@ -1015,6 +1017,7 @@ return function(city)
 		elseif step.kind == "leave" then
 			self.object:set_detach()
 			trip.riding, trip.parked = false, true
+			if trip.lot.service and city.set_uniform then city.set_uniform(self, false) end
 			self.object:set_pos(feet_position(site, step.at, self.half))
 			city.resident_animate(self, "stand")
 			-- The car stays in its slot for the next driver.

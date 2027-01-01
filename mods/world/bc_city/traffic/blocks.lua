@@ -230,7 +230,7 @@ return function(city)
 		definition.sunlight_propagates = true
 		definition.walkable = false
 		definition.selection_box = {type = "fixed",
-			fixed = {-0.25, -0.5, -0.25, 0.25, 0.9, 0.25}}
+			fixed = {-0.25, -0.5, -0.25, 0.25, 2.06, 0.25}}
 		register(name, description, definition, customize, name_of)
 	end
 	sign("bc_city:road_stop", S("Stop sign"), "bc_city_stop.png", {

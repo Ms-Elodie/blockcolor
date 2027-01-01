@@ -115,6 +115,15 @@ msgstr "Miaou ! Tu es maintenant la maire Elodie."
 msgid "You are yourself again."
 msgstr "Tu as retrouvé ton personnage."
 
+msgid "Mayor Elodie keeps her own clothes."
+msgstr "La maire Elodie garde sa tenue."
+
+msgid "You are now an agent of the service."
+msgstr "Tu es maintenant un agent du service."
+
+msgid "You are back in your civilian clothes."
+msgstr "Tu as remis tes habits civils."
+
 msgid "Colors"
 msgstr "Couleurs"
 

@@ -61,22 +61,21 @@ return function(city)
 		return bc_core.registered_player_models[model_names[gender] or model_names.Male]
 	end
 
-	local function clothes_texture(villager, name)
+	local function clothes_texture(villager, name, dressed)
 		local look = bc_core.looks.villager(villager.gender,
 			villager.city_id .. ":" .. villager.house .. ":" .. name)
 		local outfit = appearance_colors[villager.outfit_color] or appearance_colors.blue
 		local pants = appearance_colors[villager.pants_color] or appearance_colors.blue
-		-- Villagers working for a public service wear its uniform.
-		local site = city.job_of and city.get_site(villager.city_id)
-		local job = site and city.job_of(site, villager.house, villager.role)
-		local uniform = job and bc_core.looks.uniforms[city.service_liveries[job]]
+		-- At work, villagers wear the uniform of their job.
+		local key = dressed and city.uniform_key and city.uniform_key(villager)
+		local uniform = key and bc_core.looks.uniforms[key]
 		if uniform then
 			outfit, pants = uniform.outfit, uniform.pants
 			bc_core.looks.wear(look, uniform)
-		end
-		-- The head of a public service has a hat of their own.
-		if city.is_chief and city.is_chief(villager) then
-			look.hat, look.ears, look.tail = "chief", "none", "none"
+			-- The head of a public service has a hat of their own.
+			if city.is_chief and city.is_chief(villager) then
+				look.hat, look.ears, look.tail = "chief", "none", "none"
+			end
 		end
 		return bc_core.character_texture(
 			appearance_skin_colors[villager.skin_color] or appearance_skin_colors.light,
@@ -104,7 +103,20 @@ return function(city)
 		}
 		local mesh = looks.gender == "Female" and "bc_character_female_head.b3d"
 			or "bc_character_male_head.b3d"
-		return mesh, clothes_texture(looks, resident and resident.name_ or first_name)
+		return mesh, clothes_texture(looks,
+			resident and resident.name_ or first_name, true)
+	end
+
+	-- Puts the work clothes of a villager on, or takes them off.
+	function city.set_uniform(self, on)
+		on = on == true
+		if self.role == 4 or self.role == 3 or (self.uniform_on == true) == on then
+			return
+		end
+		self.uniform_on = on
+		self.object:set_properties({
+			textures = {clothes_texture(self, self.name_, on)},
+		})
 	end
 
 	function city.resident_id(self)
@@ -562,8 +574,9 @@ return function(city)
 
 	local function go(self, task)
 		local site = city.get_site(self.city_id)
-		if task.action and task.pos and activity_reserved(site, task.pos, self) then
-			say(self, S("Someone is already using that"))
+		-- Colleagues share their locker.
+		if task.action and task.action ~= "locker" and task.pos
+				and activity_reserved(site, task.pos, self) then
 			return false
 		end
 		local from = feet(self)
@@ -603,6 +616,11 @@ return function(city)
 			table.sort(goals, function(a, b)
 				return vector.distance(from, a) < vector.distance(from, b)
 			end)
+			-- A sink, a fridge or a wardrobe is used from its front.
+			local back = not task.other and city.fixture_back(task.pos)
+			if back then
+				table.insert(goals, 1, V(task.pos.x - back.x, floor_y, task.pos.z - back.z))
+			end
 		end
 		for _, goal in ipairs(goals) do
 			if free(goal) then
@@ -1220,7 +1238,8 @@ return function(city)
 			self.half = self.role == 3 and 0.665 or 0.95
 			local size = self.role == 3 and 2.66 or 3.8
 			local model = model_data(self.gender)
-			local textures = {clothes_texture(self, self.name_)}
+			self.uniform_on = info.uniform_on == true
+			local textures = {clothes_texture(self, self.name_, self.uniform_on)}
 			local mesh = model_names[self.gender]
 			if self.role == 4 then -- Mayor Elodie has her own look
 				mesh, textures = "bc_character_elodie.b3d", {"bc_character_elodie.png"}
@@ -1268,7 +1287,7 @@ return function(city)
 				gender = self.gender, outfit_color = self.outfit_color,
 				pants_color = self.pants_color, hair_color = self.hair_color,
 				skin_color = self.skin_color,
-				needs = self.needs,
+				needs = self.needs, uniform_on = self.uniform_on or nil,
 				trip_home = self.trip and self.trip.away and self.trip.door or nil,
 			})
 		end,
@@ -1287,6 +1306,11 @@ return function(city)
 					self.dancing = nil
 					animate(self, "stand")
 				end
+			end
+			-- Whatever took them out of work, nobody keeps their uniform outside.
+			if self.uniform_on and not self.trip and city.left_work
+					and city.left_work(self) then
+				city.set_uniform(self, false)
 			end
 			if self.riding then ride(self) return end
 			if self.following_player and not core.get_player_by_name(self.following_player) then
@@ -1445,12 +1469,21 @@ return function(city)
 				end_task(self)
 			else
 				if not self.started then
+					local spot, ahead
+					if task.action == "sit" or task.action == "computer" then
+						local node = core.get_node(task.pos)
+						spot, ahead = bc_core.free_seat(task.pos, node, self.half,
+							self.object:get_pos(), self)
+						-- Someone got there first.
+						if not spot and bc_core.seat_spot(task.pos, node, self.half) then
+							end_task(self)
+							return
+						end
+					end
 					self.started, self.before = true, self.object:get_pos()
 					local facing = vector.subtract(task.pos, feet(self))
 					set_yaw(self.object, core.dir_to_yaw(facing))
 					if task.action == "sit" or task.action == "computer" then
-						local spot, ahead = bc_core.seat_spot(task.pos,
-							core.get_node(task.pos), self.half)
 						if spot then
 							self.object:set_pos(spot)
 							set_yaw(self.object, core.dir_to_yaw(ahead))
@@ -1469,7 +1502,14 @@ return function(city)
 					animate(self, animation)
 					set_emotion(self, task.action == "sleep" and "tired" or "focused", 8)
 				end
-				if self.time > (task.action == "job" and 20 or 7) then end_task(self) end
+				-- An evening on a bench or at the cafe lasts a while.
+				local duration = task.action == "job" and 20
+					or task.action == "locker" and 3
+					or task.outing and task.action == "sit" and 40 or 7
+				if self.time > duration then
+					if task.action == "locker" then city.set_uniform(self, task.dress) end
+					end_task(self)
+				end
 			end
 		end,
 	})

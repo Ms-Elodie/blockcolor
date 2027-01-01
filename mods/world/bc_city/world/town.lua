@@ -849,7 +849,7 @@ return function(city)
 	end
 
 	local function upgrade_furniture(site)
-		if site.furniture_version == 2 or not city.upgrade_furniture then return end
+		if site.furniture_version == 3 or not city.upgrade_furniture then return end
 		local buildings = {}
 		for _, list in ipairs({site.houses or {}, site.public_buildings or {}}) do
 			for _, h in ipairs(list) do buildings[#buildings + 1] = h end
@@ -867,7 +867,7 @@ return function(city)
 						city.upgrade_furniture(h)
 						remaining_buildings = remaining_buildings - 1
 						if remaining_buildings == 0 then
-							site.furniture_version = 2
+							site.furniture_version = 3
 							city.save()
 						end
 					end)

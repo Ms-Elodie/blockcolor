@@ -101,4 +101,21 @@ assert((alone and alone.label) == (hers and hers.label), "best friends go out to
 ana = {name_ = "Ana", pause = 0, object = sam.object}
 assert(plan(sam, 0.72).other == "Ana", "friends who meet have a chat")
 
+-- Work clothes: on at the locker on arrival, off before leaving.
+ana = nil
+local locker = V(114, 0, 13)
+city.uniform_key = function(self) return self.role < 3 and "police" or nil end
+city.locker_pos = function() return locker end
+local officer = resident(1, 1, 105)
+local arriving = plan(officer, 0.4)
+assert(arriving.action == "locker" and arriving.dress and arriving.pos == locker,
+	"an officer first changes at the locker")
+officer.uniform_on = true
+assert(plan(officer, 0.4).action == "job", "then works in uniform")
+local leaving = plan(officer, 0.72)
+assert(leaving.action == "locker" and leaving.dress == false,
+	"the uniform goes back before leaving")
+officer.needs.hunger = 90
+assert(plan(officer, 0.5).dress == false, "no uniform at the cafe")
+
 print("city schedule checks passed")
