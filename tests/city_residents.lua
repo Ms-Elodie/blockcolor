@@ -49,8 +49,8 @@ local city = {
 	sites = {site}, bonds = {},
 	get_site = function() return site end,
 }
-dofile("mods/city/residents.lua")(city)
-dofile("mods/city/layout.lua")(city)
+dofile("mods/world/bc_city/life/residents.lua")(city)
+dofile("mods/world/bc_city/world/layout.lua")(city)
 
 local function resident(y)
 	local half = 0.95
@@ -87,7 +87,7 @@ local function walk_goal(from_y, target_y)
 	local walker = resident(from_y)
 	walker.queue = {{action = "eat", pos = V(10, target_y, 3)}}
 	goal = nil
-	entities["city:resident"].on_step(walker, 0.1)
+	entities["bc_city:resident"].on_step(walker, 0.1)
 	return goal
 end
 assert(walk_goal(3, 0).y == 0, "an upstairs resident must walk down to the object")
@@ -104,11 +104,11 @@ for _, plan in ipairs({"cabin", "bungalow"}) do
 		for x = 0, house.width do
 			for z = -house.depth, house.depth do
 				local node = placed[x .. ",0," .. z]
-				if node and node.name == "beds:bed_bottom_red" then
+				if node and node.name == "bc_beds:bed_bottom_red" then
 					beds = beds + 1
 					-- facedir 0 points to +z and 2 points to -z
 					local head = placed[x .. ",0," .. (z + (node.param2 == 2 and -1 or 1))]
-					assert(head and head.name == "beds:bed_top_red",
+					assert(head and head.name == "bc_beds:bed_top_red",
 						"bed halves must line up in a " .. plan .. " with s=" .. s)
 				end
 			end
@@ -118,7 +118,7 @@ for _, plan in ipairs({"cabin", "bungalow"}) do
 end
 
 -- A villager called from the phone joins the player, then follows them.
-dofile("mods/city/phonebook.lua")(city)
+dofile("mods/world/bc_city/life/phonebook.lua")(city)
 core.get_player_by_name = function(name) return name == "other" or name == "me" end
 local caller = {
 	get_player_name = function() return "me" end,
@@ -158,10 +158,10 @@ rider.object.set_detach = function() attached = false end
 rider.object.get_attach = function() return attached and car or nil end
 assert(city.board_passenger(rider, driving_player) and attached)
 assert(not city.board_passenger(resident(0), driving_player), "only one passenger")
-entities["city:resident"].on_step(rider, 0.1)
+entities["bc_city:resident"].on_step(rider, 0.1)
 assert(rider.riding, "the passenger stays while the car is driven")
 driven.driver = nil
-entities["city:resident"].on_step(rider, 0.1)
+entities["bc_city:resident"].on_step(rider, 0.1)
 assert(not rider.riding and not attached and not driven.passenger)
 assert(rider.object.get_pos().x ~= 5, "the passenger steps out beside the car")
 
@@ -172,7 +172,7 @@ rider.object.set_detach = function() attached = false end
 rider.object.get_attach = function() return attached and car or nil end
 rider.object.get_pos = function() return V(5, 1, 6) end
 assert(city.board_passenger(rider, driving_player), "hovercraft driver is 'player'")
-entities["city:resident"].on_step(rider, 0.1)
+entities["bc_city:resident"].on_step(rider, 0.1)
 assert(rider.riding)
 
 -- A second copy of a villager who is already here removes itself.
@@ -181,7 +181,7 @@ core.deserialize = function()
 	return {name = "Louis", city_id = 1, house = 1, role = 1, texture = "t.png"}
 end
 local removed = false
-entities["city:resident"].on_activate(
+entities["bc_city:resident"].on_activate(
 	{object = {remove = function() removed = true end}}, "data")
 assert(removed, "a villager saved twice comes back only once")
 

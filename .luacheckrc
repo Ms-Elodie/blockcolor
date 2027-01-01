@@ -8,6 +8,9 @@ ignore = {
     "614", -- Trailing whitespace in a comment.
     "621", -- Inconsistent indentation (SPACE followed by TAB).
     "631", -- Line is too long.
+    -- Style only: unused or shadowed locals and overwritten values.
+    "211", "213", "221", "231", "241", "311", "331",
+    "411", "421", "422", "431", "432", "433",
 }
 
 globals = {
@@ -63,3 +66,10 @@ globals = {
 for i = 1, 10, 1 do
     table.insert(globals, "color"..i)
 end
+files["tests"] = {
+    globals = {"dofile"},
+    ignore = {"131"},
+}
+
+files["mods/blocks/bc_pipes/init.lua"] = {ignore = {"131"}}
+files["mods/blocks/bc_shapes/init.lua"] = {ignore = {"131"}}

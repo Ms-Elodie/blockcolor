@@ -33,7 +33,7 @@ local city = {
 	sites = {site}, get_site = function() return site end,
 	save = function() end, neighborhood_offsets = {{x = 0, z = 0}},
 }
-dofile("mods/city/town.lua")(city)
+dofile("mods/world/bc_city/world/town.lua")(city)
 
 local function activate(data)
 	local result = {}
@@ -42,7 +42,7 @@ local function activate(data)
 		set_armor_groups = function() end,
 		remove = function() result.removed = true end,
 		get_pos = function() return not result.removed and V(0, 0, 0) or nil end,
-	}}, {__index = entities["city:car"]})
+	}}, {__index = entities["bc_city:car"]})
 	entity:on_activate(core.serialize(data))
 	result.entity = entity
 	return result
@@ -76,7 +76,7 @@ end
 -- Vehicles already driving are not added twice.
 for slot = 1, 5 do
 	existing[slot] = {get_luaentity = function()
-		return {name = "city:car", city_id = 1, block_index = 1, slot = slot}
+		return {name = "bc_city:car", city_id = 1, block_index = 1, slot = slot}
 	end}
 end
 spawned = {}

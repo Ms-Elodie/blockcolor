@@ -5,7 +5,8 @@ minetest = {
 	register_privilege = function() end,
 	settings = {get = function() end},
 }
-dofile("mods/Other/nokill/init.lua")
+core = minetest
+dofile("mods/player/bc_peace/init.lua")
 
 local groups, hp = {fleshy = 100}, 3
 joined({

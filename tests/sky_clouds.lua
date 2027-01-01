@@ -11,7 +11,7 @@ minetest = {
 	register_globalstep = function(step) steps[#steps + 1] = step end,
 	get_connected_players = function() return {player} end,
 }
-dofile("mods/bc_core/clouds.lua")
+dofile("mods/base/bc_core/clouds.lua")
 
 local function run(seconds)
 	drawn = {}

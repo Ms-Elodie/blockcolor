@@ -8,7 +8,7 @@ local receivers, steps, player = {}, {}, nil
 local function ignore() end
 minetest = {
 	get_translator = function() return S end,
-	get_modpath = function() return "mods/Menu/inventory_plus" end,
+	get_modpath = function() return "mods/player/bc_phone" end,
 	formspec_escape = function(text)
 		return (tostring(text):gsub("([%[%];,\\])", "\\%1"))
 	end,
@@ -70,10 +70,10 @@ bc_core = {
 	gui_panel_color = "#243449",
 }
 -- Load only the formspec helpers of bc_core.
-local source = assert(io.open("mods/bc_core/init.lua")):read("*a")
-assert(load(assert(source:match("(function bc_core%.gui_phone.-)local function safe_color"))))()
+local source = assert(io.open("mods/base/bc_core/init.lua")):read("*a")
+assert((loadstring or load)(assert(source:match("(function bc_core%.gui_phone.-)local function safe_color"))))()
 
-dofile("mods/Menu/inventory_plus/menu.lua")
+dofile("mods/player/bc_phone/menu.lua")
 inventory_plus.open_city_menu = ignore
 
 local function press(field)
@@ -119,25 +119,25 @@ minetest.is_protected = function() return false end
 minetest.dir_to_wallmounted = function(dir) return dir.x > 0 and 2 or 3 end
 minetest.registered_nodes = {["test:wall"] = {}}
 local recorded
-local sprays = assert(loadfile("mods/Menu/inventory_plus/sprays.lua"))(
+local sprays = assert(loadfile("mods/player/bc_phone/builder/sprays.lua"))(
 	{"red"}, {red = "#FF0000"}, {record = function(_, changes) recorded = changes end})
 nodes["1,0,0"] = {name = "test:wall"}
 local side = {above = {x = 0, y = 0, z = 0}, under = {x = 1, y = 0, z = 0}}
-sprays.spray(player, side, "inventory_plus:tag_heart_red")
-assert(nodes["0,0,0"].name == "inventory_plus:tag_heart_red" and nodes["0,0,0"].param2 == 2
+sprays.spray(player, side, "bc_phone:tag_heart_red")
+assert(nodes["0,0,0"].name == "bc_phone:tag_heart_red" and nodes["0,0,0"].param2 == 2
 	and recorded[1].before.name == "air", "a spray must be painted on the wall")
 sprays.spray(player, {above = {x = 1, y = 1, z = 0}, under = {x = 1, y = 0, z = 0}},
-	"inventory_plus:tag_heart_red")
+	"bc_phone:tag_heart_red")
 assert(not nodes["1,1,0"], "the floor cannot be sprayed")
 sprays.spray(player, {above = {x = -1, y = 0, z = 0}, under = {x = 0, y = 0, z = 0}},
-	"inventory_plus:tag_star_red")
-assert(nodes["0,0,0"].name == "inventory_plus:tag_star_red" and nodes["0,0,0"].param2 == 2,
+	"bc_phone:tag_star_red")
+assert(nodes["0,0,0"].name == "bc_phone:tag_star_red" and nodes["0,0,0"].param2 == 2,
 	"spraying a drawing replaces it in place")
 minetest.remove_node = function(pos) minetest.set_node(pos, {name = "air"}) end
 sprays.erase(player, {under = {x = 1, y = 0, z = 0}})
 assert(nodes["1,0,0"].name == "test:wall", "walls cannot be wiped off")
 sprays.erase(player, {under = {x = 0, y = 0, z = 0}})
-assert(nodes["0,0,0"].name == "air" and recorded[1].before.name == "inventory_plus:tag_star_red",
+assert(nodes["0,0,0"].name == "air" and recorded[1].before.name == "bc_phone:tag_star_red",
 	"a spray can wipes a drawing off, and undo can bring it back")
 minetest.registered_nodes = nil
 
@@ -151,14 +151,14 @@ for _, tab in ipairs({"letters", "maths", "drawings"}) do
 end
 
 -- The hidden paw of the Infos page turns the player into the mayor.
-local infos = dofile("mods/Menu/inventory_plus/infos.lua")
+local infos = dofile("mods/player/bc_phone/apps/infos.lua")
 local toggled
 character_creator = {toggle_mayor = function(who) toggled = who end}
 assert(not infos.handle(player, {}) and not toggled)
 assert(infos.handle(player, {paw = ""}) and toggled == player)
 character_creator = nil
 
-local games = dofile("mods/Menu/inventory_plus/games.lua")
+local games = dofile("mods/player/bc_phone/apps/games.lua")
 local snake, tetris, glouton = games.logic.snake, games.logic.tetris, games.logic.glouton
 
 local game = snake.new()
@@ -257,7 +257,7 @@ assert(played[1] == 1 and played[2] == 2, "the high C is one octave above the lo
 press("games")
 press("game_open_memory")
 press("game_new")
-local memory = dofile("mods/Menu/inventory_plus/memory.lua")
+local memory = dofile("mods/player/bc_phone/apps/memory.lua")
 local board = memory.new()
 local twin, other
 for index = 2, #board.cards do
@@ -341,7 +341,7 @@ end
 -- The character editor is a page of the phone.
 local joins = {}
 minetest.get_modpath = function(name)
-	if name == "character_creator" then return "mods/Player/character_creator" end
+	if name == "bc_character" then return "mods/player/bc_character" end
 end
 minetest.global_exists = function(name) return name == "inventory_plus" end
 minetest.register_on_joinplayer = function(f) joins[#joins + 1] = f end
@@ -358,7 +358,7 @@ function table.copy(list)
 	return copy
 end
 bc_core.registered_player_models = {}
-bc_core.looks = dofile("mods/bc_core/looks.lua")
+bc_core.looks = dofile("mods/base/bc_core/looks.lua")
 local worn_look
 bc_core.character_texture = function(skin, outfit, pants, hair, look)
 	worn_look = look
@@ -373,7 +373,7 @@ bc_core.mayor_model = "bc_character_elodie.b3d"
 local chat
 minetest.register_on_chat_message = function(f) chat = f end
 player.set_properties = ignore
-dofile("mods/Player/character_creator/init.lua")
+dofile("mods/player/bc_character/init.lua")
 joins[1](player)
 
 local function open_editor()
@@ -387,7 +387,7 @@ open_editor()
 press("skin_color_dark")
 press("skin_cancel")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "Back returns to the menu")
-assert(attributes["character_creator:skin"] == nil, "Back must not save")
+assert(attributes["bc_character:skin"] == nil, "Back must not save")
 open_editor()
 assert(not formspec:find("label[3.9,6.12;dark]", 1, true), "Back must undo the choice")
 press("skin_color_dark")
@@ -396,8 +396,8 @@ press("gender_color_male")
 assert(worn_model == "bc_character_male.b3d", "Boy must wear the male model")
 press("skin_save")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "Save returns to the menu")
-assert(attributes["character_creator:skin"] == "dark", "Save keeps the choice")
-assert(attributes["character_creator:gender"] == "male", "Save keeps the model")
+assert(attributes["bc_character:skin"] == "dark", "Save keeps the choice")
+assert(attributes["bc_character:gender"] == "male", "Save keeps the model")
 open_editor()
 press("main")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "the home bar leaves the editor")
@@ -416,8 +416,8 @@ press("tab_clothes")
 check_bounds("character")
 press("top_pattern_next")
 press("skin_save")
-assert(attributes["character_creator:hat"] == "cap"
-	and attributes["character_creator:top_pattern"] == "stripes", "Save keeps the look")
+assert(attributes["bc_character:hat"] == "cap"
+	and attributes["bc_character:top_pattern"] == "stripes", "Save keeps the look")
 open_editor()
 assert(formspec:find(";skin_color_dark;", 1, true), "the editor reopens on the colours")
 press("tab_style")
@@ -445,7 +445,7 @@ press("wallpaper")
 assert(formspec:find(";wallpaper_ocean;]", 1, true), "the wallpaper page must open")
 check_bounds("wallpaper")
 for _, id in ipairs(bc_core.wallpapers) do
-	local file = io.open("mods/bc_core/textures/" .. bc_core.wallpaper_texture(id), "rb")
+	local file = io.open("mods/base/bc_core/textures/" .. bc_core.wallpaper_texture(id), "rb")
 	assert(file, "missing wallpaper texture " .. id)
 	file:close()
 end
@@ -531,7 +531,7 @@ end
 local deferred = {}
 minetest.after = function(_, f, ...) deferred[#deferred + 1] = {f, {...}} end
 minetest.close_formspec = function() closed = true end
-minetest.registered_items["city:wand"] = {}
+minetest.registered_items["bc_city:wand"] = {}
 -- Like the collection handlers, which are registered after the menu.
 receivers[#receivers + 1] = function(_, _, fields)
 	if fields.chair then
@@ -540,7 +540,7 @@ receivers[#receivers + 1] = function(_, _, fields)
 end
 
 press("chair")
-for _, call in ipairs(deferred) do call[1](table.unpack(call[2])) end
+for _, call in ipairs(deferred) do call[1]((table.unpack or unpack)(call[2])) end
 assert(#main_list == 1 and main_list[1]:get_name() == "chair:white",
 	"only the item in hand stays in the hotbar")
 assert(formspec:find(";chair:red;pick_2;]", 1, true), "the phone offers the colours")
@@ -553,7 +553,7 @@ assert(attributes["blockcolor:recent"] == "glass:red,chair:red,chair:white")
 press("recent_2")
 assert(main_list[1]:get_name() == "chair:red", "a recent item can be taken again")
 press("pick_wand")
-assert(main_list[1]:get_name() == "city:wand")
+assert(main_list[1]:get_name() == "bc_city:wand")
 check_bounds("palette")
 window.touch_controls, window.size = true, {x = 2400, y = 1080}
 check_wide("palette")
@@ -572,25 +572,25 @@ minetest.swap_node = minetest.set_node
 minetest.is_protected = function() return false end
 minetest.facedir_to_dir = function() return {x = 0, y = 0, z = 1} end
 minetest.registered_nodes = {
-	["color:white"] = {}, ["color:pink"] = {},
-	["beds:bed_bottom_red"] = {}, ["beds:bed_top_red"] = {},
-	["beds:bed_bottom_pink"] = {}, ["beds:bed_top_pink"] = {},
+	["bc_color:white"] = {}, ["bc_color:pink"] = {},
+	["bc_beds:bed_bottom_red"] = {}, ["bc_beds:bed_top_red"] = {},
+	["bc_beds:bed_bottom_pink"] = {}, ["bc_beds:bed_top_pink"] = {},
 }
 local brush, spot = {}, {x = 0, y = 0, z = 0}
 minetest.register_craftitem = function(name, def) brush[name] = def end
-local undo = assert(loadfile("mods/Menu/inventory_plus/undo.lua"))()
-local painter = assert(loadfile("mods/Menu/inventory_plus/brush.lua"))(undo, ignore)
-world[at(spot)] = {name = "color:white", param2 = 0}
-brush["inventory_plus:brush_pink"].on_use(nil, player, {type = "node", under = spot})
-assert(minetest.get_node(spot).name == "color:pink", "the brush repaints the block")
-assert(undo.apply(player) and minetest.get_node(spot).name == "color:white",
+local undo = assert(loadfile("mods/player/bc_phone/builder/undo.lua"))()
+local painter = assert(loadfile("mods/player/bc_phone/builder/brush.lua"))(undo, ignore)
+world[at(spot)] = {name = "bc_color:white", param2 = 0}
+brush["bc_phone:brush_pink"].on_use(nil, player, {type = "node", under = spot})
+assert(minetest.get_node(spot).name == "bc_color:pink", "the brush repaints the block")
+assert(undo.apply(player) and minetest.get_node(spot).name == "bc_color:white",
 	"Undo restores the block")
 assert(not undo.apply(player), "there is nothing left to undo")
 local head = {x = 0, y = 0, z = 1}
-world[at(spot)] = {name = "beds:bed_bottom_red", param2 = 0}
-world[at(head)] = {name = "beds:bed_top_red", param2 = 0}
+world[at(spot)] = {name = "bc_beds:bed_bottom_red", param2 = 0}
+world[at(head)] = {name = "bc_beds:bed_top_red", param2 = 0}
 painter.paint(player, spot, "pink")
-assert(minetest.get_node(head).name == "beds:bed_top_pink", "both bed halves are painted")
+assert(minetest.get_node(head).name == "bc_beds:bed_top_pink", "both bed halves are painted")
 
 -- A challenge counts the blocks asked for and earns a trophy bearing its name.
 player.get_player_name = function() return "test" end
@@ -598,7 +598,7 @@ press("messages")
 assert(formspec:find(";quest_take;", 1, true), "the message offers the blocks")
 for _ = 1, 10 do
 	for _, callback in ipairs(placed) do
-		callback(spot, {name = "color:pink"}, player, {name = "air"})
+		callback(spot, {name = "bc_color:pink"}, player, {name = "air"})
 	end
 end
 assert(#banners == 1 and banners[1] == "Pink house",
@@ -668,13 +668,13 @@ local function build_heart()
 	local origin = attributes["blockcolor:plan"]
 	assert(origin == "heart,0,0,3,0,1", "the plan starts in front of the player")
 	press("plans")
-	assert(formspec:find("0 / 16", 1, true) and formspec:find(";color:red;plan_take_1;", 1, true))
+	assert(formspec:find("0 / 16", 1, true) and formspec:find(";bc_color:red;plan_take_1;", 1, true))
 	check_bounds("plan")
 	for up, row in ipairs({"..X..", ".XXX.", "XXXXX", "XXXXX", ".X.X."}) do
 		for column = 1, 5 do
 			if row:sub(column, column) == "X" then
 				minetest.set_node({x = column - 3, y = up - 1, z = 3},
-					{name = "color:red"})
+					{name = "bc_color:red"})
 			end
 		end
 	end
@@ -685,7 +685,7 @@ end
 build_heart()
 build_heart()
 assert(attributes["blockcolor:plans_done"] == "heart", "a finished model is remembered once")
-world["0,0,3"] = {name = "color:pink"}
+world["0,0,3"] = {name = "bc_color:pink"}
 press("plans")
 press("plan_start_heart")
 assert(attributes["blockcolor:plan"] == "", "a plan needs free space")
@@ -741,9 +741,9 @@ check_wide("lettermenu")
 window.touch_controls = false
 
 -- Every picture of the dictionary must exist.
-local source = assert(io.open("mods/Menu/inventory_plus/dictionary.lua")):read("*a")
+local source = assert(io.open("mods/player/bc_phone/apps/dictionary.lua")):read("*a")
 for icon in source:gmatch('"([%w_]+%.png)"') do
-	local found = io.open("mods/Menu/inventory_plus/textures/" .. icon, "rb")
+	local found = io.open("mods/player/bc_phone/textures/" .. icon, "rb")
 	assert(found, "missing dictionary picture " .. icon)
 	found:close()
 end

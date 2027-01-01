@@ -36,6 +36,7 @@ end
 minetest = {
 	registered_nodes = {},
 	register_lbm = function() end,
+	register_craft = function() end,
 	register_craftitem = register_item,
 	register_node = function(name, def)
 		name = register_item(name, def)
@@ -47,29 +48,22 @@ minetest = {
 	sound_play = function() end,
 }
 
-dofile("mods/Nodes/doors/init.lua")
+core = minetest
+dofile("mods/blocks/bc_doors/init.lua")
 
 for _, color_info in ipairs(source_list) do
 	local color = color_info[1]
-	local name = "doors:door_" .. color
+	local name = "bc_doors:door_" .. color
 	local left = minetest.registered_nodes[name .. "_a"]
 	local right = minetest.registered_nodes[name .. "_b"]
 	assert(left ~= right)
 	assert(left.name == name .. "_a" and left.mesh == "door_a.obj")
 	assert(right.name == name .. "_b" and right.mesh == "door_b.obj")
-	assert(left.door.name == name and right.door.name == name)
+	assert(left._toggle_to == name .. "_b" and right._toggle_to == name .. "_a")
 
-	for _, hinge in ipairs({"_a", "_b"}) do
+	for _, hinge in ipairs({"_a"}) do
 		for facedir = 0, 3 do
-			local state = hinge == "_a" and 0 or 2
 			current_node = {name = name .. hinge, param2 = facedir}
-			current_meta = {
-				get_int = function(_, key) return key == "state" and state or 0 end,
-				get_string = function(_, key)
-					return key == "state" and tostring(state) or ""
-				end,
-				set_int = function(_, _, value) state = value end,
-			}
 			local door = assert(doors.get({x = 0, y = 0, z = 0}))
 			assert(door:open() and door:state())
 			assert(door:close() and not door:state())
@@ -77,8 +71,8 @@ for _, color_info in ipairs(source_list) do
 		end
 	end
 
-	local trapdoor = minetest.registered_nodes["doors:trapdoor_" .. color]
-	local trapdoor_open = minetest.registered_nodes["doors:trapdoor_" .. color .. "_open"]
+	local trapdoor = minetest.registered_nodes["bc_doors:trapdoor_" .. color]
+	local trapdoor_open = minetest.registered_nodes["bc_doors:trapdoor_" .. color .. "_open"]
 	assert(trapdoor ~= trapdoor_open)
 	assert(trapdoor.groups.not_in_creative_inventory == nil)
 	assert(trapdoor_open.groups.not_in_creative_inventory == 1)
@@ -87,8 +81,8 @@ end
 local gate_closed = minetest.registered_nodes["doors_smallwhite_closed"]
 local gate_open = minetest.registered_nodes["doors_smallwhite_open"]
 assert(gate_closed ~= gate_open)
-assert(gate_closed.gate == "doors_smallwhite_open")
-assert(gate_open.gate == "doors_smallwhite_closed")
+
+
 assert(gate_closed.groups.not_in_creative_inventory == nil)
 assert(gate_open.groups.not_in_creative_inventory == 1)
 

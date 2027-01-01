@@ -17,8 +17,8 @@ vector = {
 core = {
 	registered_nodes = {
 		air = {walkable = false},
-		["color:black"] = {},
-		["color:green"] = {},
+		["bc_color:black"] = {},
+		["bc_color:green"] = {},
 	},
 	registered_entities = entities,
 	get_translator = function() return function(text) return text end end,
@@ -29,23 +29,23 @@ core = {
 	register_on_leaveplayer = function() end,
 	yaw_to_dir = function(yaw) return {x = -math.sin(yaw), y = 0, z = math.cos(yaw)} end,
 	get_node = function(p)
-		local default = p.y < 1 and "color:black" or "air"
+		local default = p.y < 1 and "bc_color:black" or "air"
 		return {name = nodes[key(p.x, p.y, p.z)] or default}
 	end,
 }
 
-dofile("mods/Mobs/mobs_animal/animals.lua")
+dofile("mods/nature/bc_animals/animals.lua")
 
 -- a lawn east of x = 3, everything else is road
 for x = 3, 8 do
-	for z = -3, 3 do nodes[key(x, 0, z)] = "color:green" end
+	for z = -3, 3 do nodes[key(x, 0, z)] = "bc_color:green" end
 end
 
 local function animal(kind, pos)
 	local object = {pos = pos}
 	function object:get_pos() return {x = self.pos.x, y = self.pos.y, z = self.pos.z} end
 	function object:set_pos(p) self.pos = p end
-	return setmetatable({object = object}, {__index = entities["mobs_animal:" .. kind]})
+	return setmetatable({object = object}, {__index = entities["bc_animals:" .. kind]})
 end
 
 for _, kind in ipairs({"adultdog", "babydog", "babycat"}) do
@@ -53,7 +53,7 @@ for _, kind in ipairs({"adultdog", "babydog", "babycat"}) do
 	local pet = animal(kind, {x = 0, y = 0.5, z = 0})
 	assert(pet:settle())
 	local pos = pet.object:get_pos()
-	local bottom = pos.y + entities["mobs_animal:" .. kind].initial_properties.collisionbox[2]
+	local bottom = pos.y + entities["bc_animals:" .. kind].initial_properties.collisionbox[2]
 	assert(pos.x >= 3, kind .. " is still on the road")
 	assert(math.abs(bottom - 0.51) < 0.001, kind .. " does not stand on the ground")
 
@@ -90,6 +90,6 @@ for _, size in ipairs(creator.sizes) do
 	assert(math.abs(bottom - 0.51) < 0.001, size .. " dog does not stand on the ground")
 end
 assert(creator.spawn({kind = "girl"}, {x = 6, y = 1, z = -2}, 0))
-assert(added.name == "mobs_animal:villager" and added.data.gender == "girl")
+assert(added.name == "bc_animals:villager" and added.data.gender == "girl")
 
 print("animals ok")

@@ -1,4 +1,4 @@
-local looks = dofile("mods/bc_core/looks.lua")
+local looks = dofile("mods/base/bc_core/looks.lua")
 
 local fields = {hairstyle = "hairstyles", hat = "hats", glasses = "glasses",
 	ears = "ears", tail = "tails", top_pattern = "top_patterns",
