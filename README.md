@@ -261,6 +261,10 @@ shops, a park, streets, and traffic. Residents follow daily routines and use
 the character model's available animations. Test the city in Luanti before
 relying on its generated layout in a production world.
 
+## Licence
+
+Code and build-script media: GNU LGPL 2.1 (see `LICENSE.txt`).
+
 ## Install
 
 Place the game folder in Luanti's `games` directory. BlockColor is maintained as
