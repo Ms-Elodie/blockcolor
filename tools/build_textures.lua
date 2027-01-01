@@ -184,3 +184,14 @@ end
 put(driver, 14, 1, grey(230))
 put(driver, 15, 0, grey(110))
 save(driver, "mods/player/bc_screwdriver/textures/screwdriver_screwdriver.png")
+
+-- The flag tile: a chequered banner on a pole, tinted by the node.
+local flag = canvas(64, 64)
+fill(flag, 31, 4, 32, 62, grey(60))
+for y = 4, 27 do
+	for x = 33, 60 do
+		local dark = ((x - 33) // 4 + (y - 4) // 4) % 2 == 0
+		put(flag, x, y, dark and grey(30) or grey(245))
+	end
+end
+save(flag, "mods/decor/bc_flags/textures/flags.png")
