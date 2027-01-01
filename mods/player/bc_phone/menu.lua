@@ -12,6 +12,12 @@ inventory_plus.buttons = {}
 -- The page shown first.
 inventory_plus.default = "main"
 
+-- The category tab of the home screen each player is on.
+local home_pages = {}
+minetest.register_on_leaveplayer(function(player)
+	home_pages[player:get_player_name()] = nil
+end)
+
 local page_titles = {
 	settings = S("Settings"),
 	games = S("Games"),
@@ -965,49 +971,83 @@ if page == "planets" then
 		local player_name = player:get_player_name()
 		inventory_plus.buttons[player_name] = inventory_plus.buttons[player_name] or {}
 
-		local apps = {
-			{name = "palette", icon = "palette", label = S("Palette")},
-			{name = "messages", icon = "messages", label = S("Messages")},
-			{name = "gps", icon = "gps", label = S("GPS")},
-			{name = "plans", icon = "plans", label = S("Plans")},
-			{name = "character_creator", icon = "character", label = S("Character")},
-			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
-			{name = "animals", icon = "animals", label = S("Animals")},
-			{name = "nodes", icon = "nodes", label = S("Build")},
-			{name = "furnitures", icon = "furnitures", label = S("Decorations")},
-			{name = "lettermenu", icon = "lettermenu", label = S("Letters")},
-			{name = "mathmenu", icon = "mathmenu", label = S("Maths")},
-			{name = "settings", icon = "settings", label = S("Settings")},
-			{name = "games", icon = "games", label = S("Games")},
-			{name = "dances", icon = "dances", label = S("Dances")},
-			{name = "sprays", icon = "sprays", label = S("Sprays")},
-			{name = "piano", icon = "piano", label = S("Piano")},
-			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
+		local function app(name, icon, label)
+			return {name = name, icon = icon, label = label}
+		end
+		local tools = {
+			app("palette", "palette", S("Palette")),
+			app("messages", "messages", S("Messages")),
+			app("gps", "gps", S("GPS")),
+			app("plans", "plans", S("Plans")),
+			app("sprays", "sprays", S("Sprays")),
 		}
-		if type(inventory_plus.open_city_menu) == "function" then
-			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
-		end
 		if contacts_menu.available() then
-			table.insert(apps, 3, {name = "contacts", icon = "contacts", label = S("Contacts")})
+			table.insert(tools, 3, app("contacts", "contacts", S("Contacts")))
 		end
+		if type(inventory_plus.open_city_menu) == "function" then
+			tools[#tools + 1] = app("village", "village", S("Village"))
+		end
+		local categories = {
+			{label = S("Tools"), apps = tools},
+			{label = S("Build"), apps = {
+				app("nodes", "nodes", S("Build")),
+				app("furnitures", "furnitures", S("Decorations")),
+				app("lettermenu", "lettermenu", S("Letters")),
+				app("mathmenu", "mathmenu", S("Maths")),
+				app("vehicules", "vehicules", S("Vehicles")),
+				app("animals", "animals", S("Animals")),
+			}},
+			{label = S("Play"), apps = {
+				app("games", "games", S("Games")),
+				app("dances", "dances", S("Dances")),
+				app("piano", "piano", S("Piano")),
+			}},
+			{label = S("Me"), apps = {
+				app("character_creator", "character", S("Character")),
+				app("wallpaper", "wallpaper", S("Wallpaper")),
+				app("settings", "settings", S("Settings")),
+			}},
+		}
 
-		local columns, first, step_x, top, step_y, icon = 4, 0.98, 1.48, 1.7, 1.85, 1.1
+		local columns, rows, first, step_x, top, step_y, icon = 4, 4, 0.98, 1.48, 1.6, 1.7, 1.1
 		local caption = 1.46
 		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
 			"0.5,9.55;3.2,0.75", "3.8,9.55;2.1,0.75"
+		local tab_box, tab_step, tab_icon, tab_y = "0.4,7.85;5.6,1.4", 1.4, 0.8, 7.95
+		local tab_x = 3.2
 		if wide then
-			columns, first, step_x, top, step_y, icon = 8, 1.28, 2.15, 1.8, 2.7, 1.6
+			columns, rows, first, step_x, top, step_y, icon = 8, 1, 1.28, 2.15, 1.8, 2.7, 1.6
 			caption = 2.05
 			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
 				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
+			tab_box, tab_step, tab_icon, tab_y = "4.8,4.95;8,1.75", 2, 1.05, 5.1
+			tab_x = 8.8
 		end
-		if #apps > columns * (wide and 2 or 4) then -- a tighter grid
-			if wide then
-				columns, first, step_x, caption = 9, 1.2, 1.9, 1.85
-			else
-				top, step_y, icon = 1.55, 1.53, 1
+
+		-- One tab per category.
+		local tab_no = math.max(1, math.min(#categories, home_pages[player_name] or 1))
+		home_pages[player_name] = tab_no
+		local tab_width = tab_step
+		local tabs_x = tab_x - #categories * tab_width / 2
+		formspec = formspec .. "box[" .. tab_box .. ";#243449]"
+		for number, category in ipairs(categories) do
+			local center = tabs_x + (number - 0.5) * tab_width
+			if number == tab_no then
+				formspec = formspec .. "box[" .. (center - tab_icon / 2 - 0.1) .. ","
+					.. (tab_y - 0.1) .. ";" .. (tab_icon + 0.2) .. "," .. (tab_icon + 0.2)
+					.. ";#EF6C00]"
 			end
+			formspec = formspec
+				.. "style[home_tab_" .. number .. ";border=false]"
+				.. "image_button[" .. (center - tab_icon / 2) .. "," .. tab_y .. ";"
+				.. tab_icon .. "," .. tab_icon .. ";bc_phone_tab_" .. number
+				.. ".png;home_tab_" .. number .. ";]"
+				.. "tooltip[home_tab_" .. number .. ";"
+				.. minetest.formspec_escape(category.label) .. "]"
+				.. bc_core.gui_caption(center - tab_step / 2, tab_y + tab_icon + 0.08,
+					tab_step, 0.45, "tab_caption_" .. number, category.label, player)
 		end
+		local apps = categories[tab_no].apps
 		for index, app in ipairs(apps) do
 			local center = first + ((index - 1) % columns) * step_x
 			local y = top + math.floor((index - 1) / columns) * step_y
@@ -1083,6 +1123,15 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 
 	if games_menu.handle(player, formname, fields) then
 		return
+	end
+
+	for number = 1, 4 do
+		if fields["home_tab_" .. number] then
+			home_pages[player:get_player_name()] = number
+			inventory_plus.set_inventory_formspec(player,
+				inventory_plus.get_formspec(player, "main"))
+			return
+		end
 	end
 
 	-- main

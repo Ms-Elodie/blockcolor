@@ -929,6 +929,26 @@ local phone_icons = {
 	end},
 }
 
+-- The four category tabs of the home screen.
+phone_icons.bc_phone_tab_1 = {0x00897B, function()
+	rect(NAVY, 28, 44, 72, 68, 5)
+	rect(NAVY, 42, 34, 58, 46, 3)
+	rect(WHITE, 46, 40, 54, 46, 1)
+	rect(YELLOW, 45, 52, 55, 61, 2)
+end}
+phone_icons.bc_phone_tab_2 = {0xEF6C00, function()
+	rect(NAVY, 27, 50, 50, 72, 2)
+	rect(PINK, 50, 50, 73, 72, 2)
+	rect(YELLOW, 38.5, 28, 61.5, 50, 2)
+end}
+phone_icons.bc_phone_tab_3 = {0x43A047, function()
+	poly(NAVY, 39, 30, 39, 70, 73, 50)
+end}
+phone_icons.bc_phone_tab_4 = {0x1E88E5, function()
+	ellipse(NAVY, 50, 40, 10, 10)
+	ellipse(NAVY, 50, 70, 19, 16)
+end}
+
 for name, icon in pairs(phone_icons) do
 	blank()
 	rect(icon[1], 2, 2, 98, 98, 22)
