@@ -1,6 +1,6 @@
 # Blockcolor
 
-**Version 2.4.0 — Call & Drive**
+**Version 2.4.1 — Call & Drive**
 
 **World generation:** New worlds use flat mapgen and automatically receive a
 city in the standard layout. To opt into the island layout, enable
