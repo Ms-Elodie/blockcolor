@@ -2,11 +2,6 @@ character_creator = {}
 character_creator.skins = dofile(minetest.get_modpath("character_creator") .. "/skins.lua")
 local S = minetest.get_translator("character_creator")
 
-local skinsdb
-if minetest.get_modpath("skinsdb") and minetest.global_exists("skins") then
-	skinsdb = skins
-end
-
 local skin_default = {
 	height = 3.8,
 	width  = 3.8,
@@ -62,9 +57,12 @@ for _, values in pairs(skins_array) do
 	table.sort(values)
 end
 skins_array.gender = {"female", "male"}
+-- The options saved with the player, in loading order.
+local saved_names = {"gender", "skin", "hair", "tshirt", "pants"}
 for _, rows in pairs(choices) do
 	for _, choice in ipairs(rows) do
 		skins_array[choice[1]] = bc_core.looks[choice[2]]
+		saved_names[#saved_names + 1] = choice[1]
 	end
 end
 
@@ -266,46 +264,21 @@ local function load_skin(player)
 	player:set_attribute("character_creator:width", get_size(player, "width"))
 	player:set_attribute("character_creator:height", get_size(player, "height"))
 
-	local function load_data(data_name)
+	for _, data_name in ipairs(saved_names) do
 		local key   = player:get_attribute("character_creator:" .. data_name)
 		local index = table.indexof(skins_array[data_name], key)
 		if index == -1 then
 			index = table.indexof(skins_array[data_name], skin_default[data_name])
 		end
-
-		local indexes = skin_indexes[player]
-		indexes[data_name] = index
-	end
-
-	load_data("gender")
-	load_data("skin")
-	load_data("hair")
-	load_data("tshirt")
-	load_data("pants")
-	for _, rows in pairs(choices) do
-		for _, choice in ipairs(rows) do
-			load_data(choice[1])
-		end
+		skin_indexes[player][data_name] = index
 	end
 end
 
 local function save_skin(player)
-	local function save_data(data_name)
-		local indexes = skin_indexes[player]
-		local index   = indexes[data_name]
-		local key     = skins_array[data_name][index]
-		player:set_attribute("character_creator:" .. data_name, key)
-	end
-
-	save_data("gender")
-	save_data("skin")
-	save_data("hair")
-	save_data("tshirt")
-	save_data("pants")
-	for _, rows in pairs(choices) do
-		for _, choice in ipairs(rows) do
-			save_data(choice[1])
-		end
+	for _, data_name in ipairs(saved_names) do
+		local index = skin_indexes[player][data_name]
+		player:set_attribute("character_creator:" .. data_name,
+			skins_array[data_name][index])
 	end
 end
 
@@ -401,36 +374,10 @@ end
 
 minetest.register_on_joinplayer(function(player)
 	load_skin(player)
-	if skinsdb then
-		local playername = player:get_player_name()
-		local skinname = "character_creator:" .. playername
-		local skin_obj = skinsdb.get(skinname) or skinsdb.new(skinname)
-		function skin_obj:set_skin(player)
-			if not player or not skin_indexes[player] then
-				return -- not loaded or disconnected
-			end
-			change_skin(player)
-			show_formspec(player)
-		end
-
-		function skin_obj:get_texture()
-			local player = minetest.get_player_by_name(self:get_meta("playername"))
-			return player and get_texture(player)[1] or ""
-		end
-
-		skin_obj:set_preview("bc_character_icon.png")
-		skin_obj:set_meta("name", "Character Creator")
-		skin_obj:set_meta("license", "MIT / CC-BY-SA 3.0 Unported")
-		skin_obj:set_meta("playername", playername)
-	end
 	minetest.after(0, change_skin, player)
 end)
 
 minetest.register_on_leaveplayer(function(player)
-	if skinsdb then
-		local skinname = "character_creator:" .. player:get_player_name()
-		skinsdb.meta[skinname] = nil
-	end
 	skin_indexes[player] = nil
 	skin_temp[player] = nil
 	editing[player] = nil
@@ -554,13 +501,8 @@ minetest.register_chatcommand("say", {
 	end,
 })
 
-if minetest.global_exists("unified_inventory") then
-	unified_inventory.register_button("character_creator", {
-		type   = "image",
-		image  = "bc_character_icon.png",
-		action = show_formspec
-	})
-elseif minetest.global_exists("inventory_plus") then
+-- The phone's character button opens the editor as a page of the menu.
+if minetest.global_exists("inventory_plus") then
 	minetest.register_on_joinplayer(function(player)
 		inventory_plus.register_button(player, "character_creator", S("Character"))
 	end)
