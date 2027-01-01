@@ -1,14 +1,4 @@
- --[[
-
-Inventory Plus for Minetest
-
-Copyright (c) 2012 cornernote, Brett O'Donnell <cornernote@gmail.com>
-Source Code: https://github.com/cornernote/minetest-inventory_plus
-License: BSD-3-Clause https://raw.github.com/cornernote/minetest-inventory_plus/master/LICENSE
-
-Edited by TenPlus1 (23rd March 2016)
-
-]]--
+-- The phone of BlockColor: the home screen, its apps and their pages.
 
 -- For Tooltip : First is name of button, Two is description
 
@@ -16,10 +6,10 @@ Edited by TenPlus1 (23rd March 2016)
 inventory_plus = {}
 local S = minetest.get_translator("inventory_plus")
 
--- define buttons
+-- The extra buttons other mods asked for, by player name.
 inventory_plus.buttons = {}
 
--- default inventory page
+-- The page shown first.
 inventory_plus.default = "main"
 
 local page_titles = {
@@ -343,46 +333,26 @@ local function draw_wallpapers(formspec, player, wide)
 		.. minetest.formspec_escape(S("Back to menu")) .. "]"
 end
 
--- register_button
-inventory_plus.register_button = function(player, name, label)
-
+function inventory_plus.register_button(player, name, label)
 	local player_name = player:get_player_name()
-
-	if inventory_plus.buttons[player_name] == nil then
-		inventory_plus.buttons[player_name] = {}
-	end
-
-	inventory_plus.buttons[player_name][name] = label
+	local buttons = inventory_plus.buttons[player_name] or {}
+	inventory_plus.buttons[player_name] = buttons
+	buttons[name] = label
 end
 
--- set_inventory_formspec
-inventory_plus.set_inventory_formspec = function(player, formspec)
-
-	 -- error checking
+function inventory_plus.set_inventory_formspec(player, formspec)
 	if not formspec then
 		return
 	end
-
 	if minetest.settings:get_bool("creative_mode") then
-
-		-- if creative mode is on then wait a bit
-		minetest.after(0.01,function()
+		-- the creative inventory sets its own formspec just after joining
+		minetest.after(0.01, function()
 			player:set_inventory_formspec(formspec)
 		end)
 	else
 		player:set_inventory_formspec(formspec)
 	end
 end
-
--- create detached inventory for trashcan
-local trashInv = minetest.create_detached_inventory(
-	"trash", {
-		on_put = function(inv, toList, toIndex, stack, player)
-			inv:set_stack(toList, toIndex, ItemStack(nil))
-		end
-	})
-
-trashInv:set_size("main", 1)
 
 -- The page shown in each player's inventory, and the screen it was drawn for.
 local screens = {}
@@ -446,9 +416,7 @@ end)
 
 local draw_page
 
--- get_formspec
-inventory_plus.get_formspec = function(player, page)
-
+function inventory_plus.get_formspec(player, page)
 	if not player then
 		return
 	end
