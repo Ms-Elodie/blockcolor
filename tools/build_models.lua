@@ -395,4 +395,72 @@ m:prism({
 }, -0.02, 0.06)
 m:save("mods/vehicles/bc_surfboard/models/surfboard.obj")
 
+----------------------------------------------------------------------------
+-- Double bed: each half is the single bed without the legs and rail of its
+-- inner side, and with the rest stretched to meet the other half
+----------------------------------------------------------------------------
+
+local function double_half(part, suffix, side)
+	local path = "mods/decor/bc_beds/models/bc_bed_" .. part
+	local vertices, head, groups = {}, {}, {}
+	for line in io.lines(path .. ".obj") do
+		line = line:gsub("\r", "")
+		local x, y, z = line:match("^v (%S+) (%S+) (%S+)")
+		if x then
+			vertices[#vertices + 1] = {tonumber(x), tonumber(y), tonumber(z)}
+		elseif line:match("^g ") then
+			groups[#groups + 1] = {name = line:sub(3), faces = {}}
+		elseif line:match("^f ") then
+			local faces = groups[#groups].faces
+			faces[#faces + 1] = line
+		elseif line:match("^v[nt] ") then
+			head[#head + 1] = line
+		end
+	end
+
+	-- A box is six faces in a row.
+	local kept = {}
+	for _, group in ipairs(groups) do
+		local faces = {}
+		for first = 1, #group.faces, 6 do
+			local low, high, used = math.huge, -math.huge, {}
+			for i = first, first + 5 do
+				for index in group.faces[i]:gmatch(" (%d+)/") do
+					local v = vertices[tonumber(index)]
+					low, high = math.min(low, v[1] * side), math.max(high, v[1] * side)
+					used[v] = true
+				end
+			end
+			if not (low >= 0.375 and high - low <= 0.125) then
+				for v in pairs(used) do
+					if v[1] * side >= 0.375 then v[1] = 0.5 * side end
+				end
+				for i = first, first + 5 do faces[#faces + 1] = group.faces[i] end
+			end
+		end
+		kept[#kept + 1] = {name = group.name, faces = faces}
+	end
+
+	local lines = {TITLE}
+	for _, v in ipairs(vertices) do
+		lines[#lines + 1] = ("v %.4f %.4f %.4f"):format(v[1], v[2], v[3])
+	end
+	for _, line in ipairs(head) do lines[#lines + 1] = line end
+	for _, group in ipairs(kept) do
+		lines[#lines + 1] = "g " .. group.name
+		lines[#lines + 1] = "usemtl " .. group.name
+		for _, face in ipairs(group.faces) do lines[#lines + 1] = face end
+	end
+	local file = assert(io.open(path .. "_" .. suffix .. ".obj", "wb"))
+	file:write(table.concat(lines, "\n"), "\n")
+	file:close()
+end
+
+-- The engine mirrors x when it reads an OBJ, so the left half of the bed
+-- has its inner side at negative x.
+for _, part in ipairs({"foot", "head"}) do
+	double_half(part, "left", -1)
+	double_half(part, "right", 1)
+end
+
 print("node and decoration models written")

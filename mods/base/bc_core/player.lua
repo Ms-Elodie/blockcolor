@@ -1,23 +1,10 @@
--- Minetest 0.4 mod: player
--- See README.txt for licensing and other information.
+-- The characters of BlockColor: their looks, hands, movements and dances, the
+-- sky above them and what they can do with what is in front of them.
 
 local S = minetest.get_translator("bc_core")
 
--- Player animation blending
--- Note: This is currently broken due to a bug in Irrlicht, leave at 0
-local animation_blend = 0
-
-bc_core.registered_player_models = { }
-
--- Local for speed.
-local models = bc_core.registered_player_models
-
-function bc_core.player_register_model(name, def)
-	models[name] = def
-end
-
 -- The frames printed by models/build_character.lua.
-local character_animations = {
+local animations = {
 	stand = {x = 0, y = 59},
 	walk = {x = 60, y = 89},
 	run = {x = 90, y = 109},
@@ -25,8 +12,6 @@ local character_animations = {
 	walk_mine = {x = 130, y = 159},
 	sit = {x = 160, y = 219},
 	sleep = {x = 220, y = 279},
-	lay = {x = 220, y = 279},
-	die = {x = 220, y = 279},
 	computer = {x = 280, y = 303},
 	cook = {x = 304, y = 343},
 	wash = {x = 344, y = 373},
@@ -40,7 +25,10 @@ local character_animations = {
 	dance_windmill = {x = 704, y = 763},
 	dance_kick = {x = 764, y = 823},
 	dance_star = {x = 824, y = 883},
+	swim = {x = 884, y = 913},
 }
+local ANIMATION_SPEED = 30
+local VISUAL_SIZE = 3.8
 
 bc_core.character_models = {
 	female = "bc_character_female.b3d",
@@ -49,17 +37,20 @@ bc_core.character_models = {
 -- Kept apart: villagers never get the mayor's look by chance.
 bc_core.mayor_model = "bc_character_elodie.b3d"
 
-local function register_character(name, texture)
-	bc_core.player_register_model(name, {
-		animation_speed = 30,
-		visual_size = 3.8,
+bc_core.registered_player_models = {}
+local models = bc_core.registered_player_models
+
+local function register_character(mesh, texture)
+	models[mesh] = {
+		animation_speed = ANIMATION_SPEED,
+		visual_size = VISUAL_SIZE,
 		textures = {texture},
-		animations = table.copy(character_animations),
-	})
+		animations = table.copy(animations),
+	}
 end
 
-for _, name in pairs(bc_core.character_models) do
-	register_character(name, bc_core.character_texture(
+for _, mesh in pairs(bc_core.character_models) do
+	register_character(mesh, bc_core.character_texture(
 		"#f4d0ad", "#1e88e5", "#43a047", "#5d4037"))
 end
 register_character(bc_core.mayor_model, "bc_character_elodie.png")
@@ -92,16 +83,25 @@ function bc_core.register_hand(gender, skin, outfit)
 	})
 end
 
--- The "hand" list is what Luanti draws and uses when nothing is wielded.
-local hand_colours = {}
+-- What is known about each connected player, by name.
+local states = {}
+local function state_of(player)
+	local name = player:get_player_name()
+	states[name] = states[name] or {}
+	return states[name], name
+end
 
+-- Set by the vehicles while a player rides them.
+bc_core.player_attached = {}
+
+-- The "hand" list is what Luanti draws and uses when nothing is wielded.
 function bc_core.player_set_hand(player, gender, skin, outfit)
-	local name = hand_name(gender, skin, outfit)
-	if not minetest.registered_items[name] then return end
+	local item = hand_name(gender, skin, outfit)
+	if not minetest.registered_items[item] then return end
 	local inventory = player:get_inventory()
 	inventory:set_size("hand", 1)
-	inventory:set_stack("hand", 1, name)
-	hand_colours[player:get_player_name()] = {skin = skin, outfit = outfit}
+	inventory:set_stack("hand", 1, item)
+	state_of(player).hand = {skin = skin, outfit = outfit}
 end
 
 local function held_hand(skin, outfit, colour)
@@ -126,11 +126,11 @@ end)
 
 -- Items are shared by everyone, so each held stack gets its owner's colours.
 local function dress_held_item(player)
-	local colours = hand_colours[player:get_player_name()]
+	local hand = state_of(player).hand
 	local stack = player:get_wielded_item()
 	local palm = palms[stack:get_name()]
-	if not colours or not palm then return end
-	local image = held_hand(colours.skin, colours.outfit, palm)
+	if not hand or not palm then return end
+	local image = held_hand(hand.skin, hand.outfit, palm)
 	local meta = stack:get_meta()
 	if meta:get_string("wield_image") ~= image then
 		meta:set_string("wield_image", image)
@@ -138,148 +138,265 @@ local function dress_held_item(player)
 	end
 end
 
-local hand_timer = 0
-minetest.register_globalstep(function(dtime)
-	hand_timer = hand_timer + dtime
-	if hand_timer < 0.2 then return end
-	hand_timer = 0
-	for _, player in ipairs(minetest.get_connected_players()) do
-		dress_held_item(player)
-	end
-end)
-
--- Player stats and animations
-local player_model = {}
-local player_textures = {}
-local player_anim = {}
-local player_sneak = {}
-local player_sitting = {}
--- Dance animation and the time before moving stops it.
-local player_dancing = {}
-local interaction_huds = {}
-local interaction_texts = {}
-bc_core.player_attached = {}
-
-function bc_core.player_get_animation(player)
-	local name = player:get_player_name()
-	return {
-		model = player_model[name],
-		textures = player_textures[name],
-		animation = player_anim[name],
-	}
+local function current_model(state)
+	return state.model and models[state.model]
 end
 
--- Called when a player's appearance needs to be updated
-function bc_core.player_set_model(player, model_name)
-	local name = player:get_player_name()
-	local model = models[model_name]
-	if model then
-		if player_model[name] == model_name then
-			return
-		end
-		player_model[name] = model_name
-		player_sitting[name] = nil
-		bc_core.player_stop_dance(player)
-		player:set_properties({
-			mesh = model_name,
-			textures = player_textures[name] or model.textures,
-			visual = "mesh",
-			visual_size = model.visual_size and {
-				x = model.visual_size, y = model.visual_size, z = model.visual_size,
-			} or 3.8,
-			collisionbox = model.collisionbox or {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
-			stepheight = model.stepheight or 0.38,
-			eye_height = model.eye_height or 0.76,
-		})
-		player_anim[name] = nil
-		bc_core.player_set_animation(player, "stand")
-	else
-		player_model[name] = nil
-		player:set_properties({
-			textures = { "player.png", "player_back.png", },
-			visual = "upright_sprite",
-		})
-	end
-end
-
-function bc_core.player_set_textures(player, textures)
-	local name = player:get_player_name()
-	player_textures[name] = textures
-	player:set_properties({textures = textures,})
-end
-
-function bc_core.player_set_animation(player, anim_name, speed)
-	local name = player:get_player_name()
-	if player_anim[name] == anim_name then
+function bc_core.player_set_animation(player, animation, speed)
+	local state = state_of(player)
+	local model = current_model(state)
+	if state.animation == animation or not (model and model.animations[animation]) then
 		return
 	end
-	local model = player_model[name] and models[player_model[name]]
-	if not (model and model.animations[anim_name]) then
-		return
-	end
-	local anim = model.animations[anim_name]
-	player_anim[name] = anim_name
-	player:set_animation(anim, speed or model.animation_speed, animation_blend)
+	state.animation = animation
+	player:set_animation(model.animations[animation], speed or model.animation_speed)
 end
 
-function bc_core.player_sit(player)
-	if not player or not player:is_player() then return end
-	local name = player:get_player_name()
-	if not player_model[name] then return end
-	bc_core.player_stop_dance(player)
-	player_sitting[name] = true
-	player_anim[name] = nil
-	bc_core.player_set_animation(player, "sit")
-end
-
--- The player is shown from the front while dancing.
-function bc_core.player_dance(player, dance)
-	local name = player:get_player_name()
-	local model = player_model[name] and models[player_model[name]]
-	if bc_core.player_attached[name] or not (model and model.animations[dance]) then
-		return false
-	end
-	player_sitting[name] = nil
-	player_dancing[name] = {animation = dance, grace = 0.5}
-	player_anim[name] = nil
-	bc_core.player_set_animation(player, dance)
-	if player.set_camera then player:set_camera({mode = "third_front"}) end
-	return true
+-- Plays an animation from its start, even when it is the current one.
+local function restart_animation(player, animation, speed)
+	state_of(player).animation = nil
+	bc_core.player_set_animation(player, animation, speed)
 end
 
 function bc_core.player_stop_dance(player)
-	local name = player:get_player_name()
-	if not player_dancing[name] then return end
-	player_dancing[name] = nil
-	player_anim[name] = nil
-	bc_core.player_set_animation(player, "stand")
+	local state = state_of(player)
+	if not state.dance then return end
+	state.dance = nil
+	restart_animation(player, "stand")
 	if player.set_camera then
 		local mode = player:get_attribute("blockcolor:camera_mode")
 		player:set_camera({mode = (mode == "first" or mode == "third") and mode or "any"})
 	end
 end
 
-function bc_core.player_get_dance(player)
-	local dance = player_dancing[player:get_player_name()]
-	return dance and dance.animation
+-- The player is shown from the front while dancing.
+function bc_core.player_dance(player, dance)
+	local state, name = state_of(player)
+	local model = current_model(state)
+	if bc_core.player_attached[name] or not (model and model.animations[dance]) then
+		return false
+	end
+	state.sitting = nil
+	-- A short grace, so that the click which starts the dance does not stop it.
+	state.dance = {animation = dance, grace = 0.5}
+	restart_animation(player, dance)
+	if player.set_camera then player:set_camera({mode = "third_front"}) end
+	return true
 end
 
-function bc_core.player_interact_seat(player, itemstack, pointed_thing)
-	if itemstack and not itemstack:is_empty() then return itemstack end
-	bc_core.player_sit(player)
+function bc_core.player_set_model(player, mesh)
+	local state = state_of(player)
+	local model = models[mesh]
+	if not model or state.model == mesh then return end
+	state.model = mesh
+	state.sitting = nil
+	bc_core.player_stop_dance(player)
+	player:set_properties({
+		mesh = mesh,
+		textures = state.textures or model.textures,
+		visual = "mesh",
+		visual_size = {x = VISUAL_SIZE, y = VISUAL_SIZE, z = VISUAL_SIZE},
+		collisionbox = {-0.285, -0.95, -0.285, 0.285, 0.95, 0.285},
+		stepheight = 0.38,
+		eye_height = 0.76,
+	})
+	restart_animation(player, "stand")
+end
+
+function bc_core.player_set_textures(player, textures)
+	state_of(player).textures = textures
+	player:set_properties({textures = textures})
+end
+
+function bc_core.player_sit(player)
+	if not player or not player:is_player() then return end
+	local state = state_of(player)
+	if not state.model then return end
+	bc_core.player_stop_dance(player)
+	state.sitting = true
+	restart_animation(player, "sit")
+end
+
+-- How high above the middle of its node the seat of a piece of furniture is.
+local function seat_height(name)
+	if name:find("^bc_furniture:chair2_") then return 0.1 end
+	if name:find("^bc_furniture:chair_") then return 0.1875 end
+	if name:find("^bc_stairs:stair_") then return 0 end
+end
+
+-- Where someone sitting on a seat is and looks, with its back behind them.
+-- `half` is the distance from their feet to their middle.
+function bc_core.seat_spot(pos, node, half)
+	local height = node and seat_height(node.name)
+	if not height then return end
+	local back = minetest.facedir_to_dir(node.param2 % 32)
+	local facing = vector.new(-back.x, 0, -back.z)
+	return vector.new(pos.x + facing.x * 0.05, pos.y + height + half - 0.22,
+		pos.z + facing.z * 0.05), facing
+end
+
+function bc_core.player_stand_up(player)
+	local state, name = state_of(player)
+	local seat = state.seated
+	if not seat then return end
+	state.seated, state.sitting = nil, nil
+	bc_core.player_attached[name] = false
+	player:set_detach()
+	seat.anchor:remove()
+	player:set_pos(seat.from)
+	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
+	restart_animation(player, "stand")
+end
+
+-- The anchors are sprites: their yaw does not turn the character, so the
+-- attachment does, and it turns the other way round.
+local function attach_turned(player, anchor, yaw)
+	player:set_attach(anchor, "", {x = 0, y = 0, z = 0},
+		{x = 0, y = -math.deg(yaw), z = 0})
+end
+
+local function sit_on(player, pos, node)
+	local state, name = state_of(player)
+	local spot, facing = bc_core.seat_spot(pos, node, 0.95)
+	if not spot or not current_model(state) or bc_core.player_attached[name] then
+		return false
+	end
+	for other, data in pairs(states) do
+		if other ~= name and data.seated and vector.equals(data.seated.pos, pos) then
+			return true
+		end
+	end
+	local anchor = minetest.add_entity(spot, "bc_core:bed_anchor")
+	if not anchor then return false end
+	bc_core.player_stop_dance(player)
+	state.sitting = true
+	state.seated = {anchor = anchor, pos = vector.new(pos), time = 0,
+		from = player:get_pos()}
+	bc_core.player_attached[name] = true
+	attach_turned(player, anchor, minetest.dir_to_yaw(facing))
+	player:set_look_horizontal(minetest.dir_to_yaw(facing))
+	player:set_eye_offset({x = 0, y = -5, z = 0}, {x = 0, y = -5, z = 0})
+	restart_animation(player, "sit")
+	return true
+end
+
+function bc_core.player_interact_seat(player, itemstack, pos, node)
+	if not itemstack or itemstack:is_empty() then
+		if not (pos and sit_on(player, pos, node)) then bc_core.player_sit(player) end
+	end
 	return itemstack
+end
+
+-- Moving gets a player up from their seat.
+local function stay_seated(player, dtime)
+	local seat = state_of(player).seated
+	local keys = player:get_player_control()
+	seat.time = seat.time + dtime
+	local node = minetest.get_node_or_nil(seat.pos)
+	if (node and not seat_height(node.name)) or (seat.time > 0.5
+			and (keys.jump or keys.sneak or keys.up or keys.down
+				or keys.left or keys.right)) then
+		bc_core.player_stand_up(player)
+	end
+end
+
+-- A short hello, which the villagers around answer. The same key press or the
+-- phone button start it.
+function bc_core.player_wave(player)
+	if not bc_core.player_dance(player, "dance_wave") then return false end
+	state_of(player).dance.time_left = 2.5
+	if blockcolor_city and blockcolor_city.wave_back then
+		blockcolor_city.wave_back(player)
+	end
+	return true
+end
+
+-- What keeps a sleeper still and turned the right way, whatever they look at.
+minetest.register_entity("bc_core:bed_anchor", {
+	initial_properties = {
+		visual = "sprite",
+		textures = {"blank.png"},
+		physical = false,
+		pointable = false,
+		static_save = false,
+	},
+})
+
+function bc_core.player_wake(player)
+	local state, name = state_of(player)
+	local sleep = state.sleeping
+	if not sleep then return end
+	state.sleeping = nil
+	bc_core.player_attached[name] = false
+	player:set_detach()
+	sleep.anchor:remove()
+	player:set_pos(sleep.from)
+	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
+	if player.set_camera then
+		local mode = player:get_attribute("blockcolor:camera_mode")
+		player:set_camera({mode = (mode == "first" or mode == "third") and mode or "any"})
+	end
+	restart_animation(player, "stand")
+end
+
+-- `pos` is the foot of a bed which faces `param2`, towards its pillow.
+function bc_core.player_sleep(player, pos, param2)
+	local state, name = state_of(player)
+	if not current_model(state) or bc_core.player_attached[name] then return false end
+	for other, data in pairs(states) do
+		if other ~= name and data.sleeping
+				and vector.distance(data.sleeping.bed, pos) < 0.5 then
+			return false
+		end
+	end
+	local towards = minetest.facedir_to_dir(param2)
+	local spot = vector.offset(pos, towards.x * 0.35, 0.95, towards.z * 0.35)
+	local anchor = minetest.add_entity(spot, "bc_core:bed_anchor")
+	if not anchor then return false end
+	bc_core.player_stop_dance(player)
+	-- The lying pose has its head behind the character.
+	local yaw = minetest.dir_to_yaw(vector.multiply(towards, -1))
+	anchor:set_yaw(yaw)
+	state.sitting = nil
+	state.sleeping = {anchor = anchor, bed = vector.new(pos), time = 0,
+		from = player:get_pos()}
+	bc_core.player_attached[name] = true
+	attach_turned(player, anchor, yaw)
+	player:set_eye_offset({x = 0, y = -10, z = 0}, {x = 0, y = -6, z = 0})
+	if player.set_camera then player:set_camera({mode = "third"}) end
+	restart_animation(player, "sleep")
+	return true
+end
+
+-- The night passes once everyone is asleep.
+local function sleep_through(player, dtime)
+	local sleep = state_of(player).sleeping
+	local keys = player:get_player_control()
+	sleep.time = sleep.time + dtime
+	if sleep.time > 0.5 and (keys.jump or keys.sneak or keys.up or keys.down
+			or keys.left or keys.right) then
+		bc_core.player_wake(player)
+		return
+	end
+	if sleep.time < 3 or not bc_core.is_night() then return end
+	for _, other in ipairs(minetest.get_connected_players()) do
+		if not state_of(other).sleeping then return end
+	end
+	minetest.set_timeofday(0.23)
 end
 
 -- Seats a player on a vehicle; height is in tenths of a node from its center.
 function bc_core.player_board(player, vehicle, height, pose)
 	local name = player:get_player_name()
+	bc_core.player_wake(player)
+	bc_core.player_stand_up(player)
 	bc_core.player_stop_dance(player)
 	player:set_attach(vehicle, "", {x = 0, y = height, z = 0}, {x = 0, y = 0, z = 0})
 	bc_core.player_attached[name] = true
 	player:set_eye_offset({x = 0, y = -4, z = 0}, {x = 0, y = -4, z = 0})
 	minetest.after(0.2, function()
 		if bc_core.player_attached[name] then
-			bc_core.player_set_animation(player, pose or "sit", 30)
+			bc_core.player_set_animation(player, pose or "sit", ANIMATION_SPEED)
 		end
 	end)
 end
@@ -288,7 +405,7 @@ function bc_core.player_unboard(player)
 	player:set_detach()
 	bc_core.player_attached[player:get_player_name()] = false
 	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
-	bc_core.player_set_animation(player, "stand", 30)
+	bc_core.player_set_animation(player, "stand", ANIMATION_SPEED)
 end
 
 -- Textures for the paint, dark and light parts of the vehicle meshes, and the
@@ -301,14 +418,72 @@ function bc_core.vehicle_textures(colour, accent, signal)
 	return textures
 end
 
+local function in_water(player)
+	local node = minetest.get_node_or_nil(vector.offset(player:get_pos(), 0, -0.2, 0))
+	local def = node and minetest.registered_nodes[node.name]
+	return def ~= nil and (def.liquidtype or "none") ~= "none"
+end
+
+-- The choice of the animation which matches what the player is doing.
+local function animate(player, dtime)
+	local state, name = state_of(player)
+	local model = current_model(state)
+	if state.sleeping then return sleep_through(player, dtime) end
+	if state.seated then return stay_seated(player, dtime) end
+	if not model or bc_core.player_attached[name] then return end
+
+	local keys = player:get_player_control()
+	local walking = keys.up or keys.down or keys.left or keys.right
+	local acting = walking or keys.jump or keys.LMB
+
+	if acting then state.sitting = nil end
+	local dance = state.dance
+	if dance then
+		dance.grace = dance.grace - dtime
+		if dance.time_left then dance.time_left = dance.time_left - dtime end
+		if (dance.grace <= 0 and (acting or keys.sneak))
+				or (dance.time_left and dance.time_left <= 0) then
+			bc_core.player_stop_dance(player)
+		end
+	end
+	if keys.aux1 and not state.aux1 and not acting and not state.dance then
+		bc_core.player_wave(player)
+	end
+	state.aux1 = keys.aux1
+
+	local speed = model.animation_speed / (keys.sneak and 2 or 1)
+	local set = bc_core.player_set_animation
+	if state.dance then
+		set(player, state.dance.animation)
+	elseif state.sitting then
+		set(player, "sit")
+	elseif in_water(player) then
+		set(player, "swim", walking and speed or speed / 2)
+	elseif keys.jump then
+		set(player, "jump", speed)
+	elseif walking then
+		-- Sneaking changes the speed of the same animation.
+		if state.sneaking ~= keys.sneak then
+			state.animation = nil
+			state.sneaking = keys.sneak
+		end
+		local gait = keys.LMB and "walk_mine"
+			or keys.aux1 and not keys.sneak and "run" or "walk"
+		set(player, gait, speed)
+	elseif keys.LMB then
+		set(player, "mine")
+	else
+		set(player, "stand", speed)
+	end
+end
+
 -- The smiling sun and the sleeping moon. The engine shows them upside down in
 -- the second half of the day: they are turned back then.
-local turned_skies = {}
 local function set_faces(player)
 	local turned = (minetest.get_timeofday() or 0) > 0.5
-	local name = player:get_player_name()
-	if turned_skies[name] == turned then return end
-	turned_skies[name] = turned
+	local state = state_of(player)
+	if state.turned_sky == turned then return end
+	state.turned_sky = turned
 	local turn = turned and "^[transformR180" or ""
 	-- An empty tonemap keeps their colours at sunrise and sunset.
 	player:set_sun({texture = "bc_sky_sun.png" .. turn, tonemap = "", scale = 1.8})
@@ -317,35 +492,100 @@ end
 
 local function set_sky(player)
 	if not (player.set_sky and player.set_sun) then return end
-	player:set_sky({
-		fog = {
-			fog_distance = 200,
-			fog_start = 0.72,
-		},
-	})
-	turned_skies[player:get_player_name()] = nil
+	player:set_sky({fog = {fog_distance = 200, fog_start = 0.72}})
+	-- The engine's own stars are too faint to be seen well.
+	if player.set_stars then
+		player:set_stars({visible = true, count = 2000,
+			star_color = "#fffbe0ff", scale = 1.4})
+	end
+	state_of(player).turned_sky = nil
 	set_faces(player)
 end
 
-if minetest.register_globalstep then
-	local sky_timer = 0
+local function is_seat(name, def)
+	return (def.groups and (def.groups.seat or 0) > 0)
+		or name:find("^bc_furniture:chair") ~= nil
+end
+
+-- What a right click or a tap would do with a node, if anything.
+local function node_action(pos)
+	local node = minetest.get_node_or_nil(pos)
+	local def = node and minetest.registered_nodes[node.name]
+	if not def then return end
+	if is_seat(node.name, def) then return S("Sit") end
+	if type(def.on_rightclick) ~= "function" then return end
+	if def.groups and (def.groups.bed or 0) > 0 then return S("Sleep") end
+	if def.groups and (def.groups.door or 0) > 0 then return S("Open / close") end
+	return S("Interact")
+end
+
+local function pointed_action(player)
+	if not minetest.raycast then return end
+	local eye = vector.offset(player:get_pos(), 0, 0.76, 0)
+	local finish = vector.add(eye, vector.multiply(player:get_look_dir(), 4))
+	for pointed in minetest.raycast(eye, finish, true, false) do
+		if pointed.type == "node" then
+			local action = node_action(pointed.under)
+			if action then return action end
+		elseif pointed.type == "object" then
+			local entity = pointed.ref:get_luaentity()
+			if entity and entity.name == "bc_city:resident" then return S("Talk") end
+		end
+	end
+end
+
+-- A seat close by can be used without aiming at it exactly.
+local function seat_nearby(player)
+	local pos = vector.round(player:get_pos())
+	local found = minetest.find_nodes_in_area(vector.offset(pos, -2, -1, -2),
+		vector.offset(pos, 2, 1, 2), {"group:seat", "group:furniture", "group:stair"})
+	for _, seat in ipairs(found) do
+		local node = minetest.get_node_or_nil(seat)
+		local def = node and minetest.registered_nodes[node.name]
+		if def and is_seat(node.name, def) and vector.distance(pos, seat) <= 2.5 then
+			return S("Sit")
+		end
+	end
+end
+
+local function show_prompt(player)
+	local state = state_of(player)
+	if not state.hud then return end
+	local action = not state.sleeping and (pointed_action(player) or seat_nearby(player))
+	local text = action and S("Right click or tap: @1", action) or ""
+	if state.prompt ~= text then
+		state.prompt = text
+		player:hud_change(state.hud, "text", text)
+	end
+end
+
+-- Runs `action` for every player, every `interval` seconds (0: every step).
+local function every(interval, action)
+	local elapsed = 0
 	minetest.register_globalstep(function(dtime)
-		sky_timer = sky_timer + dtime
-		if sky_timer < 2 then return end
-		sky_timer = 0
+		elapsed = elapsed + dtime
+		if elapsed < interval then return end
+		elapsed = 0
 		for _, player in ipairs(minetest.get_connected_players()) do
-			if player.set_sun then set_faces(player) end
+			action(player, dtime)
 		end
 	end)
 end
 
--- Update appearance when the player joins
+every(0, animate)
+every(0.12, show_prompt)
+every(0.2, dress_held_item)
+every(2, function(player)
+	if player.set_sun then set_faces(player) end
+end)
+
 minetest.register_on_joinplayer(function(player)
-	local name = player:get_player_name()
+	local state, name = state_of(player)
 	bc_core.player_attached[name] = false
 	bc_core.player_set_model(player, bc_core.character_models.female)
 	set_sky(player)
-	player:set_local_animation({x=0, y=0}, {x=0, y=0}, {x=0, y=0}, {x=0, y=0}, 0)
+	local still = {x = 0, y = 0}
+	player:set_local_animation(still, still, still, still, 0)
 
 	-- One slot only: the items and colours are chosen on the phone.
 	player:hud_set_hotbar_itemcount(1)
@@ -360,7 +600,8 @@ minetest.register_on_joinplayer(function(player)
 			{type = "surface", label = S("World map"), size = 128},
 		}, 1)
 	end
-	interaction_huds[name] = player:hud_add({
+	state.prompt = ""
+	state.hud = player:hud_add({
 		hud_elem_type = "text",
 		name = "interaction_prompt",
 		number = 0xFFFFFF,
@@ -370,165 +611,12 @@ minetest.register_on_joinplayer(function(player)
 		offset = {x = 0, y = 0},
 		alignment = {x = 0, y = 0},
 	})
-	interaction_texts[name] = ""
 end)
 
 minetest.register_on_leaveplayer(function(player)
 	local name = player:get_player_name()
-	player_model[name] = nil
-	player_anim[name] = nil
-	player_textures[name] = nil
-	player_sitting[name] = nil
-	player_dancing[name] = nil
-	interaction_huds[name] = nil
-	interaction_texts[name] = nil
+	if states[name] and states[name].sleeping then states[name].sleeping.anchor:remove() end
+	if states[name] and states[name].seated then states[name].seated.anchor:remove() end
+	states[name] = nil
 	bc_core.player_attached[name] = nil
-end)
-
--- Localize for better performance.
-local player_set_animation = bc_core.player_set_animation
-local player_attached = bc_core.player_attached
-
-local function is_seat(name, def)
-	if def.groups and (def.groups.seat or 0) > 0 then return true end
-	return name:find("^bc_furniture:chair") ~= nil
-end
-
-local function is_interactable(name, def)
-	return is_seat(name, def) or type(def.on_rightclick) == "function"
-end
-
-local function pointed_interaction(player)
-	if not minetest.raycast then return end
-	local pos = player:get_pos()
-	local eye = vector.offset(pos, 0, 1.35, 0)
-	local finish = vector.add(eye, vector.multiply(player:get_look_dir(), 4))
-	for pointed in minetest.raycast(eye, finish, false, false) do
-		if pointed.type == "node" and pointed.under then
-			local node = minetest.get_node_or_nil(pointed.under)
-			local def = node and minetest.registered_nodes[node.name]
-			if def and is_interactable(node.name, def) then
-				return node.name, pointed.under, is_seat(node.name, def)
-			end
-		end
-	end
-end
-
-local function nearby_seat(player)
-	local pos = vector.round(player:get_pos())
-	local minp = vector.offset(pos, -2, -1, -2)
-	local maxp = vector.offset(pos, 2, 1, 2)
-	local seats = minetest.find_nodes_in_area(minp, maxp, {
-		"group:seat", "group:furniture", "group:stair",
-	})
-	local nearest, nearest_distance
-	for _, seat_pos in ipairs(seats) do
-		local node = minetest.get_node_or_nil(seat_pos)
-		local def = node and minetest.registered_nodes[node.name]
-		if def and is_seat(node.name, def) then
-			local distance = vector.distance(pos, seat_pos)
-			if distance <= 2.5 and (not nearest_distance or distance < nearest_distance) then
-				nearest, nearest_distance = {node.name, seat_pos, true}, distance
-			end
-		end
-	end
-	if nearest then return nearest[1], nearest[2], nearest[3] end
-end
-
-local function interaction_target(player)
-	local name, pos, seat = pointed_interaction(player)
-	if name then return name, pos, seat end
-	return nearby_seat(player)
-end
-
-local interaction_timer = 0
-minetest.register_globalstep(function(dtime)
-	interaction_timer = interaction_timer + dtime
-	local refresh = interaction_timer >= 0.12
-	if refresh then interaction_timer = 0 end
-
-	for _, player in ipairs(minetest.get_connected_players()) do
-		local name = player:get_player_name()
-		if refresh then
-			local node_name, _, seat = interaction_target(player)
-			local hud = interaction_huds[name]
-			if hud then
-				local text = node_name and (seat
-					and "[RMB / Tap] " .. S("Sit")
-					or "[RMB / Tap] " .. S("Interact")) or ""
-				if interaction_texts[name] ~= text then
-					player:hud_change(hud, "text", text)
-					interaction_texts[name] = text
-				end
-			end
-		end
-	end
-end)
-
--- Check each player and apply animations
-minetest.register_globalstep(function(dtime)
-	for _, player in pairs(minetest.get_connected_players()) do
-		local name = player:get_player_name()
-		local model_name = player_model[name]
-		local model = model_name and models[model_name]
-		if model and not player_attached[name] then
-			local controls = player:get_player_control()
-			local moving = false
-			local animation_speed_mod = model.animation_speed or 30
-
-			-- Clear a seated pose when the player starts moving.
-			if controls.up or controls.down or controls.left or controls.right
-					or controls.jump or controls.LMB then
-				player_sitting[name] = nil
-			end
-			local dance = player_dancing[name]
-			if dance then
-				dance.grace = dance.grace - dtime
-				if player:get_hp() == 0 or dance.grace <= 0 and (controls.up
-						or controls.down or controls.left or controls.right
-						or controls.jump or controls.sneak or controls.LMB) then
-					bc_core.player_stop_dance(player)
-				end
-			end
-
-			if player_sitting[name] then
-				player_set_animation(player, "sit")
-			elseif controls.up or controls.down or controls.left or controls.right then
-				moving = true
-			end
-
-			-- Determine if the player is sneaking, and reduce animation speed if so
-			if controls.sneak then
-				animation_speed_mod = animation_speed_mod / 2
-			end
-
-			-- Apply animations based on what the player is doing
-			if player:get_hp() == 0 then
-				player_sitting[name] = nil
-				player_set_animation(player, "die")
-			elseif player_dancing[name] then
-				player_set_animation(player, player_dancing[name].animation)
-			elseif player_sitting[name] then
-				player_set_animation(player, "sit")
-			elseif controls.jump then
-				player_set_animation(player, "jump", animation_speed_mod)
-			elseif moving then
-				if player_sneak[name] ~= controls.sneak then
-					player_anim[name] = nil
-					player_sneak[name] = controls.sneak
-				end
-				if controls.LMB then
-					player_set_animation(player, "walk_mine", animation_speed_mod)
-				elseif controls.aux1 and not controls.sneak then
-					player_set_animation(player, "run", animation_speed_mod)
-				else
-					player_set_animation(player, "walk", animation_speed_mod)
-				end
-			elseif controls.LMB then
-				player_set_animation(player, "mine")
-			else
-				player_set_animation(player, "stand", animation_speed_mod)
-			end
-		end
-	end
 end)

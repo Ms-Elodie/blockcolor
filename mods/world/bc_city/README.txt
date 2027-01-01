@@ -35,8 +35,11 @@ existing terrain will not be converted to island terrain, though first-join
 city generation may reshape its reserved plot. Worlds with an already saved
 city mode keep that mode.
 
-The default village population is 16 residents, with one resident in each
-house. The host can adjust the population limit up to 48 in the game settings.
+The default village has 40 residents: a couple and a child, or a single parent
+and a child. The host can adjust the population limit from 0 to 48 in the game
+settings. Couples are straight, gay, lesbian, or a bisexual man married to a
+trans woman; they share a double bed. The phone's dating site lets two singles
+move in together, and a new villager gets the emptied house.
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
 with the city wand. Villagers have no visible name tags; their small floating
@@ -92,11 +95,13 @@ Controls:
    current position; overlapping, protected, or non-natural areas are rejected.
    Additional cities do not add rural homes or landscape outside their plot,
    and do not move the caller.
-6. Each residential neighborhood gets traffic automatically: six vehicles among
-   cars, kick scooters and service vehicles; /city cars adds extra vehicles to
-   the latest neighborhood. Police, hospital, fire and taxi
-   vehicles are parked by their matching buildings in blue, white, red and
-   yellow. Every moving vehicle has a driver. Adult villagers also drive between
+6. Cars, kick scooters and service vehicles drive on the roads near players.
+   They keep right, choose a way at each junction, give way to the right, stop
+   for pedestrians on crossings and only turn around at dead ends. Police,
+   hospital, fire, taxi and post vehicles wait in a garage by their building
+   (in front of the door when there is no room). Adults of five homes work for
+   these services, in uniform, and park in their own garage place. Every moving
+   vehicle has a driver. Adult villagers also drive between
    the parking lots; cars left there stay empty. The Route app of the phone
    adds roads, crossings, lights, signs, arrows, barriers and vehicle starting
    points, in their normal look or one of the eight colours.

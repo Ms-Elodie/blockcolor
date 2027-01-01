@@ -76,6 +76,43 @@ for id in pairs(built) do built[id] = nil end
 city.plot_width, city.plot_depth = 40, 40
 built[key(-20, 1, 20)] = "bc_color:pink"
 
+-- Benches turn their back away from what there is to see.
+local bench = "bc_home_furniture:benchorange"
+local facing = {}
+core.set_node = function(p, node)
+	built[key(p.x, p.y, p.z)], facing[key(p.x, p.y, p.z)] = node.name, node.param2
+end
+core.find_nodes_in_area = function() return {V(10, 1, 10), V(10, 1, 20)} end
+built[key(10, 1, 10)], built[key(10, 1, 20)] = bench, bench
+for x = 8, 14 do built[key(x, 0, 12)], built[key(x, 0, 18)] = "bc_color:white", "bc_color:white" end
+city.turn_benches({origin = V(0, 1, 0), parks_version = 1})
+assert(built[key(11, 1, 10)] == bench and facing[key(11, 1, 10)] == 2
+	and built[key(10, 1, 10)] == "air", "turns to the path behind it")
+assert(built[key(10, 1, 20)] == bench and built[key(11, 1, 20)] == nil,
+	"already facing the path")
+for id in pairs(built) do built[id] = nil end
+built[key(-20, 1, 20)] = "bc_color:pink"
+
+-- The lamp in front of a bench moves beside it, in every neighbourhood.
+local emerge = core.emerge_area
+core.emerge_area = function(_, _, callback) callback(nil, nil, 0) end
+local after = core.after
+core.after = function(_, callback) callback() end
+local offsets = city.neighborhood_offsets
+city.neighborhood_offsets = {{x = 0, z = 0}, {x = 64, z = 0}}
+for _, x in ipairs({28, 92}) do
+	built[key(x, 1, 20)], built[key(x, 2, 20)] = "fence:black", "fence:black"
+	built[key(x, 3, 20)] = "light:yellow"
+end
+local lamp_site = {origin = V(0, 1, 0)}
+city.move_bench_lamp(lamp_site)
+assert(lamp_site.bench_lamps_moved and built[key(28, 1, 20)] == "air"
+	and built[key(27, 3, 20)] == "light:yellow" and built[key(92, 3, 20)] == "air"
+	and built[key(91, 3, 20)] == "light:yellow", "the lamps leave the benches' view")
+core.emerge_area, core.after, city.neighborhood_offsets = emerge, after, offsets
+for id in pairs(built) do built[id] = nil end
+built[key(-20, 1, 20)] = "bc_color:pink"
+
 -- The mountain rises north of the forest and keeps what is already there.
 local data, index = {}, {}
 local function at(x, y, z)

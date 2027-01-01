@@ -38,13 +38,10 @@ return function(city)
 		{17, 3, 1, "bc_color:green"}, {17, 4, 1, "bc_color:green"}, {17, 5, 1, "bc_color:green"},
 		{19, 4, 0, "fence:black"}, {21, 2, 0, "bc_stairs:slab_green"},
 		{22, 3, 0, "light:pink"}, {18, 1, 0, "bc_home_furniture:armoireblack", "front"},
-		{6, 13, 3, "bc_beds:bed_bottom_red", "back", "Sleep", "sleep"},
-		{6, 14, 3, "bc_beds:bed_top_red", "back"},
-		{8, 13, 3, "bc_beds:bed_bottom_red", "back", "Sleep", "sleep"},
-		{8, 14, 3, "bc_beds:bed_top_red", "back"},
-		{10, 14, 3, "bc_home_furniture:armoirewhite", "back"},
+		{4, 13, 3, "bc_beds:double_foot_red", "back", "Sleep", "sleep"},
 		{12, 13, 3, "bc_beds:bed_bottom_yellow", "back", "Sleep", "sleep"},
 		{12, 14, 3, "bc_beds:bed_top_yellow", "back"},
+		{10, 14, 3, "bc_home_furniture:armoirewhite", "back"},
 		{13, 14, 3, "bc_home_furniture:armoireorange", "back"},
 		{15, 14, 3, "bc_city:sink", "back", "Wash hands", "wash"},
 		{16, 14, 3, "bc_city:toilet", nil, "Use the bathroom", "wash"},
@@ -55,15 +52,17 @@ return function(city)
 		{23, 9, 0, "bc_flowers:red"}, {1, 9, 0, "light:white"},
 	}
 	local compact_furniture = {
-		{2, 7, 0, "bc_beds:bed_bottom_red", "back"},
-		{2, 8, 0, "bc_beds:bed_top_red", "back"},
+		{2, 7, 0, "bc_beds:double_foot_red", "back"},
+		{10, 7, 0, "bc_beds:bed_bottom_yellow", "back"},
+		{10, 8, 0, "bc_beds:bed_top_yellow", "back"},
 		{8, 3, 0, "bc_furniture:table_orange", nil, "Eat", "eat"},
 		{7, 3, 0, "bc_furniture:chair_orange", "left", "Sit down", "sit"},
 		{9, 3, 0, "bc_city:sink", "right", "Wash hands", "wash"},
 	}
 	local bungalow_furniture = {
-		{2, 10, 0, "bc_beds:bed_bottom_red", "back"},
-		{2, 11, 0, "bc_beds:bed_top_red", "back"},
+		{2, 10, 0, "bc_beds:double_foot_red", "back"},
+		{5, 10, 0, "bc_beds:bed_bottom_yellow", "back"},
+		{5, 11, 0, "bc_beds:bed_top_yellow", "back"},
 		{8, 4, 0, "bc_furniture:table_orange", nil, "Eat", "eat"},
 		{7, 4, 0, "bc_furniture:chair_orange", "left", "Sit down", "sit"},
 		{9, 4, 0, "bc_furniture:chair_orange", "right", "Sit down", "sit"},
@@ -214,12 +213,111 @@ return function(city)
 		return false
 	end
 
+	-- A double bed takes `x` and `x + 1`, whichever way the house faces.
+	local function put_item(h, x, d, y, name, side)
+		local facing = side and city.face(h, side) or 0
+		local color = name:match("^bc_beds:double_foot_(%a+)$")
+		if not color then
+			city.put(city.at(h, x, d, y), name, facing)
+			return
+		end
+		local left = city.at(h, h.s == 1 and x or x + 1, d, y)
+		for _, part in ipairs(bc_beds.double_parts(left, facing, color)) do
+			city.put(part.pos, part.name, facing)
+		end
+	end
+
+	-- Swaps the parents' bed: double for a couple, single for someone alone.
+	-- Only a red bed of ours is replaced.
+	function city.set_parent_bed(h, double)
+		local compact = h.plan == "cabin" or h.plan == "bungalow"
+		local d = h.plan == "cabin" and 7 or compact and 10 or 13
+		local y = compact and 0 or 3
+		local x = compact and 2 or 4
+		local cells, found = {}, false
+		for px = x, x + 1 do
+			for pd = d, d + 1 do
+				local pos = city.at(h, px, pd, y)
+				local name = core.get_node(pos).name
+				if name:match("^bc_beds:.*red$") then
+					found = true
+					cells[#cells + 1] = pos
+				elseif name ~= "air" then
+					return false
+				end
+			end
+		end
+		if not found then return false end
+		for _, pos in ipairs(cells) do core.set_node(pos, {name = "air"}) end
+		if double then
+			put_item(h, x, d, y, "bc_beds:double_foot_red", "back")
+		else
+			put_item(h, x, d, y, "bc_beds:bed_bottom_red", "back")
+			put_item(h, x, d + 1, y, "bc_beds:bed_top_red", "back")
+		end
+		return true
+	end
+
+	-- A second child bed next to the first one, for a blended family.
+	function city.add_child_bed(h)
+		local compact = h.plan == "cabin" or h.plan == "bungalow"
+		local d = h.plan == "cabin" and 7 or compact and 10 or 13
+		local y = compact and 0 or 3
+		local x = h.plan == "cabin" and 11 or compact and 6 or 11
+		for pd = d, d + 1 do
+			if core.get_node(city.at(h, x, pd, y)).name ~= "air" then return false end
+		end
+		put_item(h, x, d, y, "bc_beds:bed_bottom_yellow", "back")
+		put_item(h, x, d + 1, y, "bc_beds:bed_top_yellow", "back")
+		return true
+	end
+
+	-- Older houses had two single beds for the parents: give them a double one,
+	-- and the child of a small house a bed. Only untouched rooms are changed.
+	function city.upgrade_beds(h)
+		local compact = h.plan == "cabin" or h.plan == "bungalow"
+		local d = h.plan == "cabin" and 7 or compact and 10 or 13
+		local y = compact and 0 or 3
+		local x = compact and 2 or 6
+		local back = city.face(h, "back")
+		local function is(px, pd, name)
+			local node = core.get_node(city.at(h, px, pd, y))
+			return node.name == name and (name == "air" or node.param2 == back)
+		end
+		local function single(px)
+			return is(px, d, "bc_beds:bed_bottom_red") and is(px, d + 1, "bc_beds:bed_top_red")
+		end
+		local function empty(px)
+			return is(px, d, "air") and is(px, d + 1, "air")
+		end
+		local second = not compact and single(8)
+		-- Upstairs in a big house, a wall stands next to the old bed: the double
+		-- one goes further into the room.
+		local target = compact and x or 4
+		if not single(x) or not (compact or second) then return false end
+		for _, px in ipairs({target, target + 1}) do
+			if px ~= x and not empty(px) then return false end
+		end
+		for _, bed in ipairs({x, second and 8 or nil}) do
+			core.set_node(city.at(h, bed, d + 1, y), {name = "air"})
+			core.set_node(city.at(h, bed, d, y), {name = "air"})
+		end
+		put_item(h, target, d, y, "bc_beds:double_foot_red", "back")
+		if compact then
+			local child = h.plan == "cabin" and 10 or 5
+			if empty(child) then
+				put_item(h, child, d, y, "bc_beds:bed_bottom_yellow", "back")
+				put_item(h, child, d + 1, y, "bc_beds:bed_top_yellow", "back")
+			end
+		end
+		return true
+	end
+
 	local function place_furniture(h)
 		for _, item in ipairs(furniture) do
 			local x, d, y = item[1], item[2], item[3]
 			if not blocked_by_door(x, d, y) then
-				local facing = item[5] and city.face(h, item[5]) or 0
-				city.put(city.at(h, x, d, y), item[4], facing)
+				put_item(h, x, d, y, item[4], item[5])
 			end
 		end
 	end
@@ -248,8 +346,7 @@ return function(city)
 			for _, item in ipairs(furniture_set) do
 				if item[1] < h.width and item[2] < h.depth
 						and not (math.abs(item[1] - door_x) <= 1 and item[2] <= 1) then
-					local facing = item[5] and city.face(h, item[5]) or 0
-					city.put(city.at(h, item[1], item[2], item[3]), item[4], facing)
+					put_item(h, item[1], item[2], item[3], item[4], item[5])
 				end
 			end
 		end
@@ -360,7 +457,9 @@ return function(city)
 		if name:find("^bc_home_furniture:computer") then return S("Play on the computer"), "computer" end
 		if name:find("^bc_home_furniture:armoire") then return S("Get changed"), "work" end
 		if name:find("^bc_home_furniture:bench") then return S("Rest"), "sit" end
-		if name:find("^bc_beds:bed_bottom") then return S("Sleep"), "sleep" end
+		if name:find("^bc_beds:bed_bottom") or name:find("^bc_beds:double_foot") then
+			return S("Sleep"), "sleep"
+		end
 		if name:find("^bc_flowers:") then return S("Smell the flowers"), "smell" end
 	end
 
@@ -378,7 +477,8 @@ return function(city)
 						local stairwell = h.plan ~= "cabin" and h.plan ~= "bungalow"
 							and level == 0 and x == 7 and d >= 3 and d <= 5
 						if label and not stairwell then
-							result[#result + 1] = {pos = pos, label = label, action = action}
+							result[#result + 1] = {pos = pos, label = label, action = action,
+								double = node:find("^bc_beds:double_") ~= nil}
 						end
 					end
 				end

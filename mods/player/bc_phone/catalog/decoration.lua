@@ -338,6 +338,10 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		player:get_inventory():add_item('main', 'bc_beds:bed_bottom_pink')
 		player:get_inventory():add_item('main', 'bc_beds:bed_bottom_green')
 		player:get_inventory():add_item('main', 'bc_beds:bed_bottom_blue')
+		for _, color in ipairs({"white", "black", "red", "orange", "yellow", "pink",
+				"green", "blue"}) do
+			player:get_inventory():add_item('main', 'bc_beds:double_foot_' .. color)
+		end
 	end
 end)
 

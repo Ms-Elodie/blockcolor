@@ -12,10 +12,18 @@ local function sky_of(name)
 	return skies[name]
 end
 
+-- Keeps a cloud in the sky, whatever the height of the ground.
+local function lift(cloud, pos)
+	if not cloud.y or cloud.y < pos.y + 30 or cloud.y > pos.y + 80 then
+		cloud.y = pos.y + 40 + cloud.rise
+	end
+end
+
 local function place(cloud, pos)
 	local angle, distance = math.random() * 2 * math.pi, math.sqrt(math.random()) * RADIUS
 	cloud.x = pos.x + math.cos(angle) * distance
 	cloud.z = pos.z + math.sin(angle) * distance
+	lift(cloud, pos)
 end
 
 local function show(name, sky, cloud, life)
@@ -57,13 +65,14 @@ local function update(player, dtime)
 			if i > wanted then
 				table.remove(sky.clouds, i)
 			else
+				lift(cloud, pos)
 				show(name, sky, cloud, LIFE)
 			end
 		end
 	end
 	while #sky.clouds < wanted do
 		local cloud = {
-			y = 46 + math.random(0, 16),
+			rise = math.random(0, 16),
 			-- In tenths of a node.
 			size = 160 + math.random(0, 120),
 			shape = math.random(3),

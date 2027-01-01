@@ -53,7 +53,8 @@ core = {
 
 local function load_city()
 	dofile = function(path)
-		if path == "mods/world/bc_city/world/town.lua" or path == "mods/world/bc_city/world/world_state.lua" then
+		if path == "mods/world/bc_city/world/town.lua" or path == "mods/world/bc_city/world/world_state.lua"
+				or path == "mods/world/bc_city/world/households.lua" then
 			return real_dofile(path)
 		end
 		return function() end

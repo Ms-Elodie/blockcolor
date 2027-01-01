@@ -49,21 +49,58 @@ return function(city)
 		{S("Give a present"), S("Thank you!"), 10},
 		{S("Comfort"), S("I feel better"), 6}, {S("Argue"), S("Grrr!"), -12},
 	}
-	local social_symbols = {"...", "!", "<3", "~", "*", "+", "<3", "!!"}
-	local action_symbols = {
-		sleep = "Zz",
-		sit = "o",
-		computer = "[]",
-		cook = "*",
-		wash = "~",
-		eat = "+",
-		smell = "!",
-	}
+	local social_symbols = {"...", "...", "<3", "...", "...", "<3", "<3", "!!"}
 	local opened = {}
 	city.social_actions = social
+	local function home_house(self, site)
+		return site.houses[city.home_of and city.home_of(site, self.house, self.role)
+			or self.house]
+	end
 	local traceback = debug and debug.traceback or function(err) return tostring(err) end
 	local function model_data(gender)
 		return bc_core.registered_player_models[model_names[gender] or model_names.Male]
+	end
+
+	local function clothes_texture(villager, name)
+		local look = bc_core.looks.villager(villager.gender,
+			villager.city_id .. ":" .. villager.house .. ":" .. name)
+		local outfit = appearance_colors[villager.outfit_color] or appearance_colors.blue
+		local pants = appearance_colors[villager.pants_color] or appearance_colors.blue
+		-- Villagers working for a public service wear its uniform.
+		local site = city.job_of and city.get_site(villager.city_id)
+		local job = site and city.job_of(site, villager.house, villager.role)
+		local uniform = job and bc_core.looks.uniforms[city.service_liveries[job]]
+		if uniform then
+			outfit, pants = uniform.outfit, uniform.pants
+			bc_core.looks.wear(look, uniform)
+		end
+		return bc_core.character_texture(
+			appearance_skin_colors[villager.skin_color] or appearance_skin_colors.light,
+			outfit, pants,
+			hair_colors[villager.hair_color] or hair_colors.black,
+			look)
+	end
+
+	local function skin_of(name)
+		return ({"light", "medium", "dark"})[(#name % 3) + 1]
+	end
+
+	-- The head model and texture of a villager of the census, loaded or not.
+	function city.portrait(contact)
+		if contact.role == 4 then
+			return "bc_character_elodie_head.b3d", "bc_character_elodie.png"
+		end
+		local resident = city.live_resident(contact.id)
+		local first_name = contact.first_name or contact.name
+		local looks = resident or {
+			gender = contact.gender, city_id = contact.city_id, house = contact.house,
+			role = contact.role,
+			skin_color = skin_of(first_name), outfit_color = contact.outfit_color,
+			pants_color = contact.pants_color, hair_color = contact.hair_color,
+		}
+		local mesh = looks.gender == "Female" and "bc_character_female_head.b3d"
+			or "bc_character_male_head.b3d"
+		return mesh, clothes_texture(looks, resident and resident.name_ or first_name)
 	end
 
 	function city.resident_id(self)
@@ -92,14 +129,28 @@ return function(city)
 		end
 	end
 
-	-- Villagers saved as "Alex 2" get their own first name and keep their friends.
+	-- Villagers saved as "Alex 2", or under the first name their house no longer
+	-- uses, take the current one and keep their friends and chosen name.
 	function city.rename_resident(info)
-		if info.role == 4 or not info.name:match(" %d+$") or not city.resident_name then
-			return
+		if info.role == 4 or not city.resident_name then return end
+		local name = city.resident_name(info.house, info.role, city.get_site(info.city_id))
+		if city.resident_gender then
+			info.gender = city.resident_gender(info.house, info.role,
+				city.get_site(info.city_id))
 		end
+		if info.name == name then return end
 		local old = tostring(info.city_id) .. ":" .. info.name
-		info.name = city.resident_name(info.house, info.role)
+		info.name = name
 		local new = tostring(info.city_id) .. ":" .. info.name
+		if city.storage then
+			for _, key in ipairs({"name:", "seen:"}) do
+				local saved = city.storage:get_string(key .. old)
+				if saved ~= "" then
+					city.storage:set_string(key .. new, saved)
+					city.storage:set_string(key .. old, "")
+				end
+			end
+		end
 		local renamed = {}
 		for key, value in pairs(city.bonds) do
 			local first, second = key:match("^(.-)%+(.*)$")
@@ -148,8 +199,7 @@ return function(city)
 		return saved and saved ~= "" and saved or "Elodie"
 	end
 
-	-- An empty name gives the original one back.
-	function city.set_mayor_name(text)
+	local function clean_name(text)
 		text = tostring(text or ""):gsub("%c", " ")
 		text = text:match("^%s*(.-)%s*$")
 		local count, result = 0, {}
@@ -158,21 +208,47 @@ return function(city)
 			if count > 20 then break end
 			result[count] = letter
 		end
+		return table.concat(result)
+	end
+
+	-- An empty name gives the original one back.
+	function city.set_mayor_name(text)
 		if city.storage then
-			city.storage:set_string("mayor_name", table.concat(result))
+			city.storage:set_string("mayor_name", clean_name(text))
 		end
 	end
 
+	-- The name chosen for a villager. The first name stays their identifier, so
+	-- their looks, number and friends do not change.
+	local function chosen_name(id)
+		local saved = city.storage and city.storage:get_string("name:" .. id)
+		return saved ~= "" and saved or nil
+	end
+
+	function city.villager_name(id, first_name)
+		return chosen_name(id) or first_name
+	end
+
+	function city.set_villager_name(id, text)
+		if not city.storage then return end
+		city.storage:set_string("name:" .. id, clean_name(text))
+		local resident = city.live[id]
+		if resident and resident.object:get_pos() then city.refresh_nametag(resident) end
+	end
+
 	function city.display_name(resident)
-		return resident.role == 4 and city.mayor_name() or resident.name_
+		if resident.role == 4 then return city.mayor_name() end
+		return city.villager_name(city.resident_id(resident), resident.name_)
 	end
 
 	local function say(self, text)
 		local is_mayor = self.role == 4
 		local name = is_mayor and (city.mayor_name() .. "\n" .. S("Mayor")) or ""
 		local emotion = emotions[self.emotion] or emotions.content
-		local nametag = is_mayor and (name .. " " .. emotion.face) or ""
-		if text then nametag = nametag .. "\n" .. text end
+		-- Only the mayor and renamed villagers show their name.
+		local nametag = is_mayor and (name .. " " .. emotion.face)
+			or self.name_ and chosen_name(city.resident_id(self)) or ""
+		if text then nametag = nametag == "" and text or nametag .. "\n" .. text end
 		self.object:set_properties({
 			nametag = nametag,
 			nametag_color = is_mayor and "#FF69B4" or emotion.color,
@@ -505,7 +581,7 @@ return function(city)
 		elseif task.floor then
 			goals[1] = task.pos
 		else
-			local house = site.houses[self.house]
+			local house = home_house(self, site)
 			local floor_y = from.y
 			if house and house.plan == "standard" then
 				if task.pos.y >= house.y + 3 then
@@ -527,6 +603,9 @@ return function(city)
 		for _, goal in ipairs(goals) do
 			if free(goal) then
 				local path = vector.equals(from, goal) and {goal} or route(from, goal)
+				if path and city.jaywalks and from.y == goal.y and city.jaywalks(path) then
+					path = city.walk_route(from, goal) or path
+				end
 				if path then
 					self.route, self.task, self.time, self.started = path, task, 0, false
 					return true
@@ -598,6 +677,26 @@ return function(city)
 		end
 	end
 
+	-- Villagers who see the player wave answer.
+	city.wave_back = function(player)
+		local center = player:get_pos()
+		for _, object in ipairs(core.get_objects_inside_radius(center, 7)) do
+			local self = object:get_luaentity()
+			if self and self.name == "bc_city:resident"
+					and not (self.task or self.riding or self.trip) then
+				self.dancing, self.pause = 2.5, math.max(self.pause or 0, 3)
+				set_yaw(object, core.dir_to_yaw(
+					vector.subtract(center, object:get_pos())))
+				animate(self, "dance_wave")
+				set_emotion(self, "happy", 3)
+				say(self, S("Hello!"))
+				core.after(3, function()
+					if self.object:get_pos() then say(self) end
+				end)
+			end
+		end
+	end
+
 	local function unstick_resident(self)
 		if not self or not self.object or not self.object:get_pos() then
 			return false
@@ -638,7 +737,7 @@ return function(city)
 		local target = find_position(feet(self))
 		if not target then
 			local site = city.get_site(self.city_id)
-			local house = site and site.houses[self.house]
+			local house = site and home_house(self, site)
 			if house then
 				target = find_position(city.at(house,
 					math.floor(house.width / 2), math.floor(house.depth / 2)))
@@ -764,20 +863,24 @@ return function(city)
 	end
 
 	local function choose_activity(self, site)
-		local objects = city.house_objects(site.houses[self.house])
+		local objects = city.house_objects(home_house(self, site))
 		local hour = core.get_timeofday()
 		local night = hour < 0.18 or hour > 0.84
 		local needs = self.needs
 		local wanted
 		if night or needs.energy < 25 then
 			local beds = {}
+			local child = self.role == 3
 			for _, object in ipairs(objects) do
-				if object.action == "sleep" and not activity_reserved(site, object.pos, self) then
+				-- The double bed belongs to the parents.
+				if object.action == "sleep" and not (child and object.double)
+						and not activity_reserved(site, object.pos, self) then
 					beds[#beds + 1] = object
 				end
 			end
 			if #beds > 0 then
 				table.sort(beds, function(a, b)
+					if a.double ~= b.double then return a.double end
 					return vector.distance(self.object:get_pos(), a.pos)
 						< vector.distance(self.object:get_pos(), b.pos)
 				end)
@@ -904,6 +1007,39 @@ return function(city)
 		end
 	end
 
+	-- How a parent talks about who they are and who they love.
+	local function about_couple(self)
+		if not city.couple then return end
+		local orientation, partner, partner_gender = city.couple(self.house, self.role,
+			city.get_site and city.get_site(self.city_id))
+		if not orientation then return end
+		if partner then
+			partner = city.villager_name(self.city_id .. ":" .. partner, partner)
+		end
+		if orientation == "gay" then
+			return partner and S("I'm gay, and my husband @1 and I are very happy.", partner)
+				or S("I'm gay, and proud to be myself.")
+		elseif orientation == "lesbian" then
+			return partner and S("I'm a lesbian, and my wife @1 and I are very happy.", partner)
+				or S("I'm a lesbian, and proud to be myself.")
+		elseif orientation == "bi" then
+			if partner and partner_gender == "Male" then
+				return S("I'm bisexual, and I love my husband @1.", partner)
+			end
+			return partner and S("I'm bisexual, and I love my wife @1.", partner)
+				or S("I'm bisexual, and proud to be myself.")
+		elseif orientation == "trans" then
+			return partner
+				and S("Since my transition I feel truly myself, with my husband @1 by my side.",
+					partner)
+				or S("Since my transition I feel truly myself.")
+		elseif partner then
+			return partner_gender == "Female"
+				and S("My wife @1 and I are very happy.", partner)
+				or S("My husband @1 and I are very happy.", partner)
+		end
+	end
+
 	function city.talk_reply(self, topic)
 		if topic == "hello" then
 			return self.needs.social > 70
@@ -919,6 +1055,10 @@ return function(city)
 				return S("I could use a wash.")
 			elseif needs.social > 70 then
 				return S("I'd love to chat for a little while.")
+			end
+			local couple = about_couple(self)
+			if couple then
+				return S("I'm doing well, thanks for asking.") .. " " .. couple
 			end
 			return S("I'm doing well, thanks for asking.")
 		elseif topic == "goodbye" then
@@ -1016,16 +1156,20 @@ return function(city)
 			end
 			if info and not info.city_id then info.city_id = 1 end
 			local site = info and city.get_site(info.city_id)
-			if not site or type(info.house) ~= "number" or not site.houses[info.house]
+			local home = info and site and type(info.house) == "number" and city.home_of
+				and city.home_of(site, info.house, info.role) or info and info.house
+			if not site or type(info.house) ~= "number" or not site.houses[home]
 					or type(info.name) ~= "string" or type(info.texture) ~= "string"
 					or (info.role ~= 1 and info.role ~= 2 and info.role ~= 3
 						and info.role ~= 4) then
 				self.object:remove()
 				return
 			end
-			if info.role ~= 4 and city.population_limit
-					and city.resident_population_index(info.house, info.role)
-						> city.population_limit then
+			if info.role ~= 4 and (city.resident_present
+						and not city.resident_present(site, info.house, info.role)
+					or not city.resident_present and city.population_limit
+						and city.resident_population_index(info.house, info.role)
+							> city.population_limit) then
 				self.object:remove()
 				return
 			end
@@ -1048,8 +1192,7 @@ return function(city)
 				or info.texture:match("pants_([%a]+)%.png") or "blue"
 			self.hair_color = info.hair_color
 				or info.texture:match("hair_([%a]+)%.png") or "black"
-			self.skin_color = info.skin_color
-				or ({"light", "medium", "dark"})[(#info.name % 3) + 1]
+			self.skin_color = info.skin_color or skin_of(info.name)
 			self.needs = load_needs(info.needs)
 			self.needs_timer, self.emotion_timer = 0, 0
 			self.voice_timer = math.random(20, 55)
@@ -1057,15 +1200,7 @@ return function(city)
 			self.half = self.role == 3 and 0.665 or 0.95
 			local size = self.role == 3 and 2.66 or 3.8
 			local model = model_data(self.gender)
-			local outfit_color = appearance_colors[self.outfit_color] or appearance_colors.blue
-			local pants_color = appearance_colors[self.pants_color] or appearance_colors.blue
-			local skin_color = appearance_skin_colors[self.skin_color]
-				or appearance_skin_colors.light
-			local textures = {bc_core.character_texture(
-				skin_color, outfit_color, pants_color,
-				hair_colors[self.hair_color] or hair_colors.black,
-				bc_core.looks.villager(self.gender,
-					self.city_id .. ":" .. self.house .. ":" .. self.name_))}
+			local textures = {clothes_texture(self, self.name_)}
 			local mesh = model_names[self.gender]
 			if self.role == 4 then -- Mayor Elodie has her own look
 				mesh, textures = "bc_character_elodie.b3d", {"bc_character_elodie.png"}
@@ -1178,9 +1313,6 @@ return function(city)
 				self.wait = self.wait + dtime
 				if self.wait > 10 then
 					self.wait = 0
-					if city.maybe_start_trip and city.maybe_start_trip(self, site) then
-						return
-					end
 					local choice = choose_activity(self, site)
 					if choice then self.queue[#self.queue + 1] = choice end
 				end
@@ -1272,7 +1404,7 @@ return function(city)
 					self.object:set_rotation(V(math.pi / 2,
 						core.dir_to_yaw(direction), 0))
 					animate(self, "stand")
-					say(self, action_symbols.sleep)
+					say(self, "Zz")
 				end
 				local hour = core.get_timeofday()
 				if (hour > 0.18 and hour < 0.84 and self.time > 20) or #self.queue > 0 then
@@ -1285,8 +1417,15 @@ return function(city)
 					self.started, self.before = true, self.object:get_pos()
 					local facing = vector.subtract(task.pos, feet(self))
 					set_yaw(self.object, core.dir_to_yaw(facing))
-					if task.action == "sit" then
-						self.object:set_pos(vector.offset(self.before, 0, -0.12, 0))
+					if task.action == "sit" or task.action == "computer" then
+						local spot, ahead = bc_core.seat_spot(task.pos,
+							core.get_node(task.pos), self.half)
+						if spot then
+							self.object:set_pos(spot)
+							set_yaw(self.object, core.dir_to_yaw(ahead))
+						elseif task.action == "sit" then
+							self.object:set_pos(vector.offset(self.before, 0, -0.12, 0))
+						end
 					end
 					local animation = ({
 						sit = "sit",
@@ -1298,7 +1437,6 @@ return function(city)
 					})[task.action] or "work"
 					animate(self, animation)
 					set_emotion(self, task.action == "sleep" and "tired" or "focused", 8)
-					say(self, action_symbols[task.action] or "*")
 				end
 				if self.time > 7 then end_task(self) end
 			end

@@ -25,7 +25,12 @@ function bc_bicolor.register(options)
 	for _, top in ipairs(options.pieces) do
 		local top_def = core.registered_nodes[top[2]]
 		for _, bottom in ipairs(options.pieces) do
-			if top ~= bottom then
+			if top == bottom then
+				-- One colour above and below is the whole block. Worlds and the
+				-- map generator still use these names.
+				core.register_alias(options.prefix .. ":" .. short_name(top[2])
+					.. "_onc_" .. short_name(top[2]), top[1])
+			else
 				local bottom_def = core.registered_nodes[bottom[2]]
 				local groups = table.copy(top_def.groups)
 				groups.not_in_creative_inventory = 1

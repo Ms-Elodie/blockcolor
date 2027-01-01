@@ -3,14 +3,13 @@ bc_core = {}
 
 -- GUI related stuff
 bc_core.gui_bg = "bgcolor[#080808BB;true]"
-bc_core.gui_bg_img = "background[5,5;1,1;gui_formbg.png;true]"
 bc_core.gui_slots = "listcolors[#00000069;#5A5A5A;#141318;#30434C;#FFF]"
 bc_core.gui_panel_color = "#243449"
 bc_core.gui_accent_color = "#00BCD4"
 
 function bc_core.gui_base(width, height, title)
 	local form = "formspec_version[4]size[" .. width .. "," .. height .. "]"
-		.. bc_core.gui_bg .. bc_core.gui_bg_img
+		.. bc_core.gui_bg
 		.. "style_type[label;textcolor=#F5F7FA]"
 		.. "style_type[button;bgcolor=#455A64;textcolor=#F5F7FA;border=false]"
 	if title then
@@ -30,12 +29,15 @@ end
 function bc_core.gui_phone(title, home_field, home_closes, player)
 	local layout = bc_core.phone_layout(player)
 	local wallpaper = bc_core.get_wallpaper(player)
+	-- The big logo of BlockColor OS would make the apps hard to read: it is
+	-- only shown on the home screen.
+	if wallpaper == "os" and not home_closes then wallpaper = "night" end
 	local form
 	if layout then
 		local size = ("%.2f,%.2f"):format(layout.width, layout.height)
 		form = "formspec_version[4]size[" .. size .. "]padding[0,0]no_prepend[]"
 			.. "bgcolor[#000000;true]"
-			.. "background[0,0;" .. size .. ";bc_wall_" .. wallpaper .. ".png]"
+			.. "background[0,0;" .. size .. ";" .. bc_core.wallpaper_texture(wallpaper, true) .. "]"
 	else
 		-- Less padding than usual, so the phone is a bit bigger on the screen.
 		form = "formspec_version[4]size[6.4,11.6]padding[0.05,0.01]no_prepend[]"
@@ -178,9 +180,17 @@ minetest.register_on_joinplayer(function(player)
 end)
 
 -- Phone backgrounds, in the order of the wallpaper page. The first is the default.
-bc_core.wallpapers = {"night", "black", "ocean", "sunset", "forest", "space", "candy", "blocks"}
+bc_core.wallpapers = {"night", "os", "black", "ocean", "sunset", "forest", "space", "candy",
+	"blocks"}
 
-function bc_core.wallpaper_texture(id)
+-- `wide` is the full-screen landscape version.
+function bc_core.wallpaper_texture(id, wide)
+	-- The BlockColor OS logo is laid over the night background.
+	if id == "os" then
+		return bc_core.wallpaper_texture("night", wide)
+			.. (wide and "^bc_wall_os_logo.png" or "^bc_phone_os_logo.png")
+	end
+	if wide then return "bc_wall_" .. id .. ".png" end
 	return id == "night" and "bc_phone.png" or "bc_phone_" .. id .. ".png"
 end
 
@@ -248,6 +258,9 @@ function bc_core.character_texture(skin, outfit, pants, hair, look)
 	end
 	for _, part in ipairs(worn) do
 		local colour = part_colours[part]
+		if look.colours and look.colours[part] then
+			colour = look.colours[part]
+		end
 		if colour == "outfit" then
 			colour = contrast(outfit)
 		elseif colour == "pants" then
@@ -281,7 +294,7 @@ end
 
 minetest.register_item(":", {
 	type = "none",
-	wield_image = "wieldhand.png",
+	wield_image = "blank.png",
 	wield_scale = { x = 1, y = 1, z = 0.5 },
 })
 
@@ -290,6 +303,7 @@ local default_path = minetest.get_modpath("bc_core")
 
 dofile(default_path .. "/sounds.lua")
 dofile(default_path .. "/mapgen.lua")
+dofile(default_path .. "/lands.lua")
 dofile(default_path .. "/aliases.lua")
 dofile(default_path .. "/creative.lua")
 dofile(default_path .. "/player.lua")

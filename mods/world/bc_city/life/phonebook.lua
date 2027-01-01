@@ -7,6 +7,14 @@ return function(city)
 		if resident and resident.object:get_pos() then return resident end
 	end
 
+	-- A number that cannot exist: no country code starts with 0, so nobody can be
+	-- reached by dialling "00 00". It depends on the home and place in the family,
+	-- so it survives a change of first name.
+	function city.phone_number(city_id, house_index, role)
+		local digits = (((city_id - 1) * 1000 + house_index * 5 + role) * 37) % 10000
+		return ("00 00 00 %02d %02d"):format(math.floor(digits / 100), digits % 100)
+	end
+
 	-- Every villager of the village, the mayor first.
 	function city.contacts()
 		local contacts = city.census()
@@ -95,11 +103,54 @@ return function(city)
 		return true
 	end
 
+	-- The dating site: two single adults become a couple, `mover` moving in with
+	-- `host`. Returns true, then the newcomer who gets the emptied house, if any.
+	function city.move_together(player, mover, host)
+		local site = city.get_site(mover.city_id)
+		if not site or mover.city_id ~= host.city_id
+				or not city.can_change_world_settings(player) then
+			return false
+		end
+		local old = city.home_of(site, mover.house, mover.role)
+		local new = city.home_of(site, host.house, host.role)
+		local family = {}
+		for _, who in ipairs(city.identities(site)) do
+			if city.home_of(site, who.house, who.role) == old then
+				family[#family + 1] = who
+			end
+		end
+		local moved, newcomer = city.move_in(site,
+			mover.house, mover.role, host.house, host.role)
+		if not moved then return false end
+		city.save()
+
+		local h = site.houses[new]
+		local home = city.at(h, math.floor(h.width / 2), math.floor(h.depth / 2))
+		core.load_area(home)
+		for _, who in ipairs(family) do
+			local name = city.resident_name(who.house, who.role, site)
+			local resident = city.live_resident(site.id .. ":" .. name)
+			if resident and not busy(resident, player:get_player_name()) then
+				resident.following_player = nil
+				stand_at(resident, home.x, home.y + 1, home.z)
+			end
+		end
+		city.settle(site, new)
+		if old ~= new then city.settle(site, old) end
+		return true, newcomer and city.resident_name(newcomer.house, newcomer.role, site)
+	end
+
+	function city.can_match(a, b)
+		local site = a.city_id == b.city_id and city.get_site(a.city_id)
+		return site and city.compatible(site, a.house, a.role, b.house, b.role)
+	end
+
 	function city.send_home(player, resident)
 		if busy(resident, player:get_player_name()) then return false end
 		resident.following_player = nil
 		local site = city.get_site(resident.city_id)
-		local house = site and site.houses[resident.house]
+		local house = site and site.houses[city.home_of
+			and city.home_of(site, resident.house, resident.role) or resident.house]
 		if not house then return false end
 		local home = city.at(house,
 			math.floor(house.width / 2), math.floor(house.depth / 2))

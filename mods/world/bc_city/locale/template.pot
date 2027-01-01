@@ -126,10 +126,7 @@ msgstr ""
 msgid "Build a city first."
 msgstr ""
 
-msgid "Cars added to the latest city."
-msgstr ""
-
-msgid "Use: /city, /city cars, /city animals, /city weather rain|clear"
+msgid "Use: /city, /city create, /city animals, /city weather rain|clear"
 msgstr ""
 
 msgid "Village animals are unavailable or could not be spawned."
@@ -201,7 +198,7 @@ msgstr ""
 msgid "The nearby village has expanded with a new neighborhood!"
 msgstr ""
 
-msgid "Welcome to your new city!"
+msgid "Welcome to @1!"
 msgstr ""
 
 msgid "City generation could not start. Check the server log."
@@ -246,6 +243,8 @@ msgstr ""
 msgid "Argue"
 msgstr ""
 
+msgid "Hello!"
+msgstr ""
 msgid "Mayor"
 msgstr ""
 

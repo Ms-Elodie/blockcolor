@@ -26,13 +26,18 @@ function dance.draw(formspec, player, wide)
 			.. "button[" .. area .. ";" .. field .. ";"
 			.. minetest.formspec_escape(label) .. "]"
 	end
-	for index, move in ipairs(moves) do
-		formspec = formspec .. card(("%.2f,%.2f;%.2f,%.2f"):format(
+	local function place(index)
+		return ("%.2f,%.2f;%.2f,%.2f"):format(
 			grid.x + ((index - 1) % grid.columns) * grid.step_x,
 			grid.y + math.floor((index - 1) / grid.columns) * grid.step_y,
-			grid.width, grid.height), "dance_" .. move[1], move[2], move[3])
+			grid.width, grid.height)
+	end
+	for index, move in ipairs(moves) do
+		formspec = formspec .. card(place(index), "dance_" .. move[1],
+			move[2], move[3])
 	end
 	return formspec
+		.. card(place(#moves + 1), "say_hello", S("Say hello"), "#2E7D32")
 		.. "label[" .. grid.hint:match("^[^;]+") .. ";"
 		.. minetest.formspec_escape(S("Move to stop.")) .. "]"
 		.. card(grid.stop, "dance_stop", S("Stop"), "#B71C1C")
@@ -42,6 +47,11 @@ end
 -- The phone closes so that the dance can be seen.
 function dance.handle(player, fields)
 	local name = player:get_player_name()
+	if fields.say_hello then
+		bc_core.player_wave(player)
+		minetest.close_formspec(name, "")
+		return true
+	end
 	if fields.dance_stop then
 		bc_core.player_stop_dance(player)
 		minetest.close_formspec(name, "")

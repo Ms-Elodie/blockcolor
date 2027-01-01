@@ -7,6 +7,7 @@ local content_ids = {
 	["bc_color:black"] = 3,
 	["bc_water:blue_water_source"] = 4,
 	["bc_color:white"] = 5,
+	["bc_color:orange"] = 6,
 }
 
 local minp, maxp
@@ -87,5 +88,12 @@ assert(plateau_height == center_height,
 	"the full starting city footprint should remain level")
 assert(slope_height < center_height and slope_height > 7,
 	"the island should slope naturally beyond the city plateau")
+
+-- A palm stands on the shore: leaves over an orange trunk.
+local crown = surface_at(222, 35)
+local area = VoxelArea:new({MinEdge = minp, MaxEdge = maxp})
+assert(data[area:index(222, crown, 35)] == content_ids["bc_color:green"]
+	and data[area:index(222, crown - 2, 35)] == content_ids["bc_color:orange"],
+	"palms grow around the island")
 
 print("flat starting island terrain validation passed")

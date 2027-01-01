@@ -38,6 +38,31 @@ end
 
 import_legacy()
 
+-- Also used by the phone.
+bc_home = {get = get_home}
+
+function bc_home.set(name)
+	local player = core.get_player_by_name(name)
+	if not player then
+		return false, "Player not found."
+	end
+	set_home(name, player:get_pos())
+	return true, "Home set!"
+end
+
+function bc_home.go(name)
+	local player = core.get_player_by_name(name)
+	if not player then
+		return false, "Player not found."
+	end
+	local pos = get_home(name)
+	if not pos then
+		return false, "You don't have a home yet. Use /sethome first."
+	end
+	player:set_pos(pos)
+	return true, "Teleported to home!"
+end
+
 core.register_privilege("home", {
 	description = "Can use /sethome and /home",
 	give_to_singleplayer = true,
@@ -46,29 +71,11 @@ core.register_privilege("home", {
 core.register_chatcommand("sethome", {
 	description = "Set your home to your current position",
 	privs = {home = true},
-	func = function(name)
-		local player = core.get_player_by_name(name)
-		if not player then
-			return false, "Player not found."
-		end
-		set_home(name, player:get_pos())
-		return true, "Home set!"
-	end,
+	func = bc_home.set,
 })
 
 core.register_chatcommand("home", {
 	description = "Teleport to your home",
 	privs = {home = true},
-	func = function(name)
-		local player = core.get_player_by_name(name)
-		if not player then
-			return false, "Player not found."
-		end
-		local pos = get_home(name)
-		if not pos then
-			return false, "You don't have a home yet. Use /sethome first."
-		end
-		player:set_pos(pos)
-		return true, "Teleported to home!"
-	end,
+	func = bc_home.go,
 })

@@ -919,6 +919,11 @@ local phone_icons = {
 			rect(NAVY, 24.5 + i * 11.5, 33, 31 + i * 11.5, 52, 1)
 		end
 	end},
+	bc_phone_app_myhome = {0x43A047, function()
+		poly(PINK, 25, 49, 50, 27, 75, 49)
+		rect(NAVY, 32, 49, 68, 73, 2)
+		rect(YELLOW, 44, 56, 56, 73, 1)
+	end},
 	bc_phone_app_sprays = {0xF4511E, function()
 		rect(NAVY, 34, 40, 56, 75, 5)
 		rect(NAVY, 39, 32, 51, 40, 2)
@@ -947,6 +952,45 @@ end}
 phone_icons.bc_phone_tab_4 = {0x1E88E5, function()
 	ellipse(NAVY, 50, 40, 10, 10)
 	ellipse(NAVY, 50, 70, 19, 16)
+end}
+
+-- One icon for each game of the Games app.
+phone_icons.bc_phone_game_snake = {0x43A047, function()
+	line(NAVY, 30, 68, 50, 68, 10)
+	line(NAVY, 50, 68, 50, 48, 10)
+	line(NAVY, 50, 48, 66, 48, 10)
+	line(NAVY, 66, 48, 66, 36, 10)
+	ellipse(NAVY, 66, 33, 9, 9)
+	ellipse(WHITE, 69, 30, 2.5)
+	ellipse(PINK, 32, 40, 7)
+end}
+phone_icons.bc_phone_game_tetris = {0x8E24AA, function()
+	local function block(color, x, y)
+		rect(NAVY, x, y, x + 15, y + 15, 2)
+		rect(color, x + 2.5, y + 2.5, x + 12.5, y + 12.5, 1)
+	end
+	block(YELLOW, 27, 56)
+	block(YELLOW, 42, 56)
+	block(YELLOW, 57, 56)
+	block(YELLOW, 42, 41)
+	block(PINK, 57, 26)
+end}
+phone_icons.bc_phone_game_glouton = {0xF9A825, function()
+	ellipse(NAVY, 44, 50, 23, 23)
+	ellipse(YELLOW, 44, 50, 19, 19)
+	poly(WHITE, 44, 50, 72, 34, 72, 66)
+	ellipse(NAVY, 44, 39, 4)
+	ellipse(PINK, 66, 50, 4.5)
+	ellipse(PINK, 78, 50, 4.5)
+end}
+phone_icons.bc_phone_game_memory = {0x1E88E5, function()
+	rect(NAVY, 24, 30, 49, 70, 4)
+	rect(NAVY, 52, 30, 77, 70, 4)
+	rect(WHITE, 55, 33, 74, 67, 3)
+	ellipse(PINK, 60.5, 47, 5)
+	ellipse(PINK, 68.5, 47, 5)
+	poly(PINK, 55.8, 49, 73.2, 49, 64.5, 60)
+	ellipse(YELLOW, 36.5, 50, 7)
 end}
 
 for name, icon in pairs(phone_icons) do

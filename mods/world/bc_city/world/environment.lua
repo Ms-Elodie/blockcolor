@@ -137,10 +137,24 @@ return function(city)
 		return false
 	end
 
+	local function tree_content_ids()
+		local ids = {}
+		for name in pairs(core.registered_nodes) do
+			if name:find("^bc_trees:") then
+				ids[core.get_content_id(name)] = true
+			end
+		end
+		return ids
+	end
+
+	city.tree_content_ids = tree_content_ids
+
 	local function shape_terrain(o)
 		local pad = MARGIN
 		local protected_houses = house_bounds()
-		local minp = V(o.x - pad, o.y - 12, o.z - pad)
+		local trees = tree_content_ids()
+		-- Deep enough that no buried tree still reaches the new ground.
+		local minp = V(o.x - pad, o.y - 24, o.z - pad)
 		local maxp = V(o.x + city.plot_width + pad, o.y + 48,
 			o.z + city.plot_depth + pad)
 		local air = core.CONTENT_AIR
@@ -175,7 +189,8 @@ return function(city)
 										data[i] = air
 									elseif y == o.y - 1 then
 										data[i] = grass
-									elseif data[i] == air or y > o.y - 5 then
+									elseif trees[data[i]] or y >= o.y - 12
+											and (data[i] == air or y > o.y - 5) then
 										data[i] = rock
 									end
 								end
@@ -242,10 +257,10 @@ return function(city)
 
 	-- A pavement must not cross another road: cars would drive over it.
 	local function open_junctions()
-		local function put(road, along, across, name)
+		local function put(road, along, across, name, param2)
 			local x, z = along, road.side + across
 			if not road.along_x then x, z = z, x end
-			city.put(V(x, road.y, z), name, road.along_x and 1 or 0)
+			city.put(V(x, road.y, z), name, param2 or road.along_x and 1 or 0)
 		end
 		for _, road in ipairs(laid) do
 			for along = road.first, road.last do
@@ -261,6 +276,106 @@ return function(city)
 					junction = junction or other_index ~= index and covers(other, x, z)
 				end
 				if not junction then put(road, along, 3, "bc_city:road_line") end
+			end
+		end
+		local function paved(x, z)
+			for _, road in ipairs(laid) do
+				if covers(road, x, z) then return true end
+			end
+			return false
+		end
+		-- Each arm of a crossroads has a crosswalk, level with the pavement of
+		-- the other road, and a stop line before it on the arriving lane.
+		for _, road in ipairs(laid) do
+			-- Two stretches ending a block apart make one crossroads, not two.
+			local handled = {}
+			for _, other in ipairs(laid) do
+				if other.along_x ~= road.along_x then
+					local middle, across = other.side + 3, road.side + 3
+					local arms = 0
+					for _, step in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+						local x = (road.along_x and middle or across) + step[1] * 5
+						local z = (road.along_x and across or middle) + step[2] * 5
+						if paved(x, z) then arms = arms + 1 end
+					end
+					local crossed = middle >= road.first - 4 and middle <= road.last + 4
+						and across >= other.first - 4 and across <= other.last + 4
+					for _, done in ipairs(handled) do
+						crossed = crossed and math.abs(done - middle) > 3
+					end
+					if crossed and arms >= 3 then handled[#handled + 1] = middle end
+					for _, sign in ipairs(crossed and arms >= 3 and {1, -1} or {}) do
+						local along = middle - sign * 4
+						local x, z = along, across
+						if not road.along_x then x, z = z, x end
+						local bx, bz = middle - sign * 5, across
+						if not road.along_x then bx, bz = bz, bx end
+						-- Not in the middle of this or a nearby crossroads. Roads that
+						-- stop at this one reach it from a few blocks away.
+						local inside = false
+						for _, crossing_road in ipairs(laid) do
+							local at, reach = x, z
+							if crossing_road.along_x then at, reach = z, x end
+							inside = inside or crossing_road.along_x ~= road.along_x
+								and at > crossing_road.side and at < crossing_road.side + 6
+								and reach >= crossing_road.first - 4
+								and reach <= crossing_road.last + 4
+						end
+						-- No line where there is no arm to come from.
+						if along >= road.first and along <= road.last
+								and paved(bx, bz) and not inside then
+							-- Vehicles keep to the right.
+							local right = road.along_x and -sign or sign
+							local heading = road.along_x and (sign > 0 and 1 or 3)
+								or (sign > 0 and 0 or 2)
+							for lane = 1, 5 do
+								put(road, along + sign, lane, "bc_city:road_crosswalk")
+							end
+							-- Lights at a four way crossroads. At a T, the road which
+							-- ends stops at a stop sign and the other one has priority.
+							local ox, oz = middle + sign * 5, across
+							if not road.along_x then ox, oz = oz, ox end
+							local control = arms == 4 and "bc_city:traffic_light"
+								or not paved(ox, oz) and "bc_city:road_stop" or nil
+							if control then
+								for lane = 1, 2 do
+									put(road, along, 3 + right * lane, "bc_city:road_stopline")
+								end
+							end
+							local word = middle - sign * 5
+							-- "STOP" before the line, unless another crossroads is there.
+							local clear = control == "bc_city:road_stop"
+								and word >= road.first and word <= road.last
+							for _, crossing_road in ipairs(laid) do
+								if crossing_road ~= other and crossing_road.along_x ~= road.along_x
+										and word >= crossing_road.side - 1
+										and word <= crossing_road.side + 7
+										and across >= crossing_road.first - 4
+										and across <= crossing_road.last + 4 then
+									clear = false
+								end
+							end
+							if clear then
+								-- The driver reads "ST" in the middle, "OP" near the kerb.
+								put(road, word, 3 + right, "bc_city:road_paint_st", heading)
+								put(road, word, 3 + right * 2, "bc_city:road_paint_op", heading)
+							end
+							-- The light or the sign is on the right-hand pavement.
+							local px, pz = word, across + right * 3
+							if not road.along_x then px, pz = pz, px end
+							local found = core.get_node(V(px, road.y + 1, pz)).name
+							local occupied = false
+							for _, crossing_road in ipairs(laid) do
+								occupied = occupied or crossing_road ~= road
+									and covers(crossing_road, px, pz)
+							end
+							if control and not occupied and (found == "air" or found == "ignore"
+									or found:find("traffic_light") or found == "bc_city:road_stop") then
+								city.put(V(px, road.y + 1, pz), control, heading)
+							end
+						end
+					end
+				end
 			end
 		end
 	end
@@ -324,9 +439,11 @@ return function(city)
 		for x = 2, city.width, 13 do
 			for _, z in ipairs({20, 28}) do
 				if x ~= 15 and x ~= 41 then
-					city.put(V(o.x + x, o.y, o.z + z), "fence:black")
-					city.put(V(o.x + x, o.y + 1, o.z + z), "fence:black")
-					city.put(V(o.x + x, o.y + 2, o.z + z), "light:yellow")
+					-- The bench at x = 28 looks at the street: its lamp stands beside it.
+					local lamp_x = x == 28 and z == 20 and 27 or x
+					city.put(V(o.x + lamp_x, o.y, o.z + z), "fence:black")
+					city.put(V(o.x + lamp_x, o.y + 1, o.z + z), "fence:black")
+					city.put(V(o.x + lamp_x, o.y + 2, o.z + z), "light:yellow")
 				end
 			end
 		end
@@ -411,7 +528,7 @@ return function(city)
 
 	-- Pedestrian crossings, {x, z, road direction} in front of the district paths.
 	local function crosswalk(o, x, z, along_x)
-		for across = -2, 2 do
+		for across = -3, 3 do
 			for width = -1, 1 do
 				local px = along_x and x + width or x + across
 				local pz = along_x and z + across or z + width
@@ -614,6 +731,11 @@ return function(city)
 		"bc_trees:small_white",
 		"bc_water:blue_water_source", "bc_water:blue_water_flowing",
 		"bc_water:red_water_source", "bc_water:red_water_flowing",
+		-- The other countries and their curiosities.
+		"bc_color:pink",
+		"bc_bicolor:slab_pink_onc_slab_orange",
+		"bc_bicolor:slab_green_onc_slab_yellow",
+		"bc_bicolor:slab_white_onc_slab_pink",
 	}
 	local function natural_content_ids()
 		local ids = {[core.get_content_id("air")] = true}
@@ -622,6 +744,11 @@ return function(city)
 		end
 		for _, name in ipairs(mapgen_terrain_nodes) do
 			if core.registered_nodes[name] then
+				ids[core.get_content_id(name)] = true
+			end
+		end
+		for name in pairs(core.registered_nodes) do
+			if name:find("^bc_trees:") or name:find("^bc_flowers:") then
 				ids[core.get_content_id(name)] = true
 			end
 		end
@@ -818,7 +945,8 @@ return function(city)
 			local bench_x = center_x + pond.radius_x + 2
 			local bench_z = center_z
 			local bench_y = city.get_ground_level(bench_x, bench_z, site.origin.y, 0, 0)
-			rural_put(bench_x, bench_y, bench_z, bench)
+			-- Its back away from the pond.
+			rural_put(bench_x, bench_y, bench_z, bench, 1)
 		end
 	end
 

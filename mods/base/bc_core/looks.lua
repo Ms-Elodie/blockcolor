@@ -26,6 +26,55 @@ local looks = {
 	},
 }
 
+-- What the drivers of the service vehicles and the staff of the public buildings
+-- wear. `colours` repaints the parts.
+looks.uniforms = {
+	police = {outfit = "#1a237e", pants = "#0d133f", hat = "cap",
+		top_pattern = "star",
+		colours = {cap = "#1a237e", cap_trim = "#ffc107", top_star = "#ffc107"}},
+	ambulance = {outfit = "#f5f5f5", pants = "#1565c0", hat = "cap",
+		top_pattern = "heart",
+		colours = {cap = "#f5f5f5", cap_trim = "#e53935", top_heart = "#e53935"}},
+	firetruck = {outfit = "#b71c1c", pants = "#263238", hat = "cap",
+		top_pattern = "stripes", pants_pattern = "stripes",
+		colours = {cap = "#fdd835", cap_trim = "#b71c1c",
+			top_stripes = "#fdd835", pants_stripes = "#fdd835"}},
+	taxi = {outfit = "#ffc400", pants = "#212121", hat = "cap",
+		top_pattern = "checks",
+		colours = {cap = "#212121", cap_trim = "#ffc400", top_checks = "#212121"}},
+	post = {outfit = "#ffcc00", pants = "#1e4fa0", hat = "cap",
+		top_pattern = "stripes",
+		colours = {cap = "#1e4fa0", cap_trim = "#ff8c00", top_stripes = "#1e4fa0"}},
+	-- White coat
+	hospital = {outfit = "#f5f5f5", pants = "#4fc3f7", hat = "none",
+		top_pattern = "heart", colours = {top_heart = "#e53935"}},
+	-- Suit
+	cityhall = {outfit = "#37474f", pants = "#263238", hat = "none",
+		top_pattern = "star", colours = {top_star = "#ffc107"}},
+	-- Green apron
+	market = {outfit = "#2e7d32", pants = "#5d4037", hat = "cap",
+		top_pattern = "checks",
+		colours = {cap = "#2e7d32", cap_trim = "#ffffff", top_checks = "#a5d6a7"}},
+	-- Waiter
+	cafe = {outfit = "#fafafa", pants = "#212121", hat = "none",
+		top_pattern = "stripes", colours = {top_stripes = "#212121"}},
+	-- Teacher
+	school = {outfit = "#8e24aa", pants = "#455a64", hat = "none",
+		top_pattern = "dots", glasses = "round"},
+	library = {outfit = "#8d6e63", pants = "#4e342e", hat = "none",
+		top_pattern = "checks", glasses = "round"},
+}
+
+-- Dresses a look in the uniform of a job.
+function looks.wear(look, uniform)
+	look.hat, look.ears, look.tail = uniform.hat, "none", "none"
+	look.top_pattern = uniform.top_pattern
+	look.pants_pattern = uniform.pants_pattern or "none"
+	look.glasses = uniform.glasses or look.glasses
+	look.colours = uniform.colours
+	return look
+end
+
 -- The look of a villager: always the same for the same seed. Gender is "Male"
 -- or "Female".
 function looks.villager(gender, seed)

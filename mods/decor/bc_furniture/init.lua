@@ -28,8 +28,8 @@ local sofa_boxes = {
 	{0.450,  0.1,  -0.0,   -0.450, 0.5,  0.450},
 }
 
-local function sit(_, _, clicker, itemstack, pointed_thing)
-	return bc_core.player_interact_seat(clicker, itemstack, pointed_thing)
+local function sit(pos, node, clicker, itemstack)
+	return bc_core.player_interact_seat(clicker, itemstack, pos, node)
 end
 
 -- {node prefix, description, mesh, groups, collision boxes, selection box, seat}
