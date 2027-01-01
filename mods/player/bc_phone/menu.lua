@@ -12,7 +12,7 @@ inventory_plus.buttons = {}
 -- The page shown first.
 inventory_plus.default = "main"
 
--- The page of the home screen each player is on.
+-- The category tab of the home screen each player is on.
 local home_pages = {}
 minetest.register_on_leaveplayer(function(player)
 	home_pages[player:get_player_name()] = nil
@@ -971,37 +971,49 @@ if page == "planets" then
 		local player_name = player:get_player_name()
 		inventory_plus.buttons[player_name] = inventory_plus.buttons[player_name] or {}
 
-		local apps = {
-			{name = "palette", icon = "palette", label = S("Palette")},
-			{name = "messages", icon = "messages", label = S("Messages")},
-			{name = "gps", icon = "gps", label = S("GPS")},
-			{name = "plans", icon = "plans", label = S("Plans")},
-			{name = "character_creator", icon = "character", label = S("Character")},
-			{name = "vehicules", icon = "vehicules", label = S("Vehicles")},
-			{name = "animals", icon = "animals", label = S("Animals")},
-			{name = "nodes", icon = "nodes", label = S("Build")},
-			{name = "furnitures", icon = "furnitures", label = S("Decorations")},
-			{name = "lettermenu", icon = "lettermenu", label = S("Letters")},
-			{name = "mathmenu", icon = "mathmenu", label = S("Maths")},
-			{name = "settings", icon = "settings", label = S("Settings")},
-			{name = "games", icon = "games", label = S("Games")},
-			{name = "dances", icon = "dances", label = S("Dances")},
-			{name = "sprays", icon = "sprays", label = S("Sprays")},
-			{name = "piano", icon = "piano", label = S("Piano")},
-			{name = "wallpaper", icon = "wallpaper", label = S("Wallpaper")},
+		local function app(name, icon, label)
+			return {name = name, icon = icon, label = label}
+		end
+		local tools = {
+			app("palette", "palette", S("Palette")),
+			app("messages", "messages", S("Messages")),
+			app("gps", "gps", S("GPS")),
+			app("plans", "plans", S("Plans")),
+			app("sprays", "sprays", S("Sprays")),
 		}
-		if type(inventory_plus.open_city_menu) == "function" then
-			apps[#apps + 1] = {name = "village", icon = "village", label = S("Village")}
-		end
 		if contacts_menu.available() then
-			table.insert(apps, 3, {name = "contacts", icon = "contacts", label = S("Contacts")})
+			table.insert(tools, 3, app("contacts", "contacts", S("Contacts")))
 		end
+		if type(inventory_plus.open_city_menu) == "function" then
+			tools[#tools + 1] = app("village", "village", S("Village"))
+		end
+		local categories = {
+			{label = S("Tools"), apps = tools},
+			{label = S("Build"), apps = {
+				app("nodes", "nodes", S("Build")),
+				app("furnitures", "furnitures", S("Decorations")),
+				app("lettermenu", "lettermenu", S("Letters")),
+				app("mathmenu", "mathmenu", S("Maths")),
+				app("vehicules", "vehicules", S("Vehicles")),
+				app("animals", "animals", S("Animals")),
+			}},
+			{label = S("Play"), apps = {
+				app("games", "games", S("Games")),
+				app("dances", "dances", S("Dances")),
+				app("piano", "piano", S("Piano")),
+			}},
+			{label = S("Me"), apps = {
+				app("character_creator", "character", S("Character")),
+				app("wallpaper", "wallpaper", S("Wallpaper")),
+				app("settings", "settings", S("Settings")),
+			}},
+		}
 
 		local columns, rows, first, step_x, top, step_y, icon = 4, 4, 0.98, 1.48, 1.6, 1.7, 1.1
 		local caption = 1.46
 		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
 			"0.5,9.55;3.2,0.75", "3.8,9.55;2.1,0.75"
-		local pager_x, pager_y = 3.2, 8.6
+		local pager_x, pager_y = 3.2, 8.5
 		if wide then
 			columns, rows, first, step_x, top, step_y, icon = 8, 2, 1.28, 2.15, 1.8, 2.7, 1.6
 			caption = 2.05
@@ -1010,23 +1022,21 @@ if page == "planets" then
 			pager_x, pager_y = 8.8, 6.85
 		end
 
-		-- Apps beyond one screen go on further pages.
-		local per_page = columns * rows
-		local pages = math.ceil(#apps / per_page)
-		local page_no = math.max(1, math.min(pages, home_pages[player_name] or 1))
-		home_pages[player_name] = page_no
-		local shown = {}
-		for index = (page_no - 1) * per_page + 1, math.min(#apps, page_no * per_page) do
-			shown[#shown + 1] = apps[index]
-		end
-		if pages > 1 then
+		-- One tab per category.
+		local tab_no = math.max(1, math.min(#categories, home_pages[player_name] or 1))
+		home_pages[player_name] = tab_no
+		local tab_width = wide and 1.9 or 1.38
+		local tabs_x = pager_x - #categories * tab_width / 2
+		for number, category in ipairs(categories) do
+			local area = (tabs_x + (number - 1) * tab_width) .. "," .. pager_y
+				.. ";" .. (tab_width - 0.08) .. ",0.7"
 			formspec = formspec
-				.. "button[" .. (pager_x - 1.7) .. "," .. pager_y .. ";0.9,0.6;home_prev;<]"
-				.. "button[" .. (pager_x + 0.8) .. "," .. pager_y .. ";0.9,0.6;home_next;>]"
-				.. bc_core.gui_caption(pager_x - 0.8, pager_y + 0.1, 1.6, 0.5, "home_page",
-					page_no .. " / " .. pages, player)
+				.. "box[" .. area .. ";" .. (number == tab_no and "#EF6C00" or "#243449") .. "]"
+				.. "style[home_tab_" .. number .. ";bgcolor=#00000000]"
+				.. "button[" .. area .. ";home_tab_" .. number .. ";"
+				.. minetest.formspec_escape(category.label) .. "]"
 		end
-		apps = shown
+		local apps = categories[tab_no].apps
 		for index, app in ipairs(apps) do
 			local center = first + ((index - 1) % columns) * step_x
 			local y = top + math.floor((index - 1) / columns) * step_y
@@ -1104,12 +1114,13 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		return
 	end
 
-	if fields.home_prev or fields.home_next then
-		local name = player:get_player_name()
-		home_pages[name] = (home_pages[name] or 1) + (fields.home_next and 1 or -1)
-		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, "main"))
-		return
+	for number = 1, 4 do
+		if fields["home_tab_" .. number] then
+			home_pages[player:get_player_name()] = number
+			inventory_plus.set_inventory_formspec(player,
+				inventory_plus.get_formspec(player, "main"))
+			return
+		end
 	end
 
 	-- main
