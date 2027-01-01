@@ -1,37 +1,43 @@
--- Airboat: a hovering boat steered with the movement keys.
--- up/down: throttle, up+down together: cruise control, left/right: turn,
--- jump/sneak: climb/descend.
+-- Airboat: a hovering boat. up/down: throttle and brake, up+down together: cruise
+-- control, left/right: turn, jump/sneak: climb/descend.
 
-local MAX_SPEED = 6
-local MAX_CLIMB = 4
-local MAX_TURN = 0.015
-local THROTTLE = 0.1
-local CLIMB_STEP = 0.075
-local TURN_STEP = 0.001
-local SPEED_LOSS, CLIMB_LOSS, TURN_LOSS = 0.02, 0.03, 0.0003
+local TOP_SPEED, REVERSE_SPEED = 6, 2.5
+local TOP_CLIMB = 4
+local TOP_TURN = 0.8
+local ACCELERATION = 4 -- nodes/s per second
+local DRAG = 1.2
+local CLIMB_RATE = 6
+local TURN_RATE = 1.6
 local BUOYANCY = 10
+local BOARDING_HEIGHT = -0.5
 
-local function sign(n)
-	return n > 0 and 1 or n < 0 and -1 or 0
-end
-
--- Moves n towards zero by amount, without crossing it.
-local function shrink(n, amount)
-	local reduced = n - amount * sign(n)
-	return sign(reduced) == sign(n) and reduced or 0
-end
-
-local function limit(n, max)
-	return math.max(-max, math.min(max, n))
+-- Moves `value` towards `target` by at most `step`.
+local function approach(value, target, step)
+	if value < target then
+		return math.min(value + step, target)
+	end
+	return math.max(value - step, target)
 end
 
 local function in_liquid(pos)
-	local def = core.registered_nodes[core.get_node({x = pos.x, y = pos.y - 1.5, z = pos.z}).name]
-	return def and (def.liquidtype == "source" or def.liquidtype == "flowing")
+	local node = core.get_node({x = pos.x, y = pos.y - 1.5, z = pos.z})
+	local def = core.registered_nodes[node.name]
+	return def ~= nil and (def.liquidtype == "source" or def.liquidtype == "flowing")
 end
 
-local function register_airboat(id, description, hex)
+local function is_creative(name)
+	return creative and creative.is_enabled_for and creative.is_enabled_for(name)
+end
+
+local function leave(boat, player)
+	boat.driver = nil
+	boat.cruise = false
+	bc_core.player_unboard(player)
+end
+
+local function register_airboat(id, hex)
 	local item = "bc_airboat:airboat" .. id
+
 	local boat = {
 		initial_properties = {
 			physical = true,
@@ -44,10 +50,9 @@ local function register_airboat(id, description, hex)
 		},
 		driver = nil,
 		removed = false,
-		speed = 0,
-		climb = 0,
-		turn = 0,
 		cruise = false,
+		forward = 0, -- signed speed along the heading
+		turning = 0,
 		passenger_seat = {y = -7.8, z = -7.5},
 	}
 
@@ -61,9 +66,7 @@ local function register_airboat(id, description, hex)
 		end
 		local name = clicker:get_player_name()
 		if self.driver == name then
-			self.driver = nil
-			self.cruise = false
-			bc_core.player_unboard(clicker)
+			leave(self, clicker)
 			local pos = clicker:get_pos()
 			core.after(0.1, function()
 				clicker:set_pos(pos)
@@ -76,7 +79,7 @@ local function register_airboat(id, description, hex)
 				clicker:set_detach()
 			end
 			self.driver = name
-			bc_core.player_board(clicker, self.object, -0.5)
+			bc_core.player_board(clicker, self.object, BOARDING_HEIGHT)
 			clicker:set_look_horizontal(self.object:get_yaw())
 		end
 	end
@@ -87,18 +90,14 @@ local function register_airboat(id, description, hex)
 		end
 		local name = puncher:get_player_name()
 		if self.driver == name then
-			self.driver = nil
-			bc_core.player_unboard(puncher)
+			leave(self, puncher)
 		end
 		if self.driver then
 			return
 		end
 		self.removed = true
-		-- creative players only get one if they have none
 		local inv = puncher:get_inventory()
-		local creative_mode = creative and creative.is_enabled_for
-			and creative.is_enabled_for(name)
-		if not creative_mode or not inv:contains_item("main", item) then
+		if not (is_creative(name) and inv:contains_item("main", item)) then
 			local leftover = inv:add_item("main", item)
 			if not leftover:is_empty() then
 				core.add_item(self.object:get_pos(), leftover)
@@ -109,67 +108,53 @@ local function register_airboat(id, description, hex)
 		end)
 	end
 
-	local function apply_controls(self)
-		local player = core.get_player_by_name(self.driver)
+	-- Reads the keys of the driver: the wanted speed, climb and turning.
+	local function wishes(self)
+		local player = self.driver and core.get_player_by_name(self.driver)
 		if not player then
 			self.driver = nil
 			self.cruise = false
-			return
+			return 0, 0, 0, false
 		end
 		local ctrl = player:get_player_control()
 		if ctrl.up and ctrl.down then
 			if not self.cruise then
-				self.cruise = true
 				core.chat_send_player(self.driver, "[airboat] Cruise on")
 			end
-		elseif ctrl.down then
-			self.speed = self.speed - THROTTLE
-			if self.cruise then
-				self.cruise = false
-				core.chat_send_player(self.driver, "[airboat] Cruise off")
-			end
+			self.cruise = true
+		elseif ctrl.down and self.cruise then
+			self.cruise = false
+			core.chat_send_player(self.driver, "[airboat] Cruise off")
+		end
+		local speed, throttle = 0, false
+		if ctrl.down and not ctrl.up then
+			speed, throttle = -REVERSE_SPEED, true
 		elseif ctrl.up or self.cruise then
-			self.speed = self.speed + THROTTLE
+			speed, throttle = TOP_SPEED, true
 		end
-		if ctrl.left then
-			self.turn = self.turn + TURN_STEP
-		elseif ctrl.right then
-			self.turn = self.turn - TURN_STEP
-		end
-		if ctrl.jump then
-			self.climb = self.climb + CLIMB_STEP
-		elseif ctrl.sneak then
-			self.climb = self.climb - CLIMB_STEP
-		end
+		local climb = (ctrl.jump and TOP_CLIMB) or (ctrl.sneak and -TOP_CLIMB) or 0
+		local turn = (ctrl.left and TOP_TURN) or (ctrl.right and -TOP_TURN) or 0
+		return speed, climb, turn, throttle
 	end
 
 	function boat.on_step(self, dtime)
 		local obj = self.object
-		local vel = obj:get_velocity()
-		-- keep the direction of travel (forward or backward) from the last step
-		self.speed = math.sqrt(vel.x ^ 2 + vel.z ^ 2) * sign(self.speed)
-		self.climb = vel.y
+		local velocity = obj:get_velocity()
+		local speed, climb, turn, throttle = wishes(self)
 
-		if self.driver then
-			apply_controls(self)
-		end
-
-		if self.speed == 0 and self.turn == 0 and self.climb == 0 then
-			return
-		end
-
-		self.speed = limit(shrink(self.speed, SPEED_LOSS), MAX_SPEED)
-		self.turn = limit(shrink(self.turn, TURN_LOSS), MAX_TURN)
-		self.climb = limit(shrink(self.climb, CLIMB_LOSS), MAX_CLIMB)
+		local grip = throttle and ACCELERATION or DRAG
+		self.forward = approach(self.forward, speed, grip * dtime)
+		self.turning = approach(self.turning, turn, TURN_RATE * dtime)
+		local rise = approach(velocity.y, climb, CLIMB_RATE * dtime)
 
 		local yaw = obj:get_yaw()
 		obj:set_velocity({
-			x = -math.sin(yaw) * self.speed,
-			y = self.climb,
-			z = math.cos(yaw) * self.speed,
+			x = -math.sin(yaw) * self.forward,
+			y = rise,
+			z = math.cos(yaw) * self.forward,
 		})
 		obj:set_acceleration({x = 0, y = in_liquid(obj:get_pos()) and BUOYANCY or 0, z = 0})
-		obj:set_yaw(yaw + (1 + dtime) * self.turn)
+		obj:set_yaw(yaw + self.turning * dtime)
 	end
 
 	core.register_entity(item, boat)
@@ -193,14 +178,12 @@ local function register_airboat(id, description, hex)
 				return def.on_rightclick(under, node, placer, itemstack, pointed_thing)
 					or itemstack
 			end
-
 			local entity = core.add_entity({x = under.x, y = under.y + 2, z = under.z}, item)
 			if entity then
 				if placer then
 					entity:set_yaw(placer:get_look_horizontal())
 				end
-				local name = placer and placer:get_player_name() or ""
-				if not (creative and creative.is_enabled_for and creative.is_enabled_for(name)) then
+				if not is_creative(placer and placer:get_player_name() or "") then
 					itemstack:take_item()
 				end
 			end
@@ -209,6 +192,6 @@ local function register_airboat(id, description, hex)
 	})
 end
 
-for _, color in ipairs(source_list) do
-	register_airboat(color[1], color[2], color[3])
+for _, entry in ipairs(source_list) do
+	register_airboat(entry[1], entry[3])
 end

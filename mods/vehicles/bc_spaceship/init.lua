@@ -1,264 +1,197 @@
+-- Spaceship: a flying ship. up/down: throttle and brake, up+down together: cruise
+-- control, left/right: turn, jump/sneak: climb/descend.
 
-for i in ipairs(source_list) do
-	local name = source_list[i][1]
-	local description = source_list[i][2]
-	local colour = source_list[i][3]
+local TOP_SPEED, REVERSE_SPEED = 7, 3
+local TOP_CLIMB = 4
+local TOP_TURN = 0.9
+local ACCELERATION = 4 -- nodes/s per second
+local DRAG = 1.2
+local CLIMB_RATE = 6
+local TURN_RATE = 1.6
+local BUOYANCY = 10
+local BOARDING_HEIGHT = 5.5
 
--- Functions
-
-local function get_sign(i)
-	if i == 0 then
-		return 0
-	else
-		return i / math.abs(i)
+-- Moves `value` towards `target` by at most `step`.
+local function approach(value, target, step)
+	if value < target then
+		return math.min(value + step, target)
 	end
+	return math.max(value - step, target)
 end
 
-
-local function get_velocity(v, yaw, y)
-	local x = -math.sin(yaw) * v
-	local z =  math.cos(yaw) * v
-	return {x = x, y = y, z = z}
+local function in_liquid(pos)
+	local node = core.get_node({x = pos.x, y = pos.y - 1.5, z = pos.z})
+	local def = core.registered_nodes[node.name]
+	return def ~= nil and (def.liquidtype == "source" or def.liquidtype == "flowing")
 end
 
-
-local function get_v(v)
-	return math.sqrt(v.x ^ 2 + v.z ^ 2)
+local function is_creative(name)
+	return creative and creative.is_enabled_for and creative.is_enabled_for(name)
 end
 
+local function leave(ship, player)
+	ship.driver = nil
+	ship.cruise = false
+	bc_core.player_unboard(player)
+end
 
--- Spaceship entity
+local function register_spaceship(id, hex)
+	local item = "bc_spaceship:spaceship" .. id
 
-local spaceship = {
+	local ship = {
 		initial_properties = {
-		physical = true,
-		collide_with_objects = false, -- Workaround fix for a MT engine bug
-		collisionbox = {-2, -1.5, -2.25, 2, 1.5, 3.5},
-		visual = "mesh",
-		mesh = "spaceship.obj",
-		textures = bc_core.vehicle_textures(colour),
-		backface_culling = false,
-	},
+			physical = true,
+			collide_with_objects = false,
+			collisionbox = {-2, -1.5, -2.25, 2, 1.5, 3.5},
+			visual = "mesh",
+			mesh = "spaceship.obj",
+			textures = bc_core.vehicle_textures(hex),
+			backface_culling = false,
+		},
+		driver = nil,
+		removed = false,
+		cruise = false,
+		forward = 0, -- signed speed along the heading
+		turning = 0,
+		passenger_seat = {y = -1.8, z = -8},
+	}
 
-	-- Custom fields
-	driver = nil,
-	removed = false,
-	v = 0,
-	vy = 0,
-	rot = 0,
-	auto = false,
-	passenger_seat = {y = -1.8, z = -8},
-}
-
-
-function spaceship.on_rightclick(self, clicker)
-	if not clicker or not clicker:is_player() then
-		return
+	function ship.on_activate(self)
+		self.object:set_armor_groups({immortal = 1})
 	end
-	local name = clicker:get_player_name()
-	if self.driver and name == self.driver then
-		-- Detach
-		self.driver = nil
-		self.auto = false
-		bc_core.player_unboard(clicker)
-		local pos = clicker:get_pos()
-		minetest.after(0.1, function()
-			clicker:set_pos(pos)
-		end)
-	elseif not self.driver then
-		-- Attach
-		local attach = clicker:get_attach()
-		if attach and attach:get_luaentity() then
-			local luaentity = attach:get_luaentity()
-			if luaentity.driver then
-				luaentity.driver = nil
-			end
-			clicker:set_detach()
+
+	function ship.on_rightclick(self, clicker)
+		if not (clicker and clicker:is_player()) then
+			return
 		end
-		self.driver = name
-		bc_core.player_board(clicker, self.object, 5.5)
-		clicker:set_look_horizontal(self.object:get_yaw())
+		local name = clicker:get_player_name()
+		if self.driver == name then
+			leave(self, clicker)
+			local pos = clicker:get_pos()
+			core.after(0.1, function()
+				clicker:set_pos(pos)
+			end)
+		elseif not self.driver then
+			local parent = clicker:get_attach()
+			local entity = parent and parent:get_luaentity()
+			if entity then
+				entity.driver = nil
+				clicker:set_detach()
+			end
+			self.driver = name
+			bc_core.player_board(clicker, self.object, BOARDING_HEIGHT)
+			clicker:set_look_horizontal(self.object:get_yaw())
+		end
 	end
-end
 
-
-function spaceship.on_activate(self, staticdata, dtime_s)
-	self.object:set_armor_groups({immortal = 1})
-end
-
-
-function spaceship.on_punch(self, puncher)
-	if not puncher or not puncher:is_player() or self.removed then
-		return
-	end
-
-	local name = puncher:get_player_name()
-	if self.driver and name == self.driver then
-		-- Detach
-		self.driver = nil
-		bc_core.player_unboard(puncher)
-	end
-	if not self.driver then
-		-- Move to inventory
+	function ship.on_punch(self, puncher)
+		if not (puncher and puncher:is_player()) or self.removed then
+			return
+		end
+		local name = puncher:get_player_name()
+		if self.driver == name then
+			leave(self, puncher)
+		end
+		if self.driver then
+			return
+		end
 		self.removed = true
 		local inv = puncher:get_inventory()
-		if not (creative and creative.is_enabled_for
-				and creative.is_enabled_for(name))
-				or not inv:contains_item("main", "bc_spaceship:spaceship" ..name) then
-			local leftover = inv:add_item("main", "bc_spaceship:spaceship" ..name)
+		if not (is_creative(name) and inv:contains_item("main", item)) then
+			local leftover = inv:add_item("main", item)
 			if not leftover:is_empty() then
-				minetest.add_item(self.object:get_pos(), leftover)
+				core.add_item(self.object:get_pos(), leftover)
 			end
 		end
-		minetest.after(0.1, function()
+		core.after(0.1, function()
 			self.object:remove()
 		end)
 	end
-end
 
-
-function spaceship.on_step(self, dtime)
-	self.v = get_v(self.object:get_velocity()) * get_sign(self.v)
-	self.vy = self.object:get_velocity().y
-
-	-- Controls
-	if self.driver then
-		local driver_objref = minetest.get_player_by_name(self.driver)
-		if driver_objref then
-			local ctrl = driver_objref:get_player_control()
-			if ctrl.up and ctrl.down then
-				if not self.auto then
-					self.auto = true
-					minetest.chat_send_player(self.driver,
-						"[spaceship] Cruise on")
-				end
-			elseif ctrl.down then
-				self.v = self.v - 0.1
-				if self.auto then
-					self.auto = false
-					minetest.chat_send_player(self.driver,
-						"[spaceship] Cruise off")
-				end
-			elseif ctrl.up or self.auto then
-				self.v = self.v + 0.1
-			end
-			if ctrl.left then
-				self.rot = self.rot + 0.001
-			elseif ctrl.right then
-				self.rot = self.rot - 0.001
-			end
-			if ctrl.jump then
-				self.vy = self.vy + 0.075
-			elseif ctrl.sneak then
-				self.vy = self.vy - 0.075
-			end
-		else
-			-- Player left server while driving
-			-- In MT 5.0.0 use 'bc_spaceship:on_detach_child()' to do this
+	-- Reads the keys of the driver: the wanted speed, climb and turning.
+	local function wishes(self)
+		local player = self.driver and core.get_player_by_name(self.driver)
+		if not player then
 			self.driver = nil
-			self.auto = false
-			minetest.log("warning", "[spaceship] Driver left server while" ..
-				" driving. This may cause some 'Pushing ObjectRef to" ..
-				" removed/deactivated object' warnings.")
+			self.cruise = false
+			return 0, 0, 0, false
 		end
+		local ctrl = player:get_player_control()
+		if ctrl.up and ctrl.down then
+			if not self.cruise then
+				core.chat_send_player(self.driver, "[spaceship] Cruise on")
+			end
+			self.cruise = true
+		elseif ctrl.down and self.cruise then
+			self.cruise = false
+			core.chat_send_player(self.driver, "[spaceship] Cruise off")
+		end
+		local speed, throttle = 0, false
+		if ctrl.down and not ctrl.up then
+			speed, throttle = -REVERSE_SPEED, true
+		elseif ctrl.up or self.cruise then
+			speed, throttle = TOP_SPEED, true
+		end
+		local climb = (ctrl.jump and TOP_CLIMB) or (ctrl.sneak and -TOP_CLIMB) or 0
+		local turn = (ctrl.left and TOP_TURN) or (ctrl.right and -TOP_TURN) or 0
+		return speed, climb, turn, throttle
 	end
 
-	-- Early return for stationary vehicle
-	if self.v == 0 and self.rot == 0 and self.vy == 0 then
-		self.object:set_pos(self.object:get_pos())
-		return
+	function ship.on_step(self, dtime)
+		local obj = self.object
+		local velocity = obj:get_velocity()
+		local speed, climb, turn, throttle = wishes(self)
+
+		local grip = throttle and ACCELERATION or DRAG
+		self.forward = approach(self.forward, speed, grip * dtime)
+		self.turning = approach(self.turning, turn, TURN_RATE * dtime)
+		local rise = approach(velocity.y, climb, CLIMB_RATE * dtime)
+
+		local yaw = obj:get_yaw()
+		obj:set_velocity({
+			x = -math.sin(yaw) * self.forward,
+			y = rise,
+			z = math.cos(yaw) * self.forward,
+		})
+		obj:set_acceleration({x = 0, y = in_liquid(obj:get_pos()) and BUOYANCY or 0, z = 0})
+		obj:set_yaw(yaw + self.turning * dtime)
 	end
 
-	-- Reduction and limiting of linear speed
-	local s = get_sign(self.v)
-	self.v = self.v - 0.02 * s
-	if s ~= get_sign(self.v) then
-		self.v = 0
-	end
-	if math.abs(self.v) > 6 then
-		self.v = 6 * get_sign(self.v)
-	end
+	core.register_entity(item, ship)
 
-	-- Reduction and limiting of rotation
-	local sr = get_sign(self.rot)
-	self.rot = self.rot - 0.0003 * sr
-	if sr ~= get_sign(self.rot) then
-		self.rot = 0
-	end
-	if math.abs(self.rot) > 0.015 then
-		self.rot = 0.015 * get_sign(self.rot)
-	end
+	core.register_craftitem(item, {
+		description = "spaceship " .. id,
+		inventory_image = "spaceship_spaceship_inv.png^[colorize:#" .. hex .. ":70",
+		wield_image = "blank.png",
+		wield_scale = {x = 4, y = 4, z = 4},
+		liquids_pointable = true,
 
-	-- Reduction and limiting of vertical speed
-	local sy = get_sign(self.vy)
-	self.vy = self.vy - 0.03 * sy
-	if sy ~= get_sign(self.vy) then
-		self.vy = 0
-	end
-	if math.abs(self.vy) > 4 then
-		self.vy = 4 * get_sign(self.vy)
-	end
-
-	local new_acce = {x = 0, y = 0, z = 0}
-	-- Bouyancy in liquids
-	local p = self.object:get_pos()
-	p.y = p.y - 1.5
-	local def = minetest.registered_nodes[minetest.get_node(p).name]
-	if def and (def.liquidtype == "source" or def.liquidtype == "flowing") then
-		new_acce = {x = 0, y = 10, z = 0}
-	end
-
-	self.object:set_pos(self.object:get_pos())
-	self.object:set_velocity(get_velocity(self.v, self.object:get_yaw(), self.vy))
-	self.object:setacceleration(new_acce)
-	self.object:set_yaw(self.object:get_yaw() + (1 + dtime) * self.rot)
+		on_place = function(itemstack, placer, pointed_thing)
+			if pointed_thing.type ~= "node" then
+				return itemstack
+			end
+			local under = pointed_thing.under
+			local node = core.get_node(under)
+			local def = core.registered_nodes[node.name]
+			if def and def.on_rightclick
+					and not (placer and placer:is_player() and placer:get_player_control().sneak) then
+				return def.on_rightclick(under, node, placer, itemstack, pointed_thing)
+					or itemstack
+			end
+			local entity = core.add_entity({x = under.x, y = under.y + 2, z = under.z}, item)
+			if entity then
+				if placer then
+					entity:set_yaw(placer:get_look_horizontal())
+				end
+				if not is_creative(placer and placer:get_player_name() or "") then
+					itemstack:take_item()
+				end
+			end
+			return itemstack
+		end,
+	})
 end
 
-
-minetest.register_entity("bc_spaceship:spaceship" ..name , spaceship)
-
-
--- Craftitem
-
-minetest.register_craftitem("bc_spaceship:spaceship" .. name, {
-	description = "spaceship " .. name,
-	inventory_image = "spaceship_spaceship_inv.png^[colorize:#"..colour..":70",
-wield_image = "blank.png",
-	wield_scale = {x = 4, y = 4, z = 4},
-	liquids_pointable = true,
-
-	on_place = function(itemstack, placer, pointed_thing)
-		local under = pointed_thing.under
-		local node = minetest.get_node(under)
-		local udef = minetest.registered_nodes[node.name]
-
-		-- Run any on_rightclick function of pointed node instead
-		if udef and udef.on_rightclick and
-				not (placer and placer:is_player() and
-				placer:get_player_control().sneak) then
-			return udef.on_rightclick(under, node, placer, itemstack,
-				pointed_thing) or itemstack
-		end
-
-		if pointed_thing.type ~= "node" then
-			return itemstack
-		end
-
-		pointed_thing.under.y = pointed_thing.under.y + 2
-		local spaceship = minetest.add_entity(pointed_thing.under,
-			"bc_spaceship:spaceship" ..name)
-		if spaceship then
-			if placer then
-				spaceship:set_yaw(placer:get_look_horizontal())
-			end
-			local player_name = placer and placer:get_player_name() or ""
-			if not (creative and creative.is_enabled_for and
-					creative.is_enabled_for(player_name)) then
-				itemstack:take_item()
-			end
-		end
-		return itemstack
-	end,
-})
-
+for _, entry in ipairs(source_list) do
+	register_spaceship(entry[1], entry[3])
 end
