@@ -88,7 +88,7 @@ def block_sound(freq, seconds, rate, grit):
 save("base/bc_core", "default_dig_blockcolor.1.ogg", block_sound(300, 0.2, 22, 0.7))
 save("base/bc_core", "default_dug_blockcolor.1.ogg", block_sound(200, 0.24, 18, 0.9))
 save("base/bc_core", "default_place_blockcolor.1.ogg", block_sound(420, 0.16, 28, 0.35))
-save("base/bc_core", "default_footsteep_blockcolor.1.ogg", block_sound(150, 0.18, 26, 0.6), 0.6)
+save("base/bc_core", "default_footstep_blockcolor.1.ogg", block_sound(150, 0.18, 26, 0.6), 0.6)
 
 # doors
 def door(opening):

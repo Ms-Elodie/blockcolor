@@ -1,4 +1,4 @@
--- mods/default/aliases.lua
+-- Old block names that now resolve to the plain colours
 
 -- Aliases to support loading worlds using nodes following the old naming convention
 -- These can also be helpful when using chat commands, for example /giveme
