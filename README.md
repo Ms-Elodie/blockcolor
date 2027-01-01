@@ -1,6 +1,9 @@
 # Blockcolor
 
-**Version 2.5 — La vie au village**
+**Version 2.5 — Reborn**
+
+This release is a rebirth of the game: rewritten code, a redesigned phone,
+fixed driving, villagers with lives of their own, and more.
 
 **World generation:** New worlds use flat mapgen and automatically receive a
 city in the standard layout. To opt into the island layout, enable
