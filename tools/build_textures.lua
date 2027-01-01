@@ -195,3 +195,135 @@ for y = 4, 27 do
 	end
 end
 save(flag, "mods/decor/bc_flags/textures/flags.png")
+
+local function rgb(r, g, b) return {r, g, b, 255} end
+local function disc(image, cx, cy, radius, color)
+	for y = cy - radius, cy + radius do
+		for x = cx - radius, cx + radius do
+			if (x - cx) ^ 2 + (y - cy) ^ 2 <= radius * radius + 0.5 then put(image, x, y, color) end
+		end
+	end
+end
+
+-- Shield masks: the painted part of the shield face is opaque.
+local WHITE = rgb(255, 255, 255)
+local chevron = canvas(16, 16)
+for x = 0, 15 do
+	local top = 4 + math.floor((7.5 - math.abs(x - 7.5)) * 0.8)
+	for y = top - 2, top + 1 do put(chevron, x, y, WHITE) end
+end
+save(chevron, "mods/blocks/bc_shields/textures/castle_shield_mask_chevron.png")
+local cross = canvas(16, 16)
+fill(cross, 6, 0, 9, 15, WHITE)
+fill(cross, 0, 5, 15, 8, WHITE)
+save(cross, "mods/blocks/bc_shields/textures/castle_shield_mask_cross.png")
+local slash = canvas(16, 16)
+for i = 0, 15 do fill(slash, i - 1, 15 - i, i + 1, 15 - i, WHITE) end
+save(slash, "mods/blocks/bc_shields/textures/castle_shield_mask_slash.png")
+
+-- Egg: a pale egg, and the mask that shows the mob's texture on it.
+local egg, egg_mask = canvas(16, 16), canvas(16, 16)
+for y = 1, 14 do
+	local half = math.floor(math.sin((y - 0.5) / 14 * math.pi) ^ 0.8 * (y > 7 and 5.5 or 4.3) + 0.5)
+	for x = 8 - half, 7 + half do
+		put(egg, x, y, (x + y) % 5 == 0 and rgb(225, 215, 190) or rgb(242, 234, 212))
+		if (x * 3 + y * 5) % 7 < 2 then put(egg_mask, x, y, WHITE) end
+	end
+end
+save(egg, "mods/nature/bc_animals/textures/mobs_chicken_egg.png")
+save(egg_mask, "mods/nature/bc_animals/textures/mobs_chicken_egg_overlay.png")
+
+-- Exhaust smoke puff.
+local smoke = canvas(6, 6)
+disc(smoke, 2, 2, 2, {200, 200, 200, 230})
+disc(smoke, 3, 3, 2, {235, 235, 235, 230})
+save(smoke, "mods/vehicles/bc_cars/textures/driftcar_smoke.png")
+
+-- Car icons, seen from the side.
+local function car(name, body, roof, mark)
+	local image = canvas(16, 16)
+	fill(image, 1, 8, 14, 11, body)
+	fill(image, 4, 5, 11, 7, roof)
+	fill(image, 5, 6, 6, 7, rgb(170, 210, 235))
+	fill(image, 9, 6, 10, 7, rgb(170, 210, 235))
+	if mark then mark(image) end
+	disc(image, 4, 12, 1, rgb(30, 30, 30))
+	disc(image, 11, 12, 1, rgb(30, 30, 30))
+	save(image, "mods/vehicles/bc_cars/textures/driftcar_" .. name .. ".png")
+end
+car("ambulance", grey(245), grey(235), function(i)
+	fill(i, 7, 8, 8, 11, rgb(210, 40, 40)); fill(i, 6, 9, 9, 10, rgb(210, 40, 40))
+end)
+car("firetruck", rgb(200, 35, 35), rgb(215, 60, 60), function(i) fill(i, 1, 10, 14, 10, rgb(240, 200, 60)) end)
+car("police", rgb(40, 70, 150), grey(240), function(i)
+	fill(i, 6, 3, 7, 4, rgb(220, 40, 40)); fill(i, 8, 3, 9, 4, rgb(60, 110, 230))
+end)
+car("post", rgb(240, 200, 50), rgb(245, 215, 90), function(i) fill(i, 7, 9, 8, 10, rgb(50, 50, 50)) end)
+car("taxi", rgb(245, 205, 40), rgb(250, 220, 80), function(i)
+	fill(i, 6, 3, 9, 4, grey(250))
+	for x = 1, 13, 2 do put(i, x, 11, grey(30)) end
+end)
+
+-- Scooter and its paint mask (the mask is multiplied by the colour).
+local scooter, paint = canvas(16, 16), canvas(16, 16)
+fill(scooter, 3, 11, 12, 11, grey(70))
+fill(scooter, 11, 3, 11, 10, grey(90))
+fill(scooter, 9, 3, 13, 3, grey(50))
+for _, a in ipairs({{scooter, grey(30)}}) do
+	disc(a[1], 3, 12, 2, a[2]); disc(a[1], 12, 12, 2, a[2])
+end
+fill(scooter, 4, 7, 9, 10, grey(200))
+fill(paint, 4, 7, 9, 10, WHITE)
+fill(paint, 3, 9, 3, 10, WHITE)
+save(scooter, "mods/vehicles/bc_cars/textures/driftcar_scooter.png")
+save(paint, "mods/vehicles/bc_cars/textures/driftcar_scooter_paint.png")
+
+-- Torch: a stick with a flame, eight frames stacked downwards.
+local torch = canvas(16, 128)
+for frame = 0, 7 do
+	local top = frame * 16
+	fill(torch, 7, top + 7, 8, top + 15, rgb(150, 150, 150))
+	local sway = ({0, 1, 0, -1, 0, 1, 1, 0})[frame + 1]
+	local height = 4 + frame % 3
+	for h = 0, height do
+		local w = h < height - 1 and 1 or 0
+		fill(torch, 7 - w + sway * (h > 2 and 1 or 0), top + 6 - h, 8 + w + sway * (h > 2 and 1 or 0), top + 6 - h,
+			h < 2 and rgb(255, 255, 230) or rgb(255, 240, 180))
+	end
+end
+save(torch, "mods/decor/bc_torches/textures/abritorch_torch_on_floor_animated_white.png")
+
+-- Flower: stem, leaves and a round head.
+local flower = canvas(16, 16)
+fill(flower, 7, 7, 8, 15, rgb(90, 140, 70))
+fill(flower, 4, 11, 6, 12, rgb(90, 140, 70)); fill(flower, 9, 12, 11, 13, rgb(90, 140, 70))
+for _, p in ipairs({{7, 2}, {7, 6}, {4, 4}, {10, 4}}) do disc(flower, p[1] + 0, p[2] + 1, 2, grey(250)) end
+disc(flower, 8, 4, 1, rgb(240, 210, 60))
+save(flower, "mods/decor/bc_flowers/textures/flower_white.png")
+
+-- Trampoline: a padded top with a stitched rim, and the frame seen from the side.
+local top, sides = canvas(16, 16), canvas(16, 16)
+fill(top, 0, 0, 15, 15, grey(90))
+fill(top, 2, 2, 13, 13, grey(245))
+for i = 3, 12, 3 do fill(top, i, 2, i, 13, grey(215)); fill(top, 2, i, 13, i, grey(215)) end
+save(top, "mods/decor/bc_trampoline/textures/trampoline.png")
+fill(sides, 0, 0, 15, 15, grey(230))
+fill(sides, 0, 0, 15, 2, grey(90))
+for x = 1, 15, 4 do fill(sides, x, 3, x + 1, 15, grey(110)) end
+save(sides, "mods/decor/bc_trampoline/textures/trampoline_sides.png")
+
+-- Awards pop-up: a round badge and a dark rounded pill.
+local badge, pill = canvas(80, 80), canvas(420, 80)
+disc(badge, 40, 40, 38, rgb(0, 150, 175)); disc(badge, 40, 40, 32, rgb(0, 188, 212))
+for i = 0, 4 do
+	local a = -math.pi / 2 + i * 2 * math.pi / 5
+	local b = a + math.pi * 2 / 5 * 2
+	for t = 0, 1, 0.01 do
+		disc(badge, math.floor(40 + 22 * (math.cos(a) * (1 - t) + math.cos(b) * t) + 0.5),
+			math.floor(40 + 22 * (math.sin(a) * (1 - t) + math.sin(b) * t) + 0.5), 1, grey(250))
+	end
+end
+save(badge, "mods/player/bc_awards/textures/awards_popup_badge.png")
+fill(pill, 40, 0, 379, 79, {36, 52, 72, 235})
+disc(pill, 40, 40, 40, {36, 52, 72, 235}); disc(pill, 379, 40, 40, {36, 52, 72, 235})
+save(pill, "mods/player/bc_awards/textures/awards_popup_pill.png")
