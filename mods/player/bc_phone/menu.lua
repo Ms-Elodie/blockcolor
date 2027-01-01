@@ -12,6 +12,12 @@ inventory_plus.buttons = {}
 -- The page shown first.
 inventory_plus.default = "main"
 
+-- The page of the home screen each player is on.
+local home_pages = {}
+minetest.register_on_leaveplayer(function(player)
+	home_pages[player:get_player_name()] = nil
+end)
+
 local page_titles = {
 	settings = S("Settings"),
 	games = S("Games"),
@@ -991,23 +997,36 @@ if page == "planets" then
 			table.insert(apps, 3, {name = "contacts", icon = "contacts", label = S("Contacts")})
 		end
 
-		local columns, first, step_x, top, step_y, icon = 4, 0.98, 1.48, 1.7, 1.85, 1.1
+		local columns, rows, first, step_x, top, step_y, icon = 4, 4, 0.98, 1.48, 1.6, 1.7, 1.1
 		local caption = 1.46
 		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
 			"0.5,9.55;3.2,0.75", "3.8,9.55;2.1,0.75"
+		local pager_x, pager_y = 3.2, 8.6
 		if wide then
-			columns, first, step_x, top, step_y, icon = 8, 1.28, 2.15, 1.8, 2.7, 1.6
+			columns, rows, first, step_x, top, step_y, icon = 8, 2, 1.28, 2.15, 1.8, 2.7, 1.6
 			caption = 2.05
 			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
 				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
+			pager_x, pager_y = 8.8, 6.85
 		end
-		if #apps > columns * (wide and 2 or 4) then -- a tighter grid
-			if wide then
-				columns, first, step_x, caption = 9, 1.2, 1.9, 1.85
-			else
-				top, step_y, icon = 1.55, 1.53, 1
-			end
+
+		-- Apps beyond one screen go on further pages.
+		local per_page = columns * rows
+		local pages = math.ceil(#apps / per_page)
+		local page_no = math.max(1, math.min(pages, home_pages[player_name] or 1))
+		home_pages[player_name] = page_no
+		local shown = {}
+		for index = (page_no - 1) * per_page + 1, math.min(#apps, page_no * per_page) do
+			shown[#shown + 1] = apps[index]
 		end
+		if pages > 1 then
+			formspec = formspec
+				.. "button[" .. (pager_x - 1.7) .. "," .. pager_y .. ";0.9,0.6;home_prev;<]"
+				.. "button[" .. (pager_x + 0.8) .. "," .. pager_y .. ";0.9,0.6;home_next;>]"
+				.. bc_core.gui_caption(pager_x - 0.8, pager_y + 0.1, 1.6, 0.5, "home_page",
+					page_no .. " / " .. pages, player)
+		end
+		apps = shown
 		for index, app in ipairs(apps) do
 			local center = first + ((index - 1) % columns) * step_x
 			local y = top + math.floor((index - 1) / columns) * step_y
@@ -1082,6 +1101,14 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 
 	if games_menu.handle(player, formname, fields) then
+		return
+	end
+
+	if fields.home_prev or fields.home_next then
+		local name = player:get_player_name()
+		home_pages[name] = (home_pages[name] or 1) + (fields.home_next and 1 or -1)
+		inventory_plus.set_inventory_formspec(player,
+			inventory_plus.get_formspec(player, "main"))
 		return
 	end
 
