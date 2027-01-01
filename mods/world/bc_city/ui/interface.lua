@@ -127,8 +127,8 @@ return function(city)
 	})
 
 	core.register_chatcommand("city", {
-		params = "[create | cars | animals | weather rain|clear]",
-		description = S("City menu, additional city, traffic, animals, or weather."),
+		params = "[create | animals | weather rain|clear]",
+		description = S("City menu, additional city, animals, or weather."),
 		func = function(name, param)
 			local player = core.get_player_by_name(name)
 			if not player then return false end
@@ -142,17 +142,6 @@ return function(city)
 			end
 			if param == "create" then
 				return city.create(name, player:get_pos(), {additional = true})
-			end
-			if param == "cars" and core.registered_entities["bc_city:car"] then
-				if not city.traffic_enabled then
-					return false, S("City traffic is disabled in game settings.")
-				end
-				local site = city.sites[#city.sites]
-				if not site then return false, S("Build a city first.") end
-				site.blocks = site.blocks or {site.origin}
-				local block_index = #site.blocks
-				city.spawn_cars(site, block_index)
-				return true, S("Cars added to the latest city.")
 			end
 			if param == "animals" then
 				local site = city.sites[#city.sites]
@@ -170,7 +159,7 @@ return function(city)
 				return true, S("Weather changed to @1.", weather)
 			end
 			return false, S(
-				"Use: /city, /city create, /city cars, /city animals, /city weather rain|clear")
+				"Use: /city, /city create, /city animals, /city weather rain|clear")
 		end,
 	})
 

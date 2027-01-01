@@ -236,4 +236,29 @@ minetest.register_on_leaveplayer(function(player)
 	states[player:get_player_name()] = nil
 end)
 
+-- Shared with the encyclopedia of the web browser.
+dictionary.entries = entries
+
+-- The numbers of the entries whose word or definition contains the text, in the
+-- player's language, ignoring case and accents. Matching words come first.
+function dictionary.search(player, text)
+	local info = minetest.get_player_information
+		and minetest.get_player_information(player:get_player_name())
+	local language = info and info.lang_code or ""
+	local function plain(message)
+		return sort_key(minetest.get_translated_string
+			and minetest.get_translated_string(language, message) or message)
+	end
+	local wanted, words, others = sort_key(text), {}, {}
+	for number, entry in ipairs(entries) do
+		if plain(entry[1]):find(wanted, 1, true) then
+			words[#words + 1] = number
+		elseif plain(entry[2]):find(wanted, 1, true) then
+			others[#others + 1] = number
+		end
+	end
+	for _, number in ipairs(others) do words[#words + 1] = number end
+	return words
+end
+
 return dictionary

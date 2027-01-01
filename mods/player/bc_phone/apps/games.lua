@@ -605,8 +605,22 @@ local function draw_list(formspec, player, wide)
 		local record = entry.id == "memory"
 			and (score > 0 and S("Best: @1 moves", score) or "")
 			or S("Best score: @1", score)
+		local function icon(area)
+			return "image_button[" .. area .. ";bc_phone_game_" .. entry.id
+				.. ".png;game_open_" .. entry.id .. ";]"
+		end
+		if wide then
+			formspec = formspec
+				.. icon(("%.2f,%.2f;2.8,2.8"):format(x + 0.45, y))
+				.. button(x, y + 2.95, width, 0.85, "game_open_" .. entry.id,
+					entry.title, entry.color)
+		else
+			formspec = formspec
+				.. icon(("%.2f,%.2f;1,1"):format(x, y))
+				.. button(x + 1.15, y, width - 1.15, height, "game_open_" .. entry.id,
+					entry.title, entry.color)
+		end
 		formspec = formspec
-			.. button(x, y, width, height, "game_open_" .. entry.id, entry.title, entry.color)
 			.. "label[" .. (x + 0.1) .. "," .. (y + height + 0.3) .. ";"
 			.. minetest.formspec_escape(record) .. "]"
 	end

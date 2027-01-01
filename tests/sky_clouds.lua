@@ -23,6 +23,7 @@ local function near()
 		local dx, dz = def.pos.x - pos.x, def.pos.z - pos.z
 		assert(math.sqrt(dx * dx + dz * dz) <= 111, "a cloud is drawn too far away")
 		assert(def.playername == "elodie")
+		assert(def.pos.y >= pos.y + 30, "clouds stay in the sky")
 	end
 end
 

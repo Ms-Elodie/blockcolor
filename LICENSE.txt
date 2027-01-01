@@ -45,7 +45,7 @@ Hovercraft : Stuart Jones 
 HotAirBallons : Me Me and Me // mbb (Flying Carpet - Wuzzy)
 ComboBlock : Pithydon
 ComboBlock & ComboStair Model : Nathan (MinetestVideo) 
-Header and Logo : LMD, azekill_DIABLO & MrChiantos
+Header and Logo : LMD, azekill_DIABLO & Ms Elodie
 Inventory Icons : Xenon (xenonca)
 
 Minetest_Game and Others Mods :  Minetest Team (Look readme or license in mod directory).

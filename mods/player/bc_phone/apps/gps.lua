@@ -64,7 +64,7 @@ function gps.draw(formspec, player, wide)
 			.. card(wide and "1.8,2.2;6.8,1" or "0.45,2.2;2.65,1", "gps_home",
 				S("My plot"), "#2E7D32")
 			.. card(wide and "9,2.2;6.8,1" or "3.3,2.2;2.65,1", "gps_city",
-				S("City"), "#1565C0")
+				"BlockCity", "#1565C0")
 	end
 	local list = places(player)
 	for index, place in ipairs(list) do

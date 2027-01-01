@@ -63,6 +63,12 @@ assert(rename("  Marie-Hélène  "))
 assert(city.mayor_name() == "Marie-Hélène")
 assert(city.display_name({role = 4, name_ = "Elodie"}) == "Marie-Hélène")
 assert(city.display_name({role = 1, name_ = "Alex"}) == "Alex")
+-- A villager takes a new name; their identifier stays, an empty name undoes it.
+local alex = {role = 1, city_id = 1, name_ = "Alex"}
+city.set_villager_name("1:Alex", " Zoé ")
+assert(city.display_name(alex) == "Zoé" and city.resident_id(alex) == "1:Alex")
+city.set_villager_name("1:Alex", "")
+assert(city.display_name(alex) == "Alex")
 rename(string.rep("é", 30))
 assert(city.mayor_name() == string.rep("é", 20), "long names are cut on a letter")
 assert(rename("reset"))

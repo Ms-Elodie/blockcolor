@@ -33,6 +33,7 @@ return function(city)
 		local natural = core.get_content_id("bc_bicolor:slab_green_onc_slab_orange")
 		local rock = core.get_content_id("bc_color:black")
 		local snow = core.get_content_id("bc_color:white")
+		local trees = city.tree_content_ids and city.tree_content_ids() or {}
 
 		for x = tile.x, tile.x + TILE - 1 do
 			for z = tile.z, tile.z + TILE - 1 do
@@ -41,7 +42,7 @@ return function(city)
 				if height > 0 then
 					for y = base + 24, base - 24, -1 do
 						local id = data[area:index(x, y, z)]
-						if id ~= air then
+						if id ~= air and not trees[id] then
 							if id == grass or id == natural then ground = y end
 							break
 						end
@@ -49,7 +50,8 @@ return function(city)
 				end
 				for y = (ground or math.huge) + 1, base + height do
 					local index = area:index(x, y, z)
-					if data[index] == air and not core.is_protected(V(x, y, z), "") then
+					if (data[index] == air or trees[data[index]])
+							and not core.is_protected(V(x, y, z), "") then
 						local level = y - base
 						data[index] = level <= 12 and grass or level <= 27 and rock or snow
 					end

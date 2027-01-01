@@ -239,9 +239,13 @@ local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
 	mayor = dofile(path .. "/apps/mayor.lua"),
 	dictionary = dictionary_menu, animals = creator_menu,
+	web = assert(loadfile(path .. "/apps/web.lua"))(dictionary_menu, contacts_menu),
 	dances = dance_menu, sprays = sprays_menu,
 	piano = dofile(path .. "/apps/piano.lua"),
 	infos = dofile(path .. "/apps/infos.lua")}
+if minetest.get_modpath("bc_home") then
+	app_menus.myhome = dofile(path .. "/apps/home.lua")
+end
 
 -- Extra button above the cards of a collection.
 local header_buttons = {
@@ -260,10 +264,12 @@ page_titles.plans = S("Plans")
 page_titles.contacts = S("Contacts")
 page_titles.calculator = S("Calculator")
 page_titles.dictionary = S("Dictionary")
+page_titles.web = S("Internet")
 page_titles.dances = S("Dances")
 page_titles.sprays = S("Sprays")
 page_titles.piano = S("Piano")
 page_titles.infos = S("Infos")
+page_titles.myhome = S("My home")
 
 -- Grid of items, three per row (six in landscape), followed by the bottom toolbar.
 -- With a header, the grid starts lower to leave room for it.
@@ -380,18 +386,19 @@ end
 local wallpaper_names = {
 	night = S("Night blue"), black = S("Black"), ocean = S("Ocean"), sunset = S("Sunset"),
 	forest = S("Forest"), space = S("Space"), candy = S("Candy"), blocks = S("Blocks"),
+	os = "BlockColor OS",
 }
 
--- Miniatures of the screen, four per row; the chosen one is framed.
+-- Miniatures of the screen, five per row; the chosen one is framed.
 local function draw_wallpapers(formspec, player, wide)
 	local current = bc_core.get_wallpaper(player)
-	local width, height, x0, step_x, step_y = 1.2, 2.17, 0.4, 1.47, 3
+	local width, height, x0, step_x, step_y = 1, 1.81, 0.38, 1.16, 3
 	if wide then
-		width, height, x0, step_x, step_y = 3.6, 2.03, 1, 4, 2.85
+		width, height, x0, step_x, step_y = 3, 1.69, 0.7, 3.3, 2.85
 	end
 	for index, id in ipairs(bc_core.wallpapers) do
-		local x = x0 + ((index - 1) % 4) * step_x
-		local y = 1.8 + math.floor((index - 1) / 4) * step_y
+		local x = x0 + ((index - 1) % 5) * step_x
+		local y = 1.8 + math.floor((index - 1) / 5) * step_y
 		local field = "wallpaper_" .. id
 		if id == current then
 			formspec = formspec .. "box[" .. (x - 0.08) .. "," .. (y - 0.08)
@@ -401,9 +408,9 @@ local function draw_wallpapers(formspec, player, wide)
 		formspec = formspec
 			.. "style[" .. field .. ";border=false]"
 			.. "image_button[" .. x .. "," .. y .. ";" .. width .. "," .. height .. ";"
-			.. (wide and "bc_wall_" .. id .. ".png" or bc_core.wallpaper_texture(id))
+			.. bc_core.wallpaper_texture(id, wide)
 			.. ";" .. field .. ";]"
-			.. bc_core.gui_caption(x - 0.1, y + height + 0.13, width + 0.2, 0.55,
+			.. bc_core.gui_caption(x - 0.08, y + height + 0.13, width + 0.16, 0.8,
 				"caption_" .. index, wallpaper_names[id], player)
 	end
 	local back = wide and "2.7,8.2;5.8,0.85" or "0.45,9.4;5.5,0.75"
@@ -427,10 +434,17 @@ function inventory_plus.register_button(player, name, label)
 	buttons[name] = label
 end
 
+local redraw
+local lock = assert(loadfile(path .. "/apps/lock.lua"))(function(player) redraw(player) end)
+
 function inventory_plus.set_inventory_formspec(player, formspec)
 	if not formspec then
 		return
 	end
+	formspec = lock.decorate(player, formspec)
+	-- Boxes without an opacity are drawn half transparent, letting the
+	-- wallpaper show through the buttons and cards.
+	formspec = formspec:gsub("(box%[[^%]]-;#%x%x%x%x%x%x)%]", "%1FF]")
 	if minetest.settings:get_bool("creative_mode") then
 		-- the creative inventory sets its own formspec just after joining
 		minetest.after(0.01, function()
@@ -454,7 +468,7 @@ function inventory_plus.remember_screen(player, page)
 		{page = page, layout = layout_key(player), clock = bc_core.clock_text()}
 end
 
-local function redraw(player)
+function redraw(player)
 	local screen = screens[player:get_player_name()]
 	if not screen then return end
 	if screen.page == "village" then
@@ -490,8 +504,14 @@ minetest.register_globalstep(function(dtime)
 		local player = minetest.get_player_by_name(name)
 		-- Only the home screen follows the clock: redrawing the other pages
 		-- every half hour would lose their scroll position.
+		-- Redrawing replays a waiting animation, so the clock is only updated
+		-- then while keys are pressed: the phone is certainly shut.
+		local shut = player and (not lock.pending(player) or player.get_player_control
+			and (player:get_player_control().up or player:get_player_control().down
+				or player:get_player_control().left or player:get_player_control().right
+				or player:get_player_control().jump))
 		if player and (screen.layout ~= layout_key(player)
-				or screen.page == "main" and screen.clock ~= bc_core.clock_text()) then
+				or shut and screen.page == "main" and screen.clock ~= bc_core.clock_text()) then
 			redraw(player)
 		end
 	end
@@ -1061,6 +1081,7 @@ if page == "planets" then
 		local tools = {
 			app("palette", "palette", S("Palette")),
 			app("messages", "messages", S("Messages")),
+			app("web", "web", S("Internet")),
 			app("gps", "gps", S("GPS")),
 			app("plans", "plans", S("Plans")),
 			app("sprays", "sprays", S("Sprays")),
@@ -1095,6 +1116,9 @@ if page == "planets" then
 if minetest.registered_items["bc_city:road"] then
 	table.insert(categories[2].apps, 6, app("road", "road", S("Road")))
 end
+		if app_menus.myhome then
+			table.insert(categories[4].apps, 1, app("myhome", "myhome", S("My home")))
+		end
 
 		local columns, rows, first, step_x, top, step_y, icon = 4, 4, 0.98, 1.48, 1.6, 1.7, 1.1
 		local caption = 1.46
@@ -1183,6 +1207,7 @@ minetest.register_on_joinplayer(function(player)
 		player:set_camera({mode = camera_mode})
 	end
 
+	lock.boot(player)
 	minetest.after(1, function()
 
 		inventory_plus.set_inventory_formspec(player,
@@ -1242,6 +1267,13 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	end
 
 	if palette_menu.handle(player, fields) then
+		return
+	end
+
+	if fields.contact_social then
+		app_menus.web.open_profile(player, app_menus.contacts.selected_id(player))
+		inventory_plus.set_inventory_formspec(player,
+			inventory_plus.get_formspec(player, "web"))
 		return
 	end
 

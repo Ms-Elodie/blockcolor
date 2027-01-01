@@ -16,6 +16,16 @@ bc_core = {
 	registered_player_models = {["m.b3d"] = {textures = {}, animations = {}}},
 	furniture_tiles = function() return {} end,
 }
+-- The real layout of a double bed, without the rest of the bed mod.
+bc_beds = {double_parts = function(pos, param2, color)
+	local dx, dz = ({0, 1, 0, -1})[param2 + 1], ({1, 0, -1, 0})[param2 + 1]
+	local function part(name, x, z)
+		return {pos = V(pos.x + x, pos.y, pos.z + z),
+			name = "bc_beds:double_" .. name .. "_" .. color}
+	end
+	return {part("foot", 0, 0), part("footr", dz, -dx), part("head", dx, dz),
+		part("headr", dx + dz, dz - dx)}
+end}
 
 local entities, placed, goal = {}, {}, nil
 core = {
@@ -100,25 +110,74 @@ for _, plan in ipairs({"cabin", "bungalow"}) do
 			width = plan == "cabin" and 12 or 18, depth = plan == "cabin" and 10 or 14,
 			color = "red", roof = "black", door = "white"}
 		city.build_house(house, true)
-		local beds = 0
+		local beds, doubles = 0, 0
 		for x = 0, house.width do
 			for z = -house.depth, house.depth do
 				local node = placed[x .. ",0," .. z]
-				if node and node.name == "bc_beds:bed_bottom_red" then
+				-- facedir 0 points to +z and 2 points to -z
+				local ahead = node and node.param2 == 2 and -1 or 1
+				if node and node.name == "bc_beds:bed_bottom_yellow" then
 					beds = beds + 1
-					-- facedir 0 points to +z and 2 points to -z
-					local head = placed[x .. ",0," .. (z + (node.param2 == 2 and -1 or 1))]
-					assert(head and head.name == "bc_beds:bed_top_red",
+					local head = placed[x .. ",0," .. (z + ahead)]
+					assert(head and head.name == "bc_beds:bed_top_yellow",
 						"bed halves must line up in a " .. plan .. " with s=" .. s)
+				elseif node and node.name == "bc_beds:double_foot_red" then
+					doubles = doubles + 1
+					for part, offset in pairs({footr = {ahead, 0}, head = {0, ahead},
+							headr = {ahead, ahead}}) do
+						local other = placed[(x + offset[1]) .. ",0," .. (z + offset[2])]
+						assert(other and other.name == "bc_beds:double_" .. part .. "_red",
+							"the double bed must be whole in a " .. plan .. " with s=" .. s)
+					end
 				end
 			end
 		end
-		assert(beds == 1, "expected one bed in a " .. plan)
+		assert(beds == 1 and doubles == 1,
+			"expected the parents' double bed and the child's bed in a " .. plan)
 	end
 end
 
+-- The double bed must not go through a wall or a piece of furniture.
+local record = core.set_node
+for _, plan in ipairs({{name = "cabin", width = 12, depth = 10},
+		{name = "bungalow", width = 18, depth = 14},
+		{name = "standard", width = 24, depth = 16}}) do
+	for _, s in ipairs({1, -1}) do
+		local history = {}
+		core.set_node = function(pos, node)
+			local key = pos.x .. "," .. pos.y .. "," .. pos.z
+			history[key] = history[key] or {}
+			if node.name ~= "air" then table.insert(history[key], node.name) end
+		end
+		city.build_house({x = 0, y = 0, z = 0, s = s, plan = plan.name,
+			width = plan.width, depth = plan.depth,
+			color = "red", roof = "black", door = "white"}, true)
+		local parts = 0
+		for key, names in pairs(history) do
+			for _, name in ipairs(names) do
+				if name:find("^bc_beds:double_") then
+					parts = parts + 1
+					assert(#names == 1, "the double bed of a " .. plan.name .. " with s=" .. s
+						.. " overlaps " .. table.concat(names, " and ") .. " at " .. key)
+				end
+			end
+		end
+		assert(parts == 4, "expected one whole double bed in a " .. plan.name)
+	end
+end
+core.set_node = record
+
 -- A villager called from the phone joins the player, then follows them.
 dofile("mods/world/bc_city/life/phonebook.lua")(city)
+local numbers = {}
+for house_index = 1, 200 do
+	for role = 1, 4 do
+		local number = city.phone_number(1, house_index, role)
+		assert(number:match("^00 00 00 %d%d %d%d$") and not numbers[number],
+			"every villager has their own number, which cannot exist in real life")
+		numbers[number] = true
+	end
+end
 core.get_player_by_name = function(name) return name == "other" or name == "me" end
 local caller = {
 	get_player_name = function() return "me" end,
@@ -137,6 +196,23 @@ city.resident_name = function() return "Louis" end
 city.bonds["1:Alex 2+1:Sam"] = 20
 city.rename_resident({name = "Alex 2", city_id = 1, house = 5, role = 1})
 assert(city.bonds["1:Louis+1:Sam"] == 20 and city.bonds["1:Alex 2+1:Sam"] == nil)
+
+-- A villager whose house changed takes the new name and gender, and keeps the
+-- name the player chose.
+local stored = {["name:1:Nina"] = "Bob"}
+local saved_storage = city.storage
+city.storage = {
+	get_string = function(_, key) return stored[key] or "" end,
+	set_string = function(_, key, value) stored[key] = value end,
+}
+city.resident_name = function() return "Marc" end
+city.resident_gender = function() return "Male" end
+local moved = {name = "Nina", city_id = 1, house = 2, role = 2, gender = "Female"}
+city.rename_resident(moved)
+assert(moved.name == "Marc" and moved.gender == "Male")
+assert(stored["name:1:Marc"] == "Bob" and stored["name:1:Nina"] == "")
+city.storage, city.resident_gender = saved_storage, nil
+city.resident_name = function() return "Louis" end
 
 -- A villager rides in the back while somebody drives, then steps out.
 bc_core.island_worldgen_enabled = false

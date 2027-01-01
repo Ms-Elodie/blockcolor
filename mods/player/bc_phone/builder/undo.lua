@@ -22,14 +22,35 @@ function undo.count(player)
 	return #(history[player:get_player_name()] or {})
 end
 
--- The other half of a bed, or nil.
-function undo.bed_partner(pos, node)
-	local half, color = node.name:match("^bc_beds:bed_(%a+)_(%a+)$")
-	if half ~= "top" and half ~= "bottom" then return end
+-- The other parts of a bed: one for a single bed, three for a double one.
+function undo.bed_partners(pos, node)
+	local part, color = node.name:match("^bc_beds:double_(%a+)_(%a+)$")
+	if part then
+		local parts = bc_beds.double_parts(pos, node.param2, color)
+		for _, own in ipairs(parts) do
+			if own.name == node.name then
+				-- Dug from the right side: count from the left foot instead.
+				parts = bc_beds.double_parts(vector.subtract(pos,
+					vector.subtract(own.pos, pos)), node.param2, color)
+				break
+			end
+		end
+		local partners = {}
+		for _, other in ipairs(parts) do
+			if other.name ~= node.name then
+				partners[#partners + 1] = {pos = other.pos,
+					node = {name = other.name, param2 = node.param2}}
+			end
+		end
+		return partners
+	end
+	local half
+	half, color = node.name:match("^bc_beds:bed_(%a+)_(%a+)$")
+	if half ~= "top" and half ~= "bottom" then return {} end
 	local dir = minetest.facedir_to_dir(node.param2)
 	local other = half == "bottom" and "top" or "bottom"
-	return offset(pos, dir, half == "bottom" and 1 or -1),
-		{name = "bc_beds:bed_" .. other .. "_" .. color, param2 = node.param2}
+	return {{pos = offset(pos, dir, half == "bottom" and 1 or -1),
+		node = {name = "bc_beds:bed_" .. other .. "_" .. color, param2 = node.param2}}}
 end
 
 -- Restores the latest step which is still there; returns false when there is none.
@@ -56,9 +77,9 @@ end)
 
 minetest.register_on_dignode(function(pos, oldnode, digger)
 	local changes = {{pos = pos, before = oldnode, after = "air"}}
-	local partner_pos, partner = undo.bed_partner(pos, oldnode)
-	if partner then
-		changes[2] = {pos = partner_pos, before = partner, after = "air"}
+	local partners = undo.bed_partners(pos, oldnode)
+	for _, partner in ipairs(partners) do
+		changes[#changes + 1] = {pos = partner.pos, before = partner.node, after = "air"}
 	end
 	-- Doors keep an invisible node above them.
 	local side = oldnode.name:match("^bc_doors:.+_([ab])$")

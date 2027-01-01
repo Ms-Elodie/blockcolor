@@ -60,14 +60,12 @@ if type(saved) == "table" then
 			if valid_site(site) then
 				site.id = tonumber(site.id) or (#city.sites + 1)
 				site.blocks = type(site.blocks) == "table" and site.blocks or {site.origin}
-				site.traffic = type(site.traffic) == "table" and site.traffic or {}
 				city.sites[#city.sites + 1] = site
 			end
 		end
 	elseif valid_site(saved) then
 		saved.id = 1
 		saved.blocks = {saved.origin}
-		saved.traffic = {}
 		city.sites[1] = saved
 	end
 end
@@ -108,12 +106,22 @@ dofile(path .. "/world/environment.lua")(city)
 dofile(path .. "/world/forest.lua")(city)
 dofile(path .. "/world/mountain.lua")(city)
 dofile(path .. "/life/dialogue.lua")(city)
+dofile(path .. "/life/walking.lua")(city)
 dofile(path .. "/life/residents.lua")(city)
 dofile(path .. "/traffic/driving.lua")(city)
 dofile(path .. "/traffic/roads.lua")(city)
 dofile(path .. "/traffic/blocks.lua")(city)
 dofile(path .. "/world/town.lua")(city)
 city.storage = storage
+
+-- The town where players first appear is BlockCity.
+function bc_core.in_first_town(pos)
+	local site = city.sites[1]
+	if not site then return false end
+	local dx, dz = pos.x - site.origin.x, pos.z - site.origin.z
+	return dx >= 0 and dx < city.plot_width and dz >= 0 and dz < city.plot_depth
+end
+
 dofile(path .. "/life/dialogue_editor.lua")(city)
 dofile(path .. "/life/phonebook.lua")(city)
 dofile(path .. "/life/ambience.lua")(city)

@@ -73,8 +73,12 @@ assert(city.light_is_red(1), "the crossing road has the opposite colour")
 world[key(V(1, 1, 1))] = nil
 
 place(0, 0, 3, "bc_city:road_crosswalk")
-objects = {{is_player = function() return true end, get_luaentity = function() end}}
+local walker = V(0, 0.5, 3)
+objects = {{is_player = function() return true end, get_luaentity = function() end,
+	get_pos = function() return walker end}}
 assert(city.obey_road(car(), p, north, 0.1), "lets people cross")
+walker = V(3, 0.5, 3)
+assert(not city.obey_road(car(), p, north, 0.1), "not people beside the crossing")
 objects = {}
 assert(not city.obey_road(car(), p, north, 0.1))
 
@@ -136,6 +140,12 @@ use("bc_city:road_crosswalk", 1, 2)
 for x = -2, 2 do assert(at(x, 2) == "bc_city:road_crosswalk", "crossing spans the road") end
 assert(at(-3, 2) == "bc_city:pavement" and at(3, 2) == "bc_city:pavement",
 	"a crossing leaves the sidewalks")
+
+use("bc_city:road", 1, 2)
+assert(at(1, 2) == "bc_city:road" and at(0, 2) == "bc_city:road_crosswalk"
+	and at(-3, 2) == "bc_city:pavement", "inside a road, one block is replaced")
+use("bc_city:blue_road", 0, 1)
+assert(at(0, 1) == "bc_city:blue_road" and at(1, 1) == "bc_city:road", "in its colour")
 
 for x = -14, -6 do
 	for z = 0, 5 do place(x, 0, z, "bc_color:green") end

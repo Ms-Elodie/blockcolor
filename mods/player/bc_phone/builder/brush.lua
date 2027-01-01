@@ -35,14 +35,14 @@ function brush.paint(player, pos, color)
 	local player_name = player:get_player_name()
 	if minetest.is_protected(pos, player_name) then return end
 	local node = minetest.get_node(pos)
-	local partner_pos = undo.bed_partner(pos, node)
+	local partners = undo.bed_partners(pos, node)
 	local changes = {}
 	if not repaint(pos, node, color, changes) then
 		minetest.chat_send_player(player_name, S("This block cannot be painted."))
 		return
 	end
-	if partner_pos then
-		repaint(partner_pos, minetest.get_node(partner_pos), color, changes)
+	for _, partner in ipairs(partners) do
+		repaint(partner.pos, minetest.get_node(partner.pos), color, changes)
 	end
 	if #changes > 0 then
 		undo.record(player, changes)

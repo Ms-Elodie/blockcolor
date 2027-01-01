@@ -575,6 +575,17 @@ local ANIMATIONS = {
 			leg_r = {0, z = s * 28}, leg_l = {0, z = -s * 28},
 		}
 	end},
+	{"swim", 30, function(t)
+		local kick = sin(t * 4 * pi)
+		return {
+			body = {-65, y = -0.6, z = 0},
+			head = {45},
+			arm_r = {t * 360, z = 12}, arm_l = {t * 360 + 180, z = -12},
+			forearm_r = {20}, forearm_l = {20},
+			leg_r = {kick * 25}, leg_l = {-kick * 25},
+			shin_r = {12 + kick * 10}, shin_l = {12 - kick * 10},
+		}
+	end},
 }
 
 local function chunk(tag, data) return tag .. string.pack("<i4", #data) .. data end
@@ -657,7 +668,8 @@ local function build(bones, boxes, colors, columns)
 			if moves then
 				keys[#keys + 1] = floats(angles.x or 0, angles.y or pivot[2], angles.z or 0)
 			end
-			keys[#keys + 1] = floats(quaternion(x, angles.z and not moves and angles.z or 0))
+			-- A positive z lifts a right limb outwards, away from the head.
+			keys[#keys + 1] = floats(quaternion(x, angles.z and not moves and -angles.z or 0))
 		end
 		local content = chunk("BONE", table.concat(weights[name]))
 			.. chunk("KEYS", table.concat(keys))
@@ -679,15 +691,28 @@ local function save(path, data)
 	file:close()
 end
 
+-- The head alone and without bones, for the portraits of the phone.
+local function build_head(bones, boxes, colors, columns)
+	local head = {}
+	for _, box in ipairs(boxes) do
+		if box[1] == "head" then head[#head + 1] = box end
+	end
+	local mesh_chunk = mesh(bones, head, colors, columns)
+	return chunk("BB3D", string.pack("<i4", 1) .. chunk("NODE",
+		"head\0" .. floats(0, 0, 0, 1, 1, 1, 1, 0, 0, 0) .. mesh_chunk))
+end
+
 for name, female in pairs({female = true, male = false}) do
 	local bones, boxes = body_plan(female)
 	save("bc_character_" .. name .. ".b3d", build(bones, boxes, COLORS, COLUMNS))
+	save("bc_character_" .. name .. "_head.b3d", build_head(bones, boxes, COLORS, COLUMNS))
 end
 
 local elodie_colors = {}
 for index, color in ipairs(ELODIE) do elodie_colors[color[1]] = index - 1 end
 local bones, boxes = elodie_plan()
 save("bc_character_elodie.b3d", build(bones, boxes, elodie_colors, #ELODIE))
+save("bc_character_elodie_head.b3d", build_head(bones, boxes, elodie_colors, #ELODIE))
 
 -- The first person arm: the fist is at +y and the materials are the tiles of
 -- the hand node, skin then sleeve.

@@ -3,37 +3,17 @@ return function(city)
 	local S = city.S
 	local traceback = debug and debug.traceback or function(err) return tostring(err) end
 	local storage = core.get_mod_storage()
-	local default_population_limit = 16
+	-- Everyone by default: both parents and the child of every house.
+	local default_population_limit = 48
 	local max_population_limit = 48
 	local saved_traffic = storage:get_string("city_traffic_enabled")
 	city.traffic_enabled = saved_traffic == "" or saved_traffic == "true"
 	local saved_population = tonumber(storage:get_string("city_population_limit"))
 	city.population_limit = math.floor(math.max(0, math.min(max_population_limit,
 		saved_population or default_population_limit)))
-	-- One list of first names per neighbourhood, so that no two villagers share one.
-	local families = {
-		{color = "white", roof = "red", door = "blue",
-			names = {{"Alex", "Sam", "Lou"}, {"Louis", "Alice", "Chloe"},
-				{"Adam", "Jade", "Lea"}, {"Jules", "Manon", "Rose"}},
-			genders = {"Male", "Female", "Female"},
-			shirts = {"blue", "green", "orange"}},
-		{color = "yellow", roof = "black", door = "red",
-			names = {{"Hugo", "Nina", "Tom"}, {"Leo", "Sarah", "Nathan"},
-				{"Gabriel", "Julia", "Arthur"}, {"Raphael", "Eva", "Victor"}},
-			genders = {"Male", "Female", "Male"},
-			shirts = {"red", "pink", "green"}},
-		{color = "pink", roof = "pink", door = "white",
-			names = {{"Max", "Emma", "Zoe"}, {"Lucas", "Mila", "Anna"},
-				{"Ethan", "Louise", "Ines"}, {"Oscar", "Clara", "Camille"}},
-			genders = {"Male", "Female", "Female"},
-			shirts = {"black", "yellow", "pink"}},
-		{color = "orange", roof = "black", door = "white",
-			names = {{"Paul", "Lina", "Noah"}, {"Liam", "Juliette", "Axel"},
-				{"Theo", "Agathe", "Enzo"}, {"Nolan", "Lucie", "Gabin"}},
-			genders = {"Male", "Female", "Male"},
-			shirts = {"white", "blue", "red"}},
-	}
-	local resident_house_count = #families * #city.neighborhood_offsets
+	dofile(core.get_modpath("bc_city") .. "/world/households.lua")(city)
+	local families = city.families
+	local resident_house_count = city.resident_house_count
 
 	function city.resident_population_index(house, role)
 		return (role - 1) * resident_house_count + house
@@ -134,24 +114,35 @@ return function(city)
 			.. ".png^hair_" .. hair_color .. ".png^eyes_" .. eyes .. ".png"
 	end
 
-	local function resident_name(house_index, role)
-		local block_number = math.floor((house_index - 1) / #families) + 1
-		local names = families[(house_index - 1) % #families + 1].names
-		return names[(block_number - 1) % #names + 1][role]
-	end
-	city.resident_name = resident_name
-
 	-- The villagers who live in the village, whether or not they are loaded.
 	function city.census()
 		local list = {}
 		for _, site in ipairs(city.sites) do
 			local function add(name, house_index, role, gender)
-				local house = site.houses[house_index]
+				local house = city.home_house(site, house_index, role)
+				local index = (house_index - 1) % #families + 1
+				local partner_house, partner_role = city.partner_of(site, house_index, role)
+				local partner = partner_house
+					and site.id .. ":" .. city.resident_name(partner_house, partner_role, site)
 				list[#list + 1] = {
+					city_id = site.id,
+					house = house_index,
+					partner = partner,
+					single = city.is_single(site, house_index, role),
+					outfit_color = role ~= 4
+						and city.resident_family(site, house_index).shirts[role] or nil,
+					pants_color = role == 2 and "white" or "blue",
+					hair_color = hair[(index + role) % #hair + 1],
 					id = site.id .. ":" .. name,
-					name = role == 4 and city.mayor_name and city.mayor_name() or name,
+					first_name = name,
+					name = role == 4 and city.mayor_name and city.mayor_name()
+						or city.villager_name and city.villager_name(site.id .. ":" .. name, name)
+						or name,
 					role = role,
 					gender = gender,
+					couple = city.couple(house_index, role, site),
+					job = city.job_of and city.job_of(site, house_index, role),
+					number = city.phone_number(site.id, house_index, role),
 					home = city.at(house,
 						math.floor(house.width / 2), math.floor(house.depth / 2)),
 				}
@@ -159,17 +150,9 @@ return function(city)
 			if site.mayor_spawned and site.houses[3] then
 				add("Elodie", 3, 4, "Female")
 			end
-			local houses = math.min(#site.houses,
-				#(site.blocks or {site.origin}) * #families)
-			for house_index = 1, houses do
-				local family = families[(house_index - 1) % #families + 1]
-				for role = 1, 3 do
-					if city.resident_population_index(house_index, role)
-							<= city.population_limit then
-						add(resident_name(house_index, role), house_index, role,
-							family.genders[role])
-					end
-				end
+			for _, who in ipairs(city.identities(site)) do
+				add(city.resident_name(who.house, who.role, site), who.house, who.role,
+					city.resident_gender(who.house, who.role, site))
 			end
 		end
 		return list
@@ -178,7 +161,8 @@ return function(city)
 	local function resident_exists(site, block_number, house_index, role)
 		-- A villager called away from the village is still loaded elsewhere.
 		if city.live and city.live_resident
-				and city.live_resident(site.id .. ":" .. resident_name(house_index, role)) then
+				and city.live_resident(site.id .. ":"
+					.. city.resident_name(house_index, role, site)) then
 			return true
 		end
 		local origin = site.blocks[block_number]
@@ -254,60 +238,18 @@ return function(city)
 		end
 	end
 
-	-- What drives around each district: six vehicles taken in turn from this list.
+	-- What drives on the roads: vehicles taken in turn from this list.
 	local fleet = {
 		{color = "red"}, {kind = "police"}, {kind = "scooter", color = "blue"},
 		{kind = "taxi"}, {color = "yellow"}, {kind = "scooter", color = "pink"},
 		{color = "green"}, {kind = "ambulance"}, {kind = "scooter", color = "orange"},
 		{kind = "post"}, {color = "white"}, {kind = "firetruck"},
 	}
-	-- {x, z, next corner of the loop} inside a district.
-	local traffic_slots = {
-		{4, 22.5, 2}, {22, 22.5, 2}, {40, 22.5, 2},
-		{52, 25.5, 4}, {34, 25.5, 4}, {16, 25.5, 4},
-	}
 
-	function city.spawn_cars(site, block_index, automatic)
-		if not city.traffic_enabled then return false end
-		if not core.registered_entities["bc_city:car"] then return end
-		local block = site.blocks[block_index]
-		site.traffic = site.traffic or {}
-		local found = {}
-		if automatic then
-			for _, object in ipairs(core.get_objects_inside_radius(block, 110)) do
-				local entity = object:get_luaentity()
-				if entity and entity.name == "bc_city:car" and entity.city_id == site.id
-						and not entity.parked and not entity.road and entity.slot
-						and (entity.block_index or 1) == block_index then
-					found[entity.slot] = true
-				end
-			end
-		end
-		local added = {}
-		for slot, place in ipairs(traffic_slots) do
-			if not found[slot] then
-				local vehicle = fleet[((block_index - 1) * #traffic_slots + slot - 1)
-					% #fleet + 1]
-				local object = core.add_entity(V(block.x + place[1], block.y + 0.25,
-					block.z + place[2]), "bc_city:car", core.serialize({
-						city_id = site.id, block_index = block_index, slot = slot,
-						kind = vehicle.kind, color = vehicle.color or "white",
-						step = place[3],
-					}))
-				if not object then
-					for _, other in ipairs(added) do other:remove() end
-					city.log("warning", "Could not spawn traffic for city block "
-						.. block_index)
-					return false
-				end
-				added[#added + 1] = object
-			end
-		end
-		if automatic then
-			site.traffic[block_index] = true
-			city.save()
-		end
-		return true
+	local function service_spot(site, building)
+		if city.service_spot then return city.service_spot(site, building) end
+		return V(building.x + math.floor(building.width / 2),
+			building.y + 0.25, building.z + 2), nil
 	end
 
 	function city.spawn_service_vehicles(site, automatic)
@@ -319,16 +261,21 @@ return function(city)
 				local entity = object:get_luaentity()
 				if entity and entity.name == "bc_city:car" and entity.city_id == site.id
 						and entity.parked and entity.service then
-					found[entity.service] = true
+					found[entity.service] = object
 				end
 			end
 		end
 		for _, building in ipairs(site.public_buildings or {}) do
-			local pos = building.vehicle_color and V(
-				building.x + math.floor(building.width / 2),
-				building.y + 0.25, building.z + 2)
+			local pos = building.vehicle_color and service_spot(site, building)
+			local old = pos and found[building.key]
+			-- A vehicle left at the door moves into its new garage.
+			if old and site.garages and site.garages[building.key]
+					and vector.distance(old:get_pos(), pos) >= 8 then
+				old:remove()
+				old = nil
+			end
 			-- A player may have left a car in the way.
-			if pos and not found[building.key]
+			if pos and not old
 					and not (city.car_occupied and city.car_occupied(pos)) then
 				local object = core.add_entity(pos, "bc_city:car", core.serialize({
 					city_id = site.id,
@@ -364,7 +311,6 @@ return function(city)
 		storage:set_string("city_traffic_enabled", enabled and "true" or "false")
 		if not enabled and city.disable_driving then city.disable_driving() end
 		for _, site in ipairs(city.sites) do
-			site.traffic = {}
 			if not enabled then
 				for _, object in ipairs(core.get_objects_inside_radius(site.origin, 300)) do
 					local entity = object:get_luaentity()
@@ -373,47 +319,25 @@ return function(city)
 						object:remove()
 					end
 				end
-			else
-				site.blocks = site.blocks or {site.origin}
-				for block_index, block in ipairs(site.blocks) do
-					local index = block_index
-					local minp = V(block.x - 2, block.y - 2, block.z - 2)
-					local maxp = V(block.x + city.width + 2,
-						block.y + 8, block.z + city.depth + 2)
-					local ok, err = pcall(core.emerge_area, minp, maxp,
-						function(_, _, remaining)
-							if remaining == 0 then
-								core.after(0, function()
-									if city.traffic_enabled then
-										city.spawn_cars(site, index, true)
-									end
-								end)
-							end
-						end)
-					if not ok then
-						city.log("warning", "Could not load traffic for city block "
-							.. index .. ": " .. tostring(err))
-					end
-				end
-				if site.public_buildings and #site.public_buildings > 0 then
-					local minp = V(site.origin.x + 120, site.origin.y - 2,
-						site.origin.z)
-					local maxp = V(site.origin.x + city.plot_width + 1,
-						site.origin.y + 4, site.origin.z + city.plot_depth - 1)
-					local ok, err = pcall(core.emerge_area, minp, maxp,
-						function(_, _, remaining)
-							if remaining == 0 then
-								core.after(0, function()
-									if city.traffic_enabled then
-										city.spawn_service_vehicles(site, true)
-									end
-								end)
-							end
-						end)
-					if not ok then
-						city.log("warning", "Could not load service vehicle parking: "
-							.. tostring(err))
-					end
+			elseif site.public_buildings and #site.public_buildings > 0 then
+				-- Road traffic comes back by itself, parked vehicles do not.
+				local minp = V(site.origin.x + 120, site.origin.y - 2,
+					site.origin.z)
+				local maxp = V(site.origin.x + city.plot_width + 1,
+					site.origin.y + 4, site.origin.z + city.plot_depth - 1)
+				local ok, err = pcall(core.emerge_area, minp, maxp,
+					function(_, _, remaining)
+						if remaining == 0 then
+							core.after(0, function()
+								if city.traffic_enabled then
+									city.spawn_service_vehicles(site, true)
+								end
+							end)
+						end
+					end)
+				if not ok then
+					city.log("warning", "Could not load service vehicle parking: "
+						.. tostring(err))
 				end
 			end
 		end
@@ -475,46 +399,62 @@ return function(city)
 			local entity = object:get_luaentity()
 			if entity and entity.name == "bc_city:resident"
 					and entity.city_id == site.id and entity.role ~= 4
-					and city.resident_population_index(entity.house, entity.role)
-						> city.population_limit then
+					and not city.resident_present(site, entity.house, entity.role) then
 				object:remove()
 			end
 		end
 
-		for i, family in ipairs(families) do
-			local house_index = first_house + i - 1
-			local h = site.houses[house_index]
-			for role = 1, 3 do
-				local resident_index = city.resident_population_index(house_index, role)
-				if resident_index <= city.population_limit
-						and not resident_exists(site, block_number, house_index, role) then
-					local x = h.plan == "standard" and 9 + role * 2
-						or math.floor(h.width / 2) + (role - 2) * 2
-					local d = h.plan == "standard" and 8 or math.floor(h.depth / 2)
-					local p = city.at(h, x, d)
-					local name = resident_name(house_index, role)
-					local obj = core.add_entity(V(p.x,
-						p.y - 0.5 + (role == 3 and 0.7 or 1), p.z),
-						"bc_city:resident", core.serialize({
-							name = name,
-							city_id = site.id,
-							house = house_index,
-							role = role,
-							gender = family.genders[role],
-							texture = outfit(family.shirts[role],
-								role == 2 and "white" or "blue",
-								hair[(i + role) % #hair + 1],
-								role == 2 and "green" or "black"),
-							outfit_color = family.shirts[role],
-							pants_color = role == 2 and "white" or "blue",
-							hair_color = hair[(i + role) % #hair + 1],
-						}))
-					if not obj then
-						city.log("warning", "Could not spawn resident " .. name)
-					end
+		for _, who in ipairs(city.identities(site)) do
+			local house_index, role = who.house, who.role
+			local home = city.home_of(site, house_index, role)
+			if home >= first_house and home < first_house + #families
+					and not resident_exists(site, block_number, house_index, role) then
+				local h = site.houses[home]
+				local family = city.resident_family(site, house_index)
+				local i = (house_index - 1) % #families + 1
+				local x = h.plan == "standard" and 9 + role * 2
+					or math.floor(h.width / 2) + (role - 2) * 2
+				local d = h.plan == "standard" and 8 or math.floor(h.depth / 2)
+				local p = city.at(h, x, d + (home == house_index and 0 or 1))
+				local name = city.resident_name(house_index, role, site)
+				local obj = core.add_entity(V(p.x,
+					p.y - 0.5 + (role == 3 and 0.7 or 1), p.z),
+					"bc_city:resident", core.serialize({
+						name = name,
+						city_id = site.id,
+						house = house_index,
+						role = role,
+						gender = family.genders[role],
+						texture = outfit(family.shirts[role],
+							role == 2 and "white" or "blue",
+							hair[(i + role) % #hair + 1],
+							role == 2 and "green" or "black"),
+						outfit_color = family.shirts[role],
+						pants_color = role == 2 and "white" or "blue",
+						hair_color = hair[(i + role) % #hair + 1],
+					}))
+				if not obj then
+					city.log("warning", "Could not spawn resident " .. name)
 				end
 			end
 		end
+	end
+
+	-- Brings the beds and villagers of one house up to date, after a move.
+	function city.settle(site, house_index)
+		local number = math.floor((house_index - 1) / #families) + 1
+		local block = (site.blocks or {})[number]
+		if not block then return end
+		local minp = V(block.x - 2, block.y - 2, block.z - 2)
+		local maxp = V(block.x + city.width + 2, block.y + 8, block.z + city.depth + 2)
+		core.emerge_area(minp, maxp, function(_, _, remaining)
+			if remaining == 0 then
+				core.after(0, function()
+					city.furnish_household(site, house_index)
+					add_residents(site, (number - 1) * #families + 1, number)
+				end)
+			end
+		end)
 	end
 
 	function city.get_population_limit()
@@ -540,8 +480,7 @@ return function(city)
 				local entity = object:get_luaentity()
 				if entity and entity.name == "bc_city:resident"
 						and entity.city_id == site.id and entity.role ~= 4
-						and city.resident_population_index(entity.house, entity.role)
-							> count then
+						and not city.resident_present(site, entity.house, entity.role) then
 					object:remove()
 				end
 			end
@@ -617,6 +556,9 @@ return function(city)
 			city.sites[#city.sites + 1] = site
 		end
 		add_residents(site, first_house, block_number)
+		for index = first_house, first_house + #families - 1 do
+			city.furnish_household(site, index)
+		end
 	end
 
 	local function add_public_buildings(site)
@@ -836,7 +778,7 @@ return function(city)
 		build_rural_landscape_when_ready(site)
 	end
 
-	local ROAD_VERSION = 4
+	local ROAD_VERSION = 7
 	city.road_version = ROAD_VERSION
 
 	-- Where the market, cafe, post office, school and library were crowded
@@ -890,6 +832,33 @@ return function(city)
 		end
 	end
 
+	-- Villages built before double beds get them, once.
+	local function upgrade_beds(site)
+		if site.bed_version == 2 or not city.upgrade_beds then return end
+		local remaining_houses = #(site.houses or {})
+		for index, h in ipairs(site.houses or {}) do
+			local a, b = city.at(h, 0, 0, 0), city.at(h, 14, 16, 5)
+			local ok, err = pcall(core.emerge_area,
+				V(math.min(a.x, b.x), a.y, math.min(a.z, b.z)),
+				V(math.max(a.x, b.x), b.y, math.max(a.z, b.z)),
+				function(_, _, remaining)
+					if remaining ~= 0 then return end
+					core.after(0, function()
+						city.upgrade_beds(h)
+						city.furnish_household(site, index)
+						remaining_houses = remaining_houses - 1
+						if remaining_houses == 0 then
+							site.bed_version = 2
+							city.save()
+						end
+					end)
+				end)
+			if not ok then
+				city.log("warning", "Could not upgrade the beds: " .. tostring(err))
+			end
+		end
+	end
+
 	function city.build_site(origin, options)
 		local additional = options and options.additional
 		local id = 1
@@ -920,9 +889,6 @@ return function(city)
 		add_public_buildings(site)
 		if city.build_parking then city.build_parking(site) end
 		ensure_mayor(site)
-		for block_index = 1, #site.blocks do
-			city.spawn_cars(site, block_index, true)
-		end
 		city.spawn_service_vehicles(site, true)
 		city.spawn_village_animals(site)
 		build_rural_homes(site)
@@ -1081,7 +1047,7 @@ return function(city)
 				city.close_generation_screens()
 			end
 			if player then
-				core.chat_send_player(name, S("Welcome to your new city!"))
+				core.chat_send_player(name, S("Welcome to @1!", "BlockCity"))
 				core.after(5, function()
 					if core.get_player_by_name(name) and city.greet_player then
 						city.greet_player(name)
@@ -1145,18 +1111,26 @@ return function(city)
 				site.blocks = site.blocks or {site.origin}
 				ensure_mayor(site)
 				build_rural_homes(site)
+				upgrade_beds(site)
 				upgrade_roads(site)
 				if city.build_forest then city.build_forest(site) end
 				if city.build_mountains then city.build_mountains(site) end
 				if city.build_parks then city.build_parks(site) end
-				if city.build_parking and site.parking_version ~= 2 then
+				if city.turn_benches then city.turn_benches(site) end
+				if city.move_bench_lamp then city.move_bench_lamp(site) end
+				if city.build_parking and (site.parking_version ~= 2
+						or site.garage_version ~= 1) then
 					local parking_ok, parking_err = pcall(core.emerge_area,
-						V(site.origin.x, site.origin.y - 2, site.origin.z + 36),
-						V(site.origin.x + city.plot_width, site.origin.y + 2,
-							site.origin.z + 102),
+						V(site.origin.x, site.origin.y - 2, site.origin.z),
+						V(site.origin.x + city.plot_width, site.origin.y + 4,
+							site.origin.z + city.plot_depth - 1),
 						function(_, _, remaining)
 							if remaining == 0 then
-								core.after(0, function() city.build_parking(site) end)
+								core.after(0, function()
+									city.build_parking(site)
+									city.build_garages(site)
+									city.spawn_service_vehicles(site, true)
+								end)
 							end
 						end)
 					if not parking_ok then
@@ -1203,7 +1177,6 @@ return function(city)
 					end
 				end
 				for block_index = 1, #site.blocks do
-					city.spawn_cars(site, block_index, true)
 					local current_block = block_index
 					local origin = site.blocks[block_index]
 					local first_house = (current_block - 1) * #families + 1
@@ -1250,19 +1223,32 @@ return function(city)
 			end,
 		})
 
+		-- A villager of a random gender, in the uniform of a job if there is one.
+		local function villager_appearance(job)
+			local gender = math.random(2) == 1 and "Female" or "Male"
+			local mesh = bc_core.character_models[gender:lower()]
+			local colors = {"#e53935", "#1e88e5", "#43a047", "#8e24aa", "#fb8c00"}
+			local outfit, pants = colors[math.random(#colors)], colors[math.random(#colors)]
+			local look = bc_core.looks.villager(gender, tostring(math.random(1000000)))
+			local uniform = bc_core.looks.uniforms[job]
+			if uniform then
+				outfit, pants = uniform.outfit, uniform.pants
+				bc_core.looks.wear(look, uniform)
+			end
+			return mesh, {bc_core.character_texture(
+				({"#f4d0ad", "#c98f65", "#7a4b32"})[math.random(3)],
+				outfit, pants,
+				({"#2b201c", "#d99a3d", "#f5d76e"})[math.random(3)],
+				look)}
+		end
+
 		local function seat_driver(car)
 			local driver = car.driver
 			if driver and driver:get_attach() == car.object then return true end
 			driver = core.add_entity(car.object:get_pos(), "bc_city:car_driver")
 			if not driver then return false end
-			local gender = math.random(2) == 1 and "Female" or "Male"
-			local mesh = bc_core.character_models[gender:lower()]
-			local colors = {"#e53935", "#1e88e5", "#43a047", "#8e24aa", "#fb8c00"}
-			driver:set_properties({mesh = mesh, textures = {bc_core.character_texture(
-				({"#f4d0ad", "#c98f65", "#7a4b32"})[math.random(3)],
-				colors[math.random(#colors)], colors[math.random(#colors)],
-				({"#2b201c", "#d99a3d", "#f5d76e"})[math.random(3)],
-				bc_core.looks.villager(gender, tostring(math.random(1000000))))}})
+			local mesh, textures = villager_appearance(car.kind)
+			driver:set_properties({mesh = mesh, textures = textures})
 			local scooter = car.kind == "scooter"
 			driver:set_armor_groups({immortal = 1})
 			driver:set_animation(bc_core.registered_player_models[mesh]
@@ -1286,24 +1272,25 @@ return function(city)
 		-- A free place on a loaded road near a player, preferably not too close.
 		local function spawn_place(site, route, players)
 			local near, far = {}, {}
-			local loop = route.loop
-			for i, from in ipairs(loop) do
-				local step = i % #loop + 1
-				local dx, dz = loop[step][1] - from[1], loop[step][2] - from[2]
-				local samples = math.max(1,
-					math.ceil(math.sqrt(dx * dx + dz * dz) / 8))
-				for sample = 0, samples - 1 do
-					local x = from[1] + dx * sample / samples
-					local z = from[2] + dz * sample / samples
-					local distance = math.huge
-					for _, player in ipairs(players) do
-						local p = player:get_pos()
-						distance = math.min(distance,
-							math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2))
-					end
-					if distance <= 56 then
-						local list = distance >= 20 and far or near
-						list[#list + 1] = {x = x, z = z, step = step}
+			for from, targets in pairs(route.links) do
+				for _, to in ipairs(targets) do
+					local lane = city.keep_right({route.nodes[from], route.nodes[to]}, 1.5)
+					local dx, dz = lane[2][1] - lane[1][1], lane[2][2] - lane[1][2]
+					local samples = math.max(1,
+						math.ceil(math.sqrt(dx * dx + dz * dz) / 8))
+					for sample = 0, samples - 1 do
+						local x = lane[1][1] + dx * sample / samples
+						local z = lane[1][2] + dz * sample / samples
+						local distance = math.huge
+						for _, player in ipairs(players) do
+							local p = player:get_pos()
+							distance = math.min(distance,
+								math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2))
+						end
+						if distance <= 56 then
+							local list = distance >= 20 and far or near
+							list[#list + 1] = {x = x, z = z, from = from, to = to}
+						end
 					end
 				end
 			end
@@ -1317,7 +1304,7 @@ return function(city)
 			if not y then return end
 			local pos = V(place.x, y, place.z)
 			if #core.get_objects_inside_radius(pos, 3) > 0 then return end
-			return pos, place.step
+			return pos, place.from, place.to
 		end
 
 		function city.update_road_traffic()
@@ -1325,19 +1312,97 @@ return function(city)
 			local players = core.get_connected_players()
 			if #players == 0 then return end
 			for _, site in ipairs(city.sites) do
-				for road, route in ipairs(city.road_routes(site)) do
-					for slot = 1, route.cars do
+				local routes = city.road_routes(site)
+				-- The other drivers on the roads are the villagers.
+				local index = 0
+				for _, vehicle in ipairs(fleet) do
+					if #routes > 0 and vehicle.kind and vehicle.kind ~= "scooter" then
+						local road = index % #routes + 1
+						local slot = math.floor(index / #routes) + 1
+						index = index + 1
+						local route = routes[road]
 						local car = loaded_cars[site.id .. ":road:" .. road .. ":" .. slot]
-						if not (car and car:get_pos()) then
-							local pos, step = spawn_place(site, route, players)
+						if slot <= route.cars and not (car and car:get_pos()) then
+							local pos, from, to = spawn_place(site, route, players)
 							if pos then
-								local vehicle = fleet[(road + slot - 2) % #fleet + 1]
 								core.add_entity(pos, "bc_city:car", core.serialize({
 									city_id = site.id, road = road, slot = slot,
 									kind = vehicle.kind, color = vehicle.color or "white",
-									step = step,
+									from = from, to = to, after = city.next_node(route, from, to),
 								}))
 							end
+						end
+					end
+				end
+			end
+		end
+
+		-- Each public building has an employee in uniform who stays inside.
+		local staff = {}
+		local staff_jobs = {fire = "firetruck"}
+
+		core.register_entity("bc_city:staff", {
+			initial_properties = {
+				visual = "mesh",
+				visual_size = {x = 3.8, y = 3.8, z = 3.8},
+				physical = false,
+				pointable = false,
+				static_save = false,
+			},
+			on_step = function(self, dtime)
+				self.timer = (self.timer or 0) + dtime
+				if self.timer < 0.5 then return end
+				self.timer = 0
+				local pos = self.object:get_pos()
+				for _, player in ipairs(core.get_connected_players()) do
+					local p = player:get_pos()
+					if vector.distance(p, pos) < 7 then
+						self.object:set_rotation(V(0,
+							core.dir_to_yaw(V(p.x - pos.x, 0, p.z - pos.z)), 0))
+						return
+					end
+				end
+			end,
+		})
+
+		-- A free floor spot as close as possible to the middle of a building.
+		local function staff_spot(h)
+			local cx, cd = math.floor(h.width / 2), math.floor(h.depth / 2)
+			for radius = 0, 4 do
+				for x = cx - radius, cx + radius do
+					for d = cd - radius, cd + radius do
+						local feet, head = city.at(h, x, d), city.at(h, x, d, 1)
+						if core.get_node(feet).name == "air"
+								and core.get_node(head).name == "air" then
+							return feet
+						end
+					end
+				end
+			end
+		end
+
+		function city.update_building_staff()
+			local players = core.get_connected_players()
+			for _, site in ipairs(city.sites) do
+				for _, h in ipairs(site.public_buildings or {}) do
+					local key = site.id .. ":" .. h.key
+					local middle = city.at(h, math.floor(h.width / 2), math.floor(h.depth / 2))
+					local near = false
+					for _, player in ipairs(players) do
+						near = near or vector.distance(player:get_pos(), middle) < 60
+					end
+					if near and not (staff[key] and staff[key]:get_pos()) then
+						local spot = staff_spot(h)
+						local object = spot and core.add_entity(
+							V(spot.x, spot.y - 0.5 + 0.95, spot.z), "bc_city:staff")
+						if object then
+							local mesh, textures = villager_appearance(
+								staff_jobs[h.key] or h.key)
+							object:set_properties({mesh = mesh, textures = textures})
+							object:set_armor_groups({immortal = 1})
+							object:set_animation(bc_core.registered_player_models[mesh]
+								.animations.stand, 30, 0)
+							staff[key] = object
 						end
 					end
 				end
@@ -1350,6 +1415,7 @@ return function(city)
 			if road_timer < 3 then return end
 			road_timer = 0
 			city.update_road_traffic()
+			city.update_building_staff()
 		end)
 
 		-- A vehicle for a starting point placed by a player, while one is near.
@@ -1387,7 +1453,6 @@ return function(city)
 					return
 				end
 				local free = tonumber(d.free)
-				local block_index = tonumber(d.block_index) or 1
 				local key
 				if d.start then
 					-- Vehicles of starting points belong to no village.
@@ -1403,46 +1468,49 @@ return function(city)
 						return
 					end
 					site.blocks = site.blocks or {site.origin}
-					local service_valid = false
+					local service_valid, service_yaw = false, nil
 					for _, building in ipairs(site.public_buildings or {}) do
 						if building.key == d.service
 								and building.vehicle_color == d.color then
 							-- A building that moved gets a new vehicle at its door.
 							local pos = d.parked and self.object:get_pos()
-							service_valid = not pos or not building.x
-								or math.abs(pos.x - building.x - building.width / 2) < 8
-									and math.abs(pos.z - building.z - 2) < 8
+							if pos and building.x then
+								local spot, yaw = service_spot(site, building)
+								service_valid, service_yaw = math.abs(pos.x - spot.x) < 8
+									and math.abs(pos.z - spot.z) < 8, yaw
+							else
+								service_valid = true
+							end
 							break
 						end
 					end
+					self.park_yaw = service_yaw
 					local route = d.road and city.road_routes(site)[d.road]
-					-- Traffic saved before there were slots is replaced by spawn_cars.
-					if not site.blocks[block_index]
-							or not car_colours[d.color]
-							or (d.road and not route)
+					-- Old traffic that looped around a district is not kept.
+					local nodes = route and route.nodes
+					if not car_colours[d.color]
 							or (d.parked and not service_valid)
-							or (not d.parked and (not d.slot
-								or (d.kind and d.kind ~= "scooter" and not driftcar.services[d.kind])
-								or not (route and route.loop
-									or {true, true, true, true})[d.step])) then
+							or (not d.parked and (not nodes or not d.slot
+								or not (nodes[d.from] and nodes[d.to] and nodes[d.after])
+								or (d.kind and d.kind ~= "scooter"
+									and not driftcar.services[d.kind]))) then
 						self.object:remove()
 						return
 					end
 					key = d.city_id .. (d.parked and ":service:" .. d.service
-						or d.road and ":road:" .. d.road .. ":" .. d.slot
-						or ":" .. block_index .. ":" .. d.slot)
+						or ":road:" .. d.road .. ":" .. d.slot)
 				end
-				-- spawn_cars cannot see unloaded vehicles: drop the extra copy.
+				-- A vehicle saved twice comes back only once.
 				local other = loaded_cars[key]
 				if other and other:get_pos() then
 					self.object:remove()
 					return
 				end
 				loaded_cars[key] = self.object
-				self.city_id, self.block_index, self.color, self.step =
-					d.city_id, block_index, d.color, d.step
+				self.city_id, self.color = d.city_id, d.color
 				self.parked, self.service = d.parked == true, d.service
 				self.slot, self.kind, self.road = d.slot, d.kind, d.road
+				self.from, self.to, self.after = d.from, d.to, d.after
 				self.free, self.start = free, d.start
 				-- Road traffic is spawned again when a player comes back.
 				if self.road or self.start then
@@ -1458,7 +1526,8 @@ return function(city)
 					or {textures = bc_core.vehicle_textures(paint)})
 				self.object:set_armor_groups({immortal = 1})
 				if self.parked then
-					self.object:set_rotation(V(0, core.dir_to_yaw(V(-1, 0, 0)), 0))
+					self.object:set_rotation(V(0,
+						self.park_yaw or core.dir_to_yaw(V(-1, 0, 0)), 0))
 				else
 					self.sound_timer = math.random(4, 12)
 				end
@@ -1472,14 +1541,15 @@ return function(city)
 			get_staticdata = function(self)
 				return core.serialize({
 					city_id = self.city_id,
-					block_index = self.block_index,
 					color = self.color,
-					step = self.step,
 					parked = self.parked,
 					service = self.service,
 					slot = self.slot,
 					kind = self.kind,
 					road = self.road,
+					from = self.from,
+					to = self.to,
+					after = self.after,
 					free = self.free,
 					start = self.start,
 				})
@@ -1501,7 +1571,7 @@ return function(city)
 				if self.parked then return end
 				if not seat_driver(self) then return end
 				local p = self.object:get_pos()
-				local loop, goal
+				local route, goal
 				if self.free then
 					if not self.target then
 						local target, heading = city.next_road(math.floor(p.x + 0.5),
@@ -1510,41 +1580,27 @@ return function(city)
 						self.target, self.free = target, heading
 					end
 					goal = self.target
-				elseif self.road then
-					local route = city.road_routes(site)[self.road]
-					loop = route.loop
+				else
+					route = self.road and city.road_routes(site)[self.road]
+					if not route then self.object:remove() return end
 					local y = site.origin.y + 0.25
 					if route.terrain then
 						local level = math.floor(p.y)
 						y = road_height(p.x, p.z, level + 3, level - 8) or p.y
 						p = V(p.x, y, p.z)
 					end
-					goal = loop[self.step] and V(loop[self.step][1], y, loop[self.step][2])
-				else
-					local o = site.blocks[self.block_index]
-					if not o then self.object:remove() return end
-					local y = o.y + 0.25
-					loop = {
-						V(o.x + 1, y, o.z + 22.5), V(o.x + city.width - 1, y, o.z + 22.5),
-						V(o.x + city.width - 1, y, o.z + 25.5), V(o.x + 1, y, o.z + 25.5),
-					}
-					goal = loop[self.step]
+					self.points = self.points
+						or city.lane_points(route, self.from, self.to, self.after)
+					goal = V(self.points[1][1], y, self.points[1][2])
+					-- Slow down before turning at a junction.
+					local a, b, c = route.nodes[self.from], route.nodes[self.to],
+						route.nodes[self.after]
+					local turning = math.abs((b[1] - a[1]) * (c[2] - b[2])
+						- (b[2] - a[2]) * (c[1] - b[1])) > 0.01 or self.after == self.from
+					if turning and vector.distance(p, goal) < 5 then
+						self.slow = math.max(self.slow or 0, 1)
+					end
 				end
-				if not goal then
-					self.object:remove()
-					return
-				end
-				local v = vector.subtract(goal, p)
-				local free = self.free
-				if city.obey_road and city.obey_road(self, p, v, dtime) then
-					self.stopped = true
-					return
-				end
-				-- An arrow or a barrier has just changed the way of this vehicle.
-				if not free and self.free then return end
-				local distance = vector.length(v)
-				local length = ((self.slow or 0) > 0 and 2.5 or 5) * dtime
-				self.sound_timer = self.sound_timer - dtime
 				if self.sound_timer <= 0 and self.kind ~= "scooter" then
 					self.sound_timer = math.random(10, 18)
 					for _, player in ipairs(core.get_connected_players()) do
@@ -1558,38 +1614,22 @@ return function(city)
 						end
 					end
 				end
-				if distance <= length then
-					self.object:set_pos(goal)
+				-- Road traffic stuck for ever is replaced somewhere else.
+				if self.road and city.is_gridlocked(self, dtime) then
+					self.object:remove()
+					return
+				end
+				if city.drive_car(self, p, goal, dtime) then
 					if self.free then
 						self.target = nil
 					else
-						self.step = self.step % #loop + 1
-					end
-					return
-				end
-				local direction = vector.normalize(v)
-				local blocked, only_traffic, queued = false, true, false
-				for _, obj in ipairs(core.get_objects_inside_radius(
-					vector.add(p, vector.multiply(direction, 2)), 1.3)) do
-					if obj ~= self.object and obj ~= self.driver then
-						blocked = true
-						local other = obj:get_luaentity()
-						if not other or (other.name ~= "bc_city:car"
-								and other.name ~= "bc_city:car_driver") then
-							only_traffic = false
-						elseif other.stopped then
-							queued = true
+						table.remove(self.points, 1)
+						if #self.points == 0 then
+							self.points, self.from, self.to, self.after = nil, self.to,
+								self.after, city.next_node(route, self.to, self.after)
 						end
 					end
 				end
-				-- Vehicles waiting for each other at a crossing end up driving on,
-				-- but not into a queue at a light or a stop sign.
-				self.wait = blocked and (self.wait or 0) + dtime or 0
-				queued = queued and self.wait < 20
-				self.stopped = queued
-				if blocked and (queued or not only_traffic or self.wait < 4) then return end
-				self.object:set_rotation(V(0, core.dir_to_yaw(direction), 0))
-				self.object:set_pos(vector.add(p, vector.multiply(direction, length)))
 			end,
 		})
 	end

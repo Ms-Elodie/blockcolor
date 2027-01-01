@@ -11,6 +11,7 @@ local player = {
 local function V(x, y, z) return {x = x, y = y, z = z} end
 bc_core = {vehicle_textures = function() return {} end}
 core = {
+	get_modpath = function() return "mods/world/bc_city" end,
 	get_mod_storage = function() return {get_string = function() return "" end} end,
 	register_chatcommand = function(name, def) commands[name] = def end,
 	register_on_joinplayer = function() end,

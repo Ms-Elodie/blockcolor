@@ -5,7 +5,14 @@ vector = {
 	distance = function(a, b)
 		return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2)
 	end,
+	add = function(a, b) return V(a.x + b.x, a.y + b.y, a.z + b.z) end,
+	subtract = function(a, b) return V(a.x - b.x, a.y - b.y, a.z - b.z) end,
+	multiply = function(a, n) return V(a.x * n, a.y * n, a.z * n) end,
+	length = function(a) return math.sqrt(a.x ^ 2 + a.y ^ 2 + a.z ^ 2) end,
 }
+vector.normalize = function(a)
+	return vector.multiply(a, 1 / vector.length(a))
+end
 bc_core = {vehicle_textures = function() return {} end}
 
 local cars = {}
@@ -29,9 +36,9 @@ core = {
 		local car = new_object(pos)
 		car.name = name
 		function car:get_yaw() return 0 end
-		function car:get_luaentity()
-			return {on_rightclick = function(_, player) player.seat = car end}
-		end
+		local entity = {name = name, object = car,
+			on_rightclick = function(_, player) player.seat = car end}
+		function car:get_luaentity() return entity end
 		cars[#cars + 1] = car
 		return car
 	end,
@@ -171,26 +178,30 @@ for _, island in ipairs({false, true}) do
 		end
 	end
 
-	-- A whole outing ends at home, with the car back and nothing reserved.
+	-- A turn at the wheel: drives until asked to park, then walks home.
 	cars = {}
 	local house = site.houses[1]
 	local resident = {city_id = 1, house = 1, role = 1, half = 0.95, queue = {},
 		object = new_object(V(house.x + 3, 0.45, house.z))}
 	city.update_parked_cars()
 	local parked = #cars
-	assert(parked == 6, "three resident cars in each home lot")
+	assert(parked > 6, world .. ": residents' cars in the nearby slots: " .. parked)
 	assert(city.start_trip(resident, site))
 	local rode, car_key = false, resident.trip.car_key
 	local car = city.village_cars[car_key]
 	local home_slot = car:get_pos()
-	for _ = 1, 2000 do
+	for step = 1, 3000 do
 		if not resident.trip then break end
+		if step == 600 then
+			assert(resident.trip.riding, world .. ": still at the wheel")
+			resident.trip.park = true
+		end
 		city.trip_step(resident, 0.5)
 		rode = rode or resident.object.parent == car
 		city.update_parked_cars()
 	end
-	assert(not resident.trip, world .. ": the outing must finish")
-	assert(rode and not resident.object.parent, "drives there, then gets out")
+	assert(not resident.trip, world .. ": the turn must finish")
+	assert(rode and not resident.object.parent, "drives, then gets out")
 	assert(not next(city.trips), "no reservation left")
 	assert(city.village_cars[car_key] == car
 			and vector.distance(car:get_pos(), home_slot) < 0.1,
@@ -228,4 +239,102 @@ for _, island in ipairs({false, true}) do
 	city.disable_driving()
 	player.seat:remove()
 	for _, object in ipairs(cars) do assert(not object:get_pos(), "cars removed") end
+
+	-- Half of the adults drive; a walker takes over only after a driver parks,
+	-- and a player at the wheel takes a driver's place.
+	city.live = {}
+	for number = 1, 6 do
+		local h = site.houses[number]
+		city.live[number] = {city_id = 1, house = number, role = 1, half = 0.95,
+			queue = {}, object = new_object(V(h.x + 3, 0.45, h.z))}
+	end
+	local function driving()
+		local count, parking = 0, 0
+		for _, r in pairs(city.live) do
+			if r.trip and not r.trip.parked then
+				count = count + 1
+				if r.trip.park then parking = parking + 1 end
+			end
+		end
+		return count, parking
+	end
+	viewer = V(60, 0, 80)
+	for _ = 1, 10 do city.balance_drivers(2) end
+	assert(driving() == 3, "half of the adults drive")
+	city.balance_drivers(1000)
+	local count, parking = driving()
+	assert(count == 3 and parking == 1, "one driver leaves for a walker")
+
+	local seat = {get_luaentity = function()
+		return {name = "bc_cars:driftcarred", driver = "Ms"}
+	end}
+	core.get_connected_players = function()
+		return {{get_player_name = function() return "Ms" end,
+			get_attach = function() return seat end,
+			get_pos = function() return V(10, 0, 10) end}}
+	end
+	city.balance_drivers(2)
+	count, parking = driving()
+	assert(count - parking == 2, "the player takes a driver's place")
+	core.get_connected_players = function()
+		return {{get_pos = function() return viewer end}}
+	end
+	city.disable_driving()
+end
+
+-- Villagers working for a public service drive out of its garage.
+local services = {"police", "hospital", "fire", "taxi", "post"}
+for _, case in ipairs({
+	{name = "classic", post = {54, 132}},
+	{name = "older classic", post = {126, 122}},
+	{name = "island", island = true, post = {106, 54}},
+}) do
+	local city, site = build_city(case.island == true)
+	site.houses = house_list(case.island == true)
+	site.public_buildings = {{key = "post", x = case.post[1], z = case.post[2],
+		y = 0, width = 12}}
+	for _, service in ipairs(services) do
+		site.parking["garage_" .. service] = true
+	end
+	local solid = buildings(case.island == true, site.houses)
+	viewer = V(60, 0, 80)
+	for number, service in ipairs(services) do
+		for role = 1, 2 do
+			local job = city.job_of(site, number, role)
+			local house = site.houses[number]
+			local resident = {city_id = 1, house = number, role = role, half = 0.95,
+				queue = {}, object = new_object(V(house.x + 3, 0.45, house.z))}
+			assert(city.start_trip(resident, site), case.name .. ": no trip")
+			if job then
+				assert(resident.trip.lot.name == "garage_" .. service
+					and resident.trip.slot == role + 1,
+					case.name .. ": " .. service .. " leaves from its own place")
+			else
+				assert(not resident.trip.lot.service,
+					case.name .. ": no place left in the garage")
+			end
+			for _, step in ipairs(resident.trip.steps) do
+				if step.path then
+					check_path(step.path, solid, case.name .. " " .. service)
+				end
+			end
+			city.cancel_trip(resident)
+		end
+		-- The island has no room for a post garage.
+		local expected = (not case.island or service ~= "post") and service or nil
+		assert(city.job_of(site, number, 1) == expected)
+	end
+	assert(not city.job_of(site, 6, 1) and not city.job_of(site, 1, 3))
+
+	local building = {key = "post", x = case.post[1], z = case.post[2], y = 0,
+		width = 12}
+	local door = city.service_spot(site, building)
+	site.garages = {post = true}
+	local spot, yaw = city.service_spot(site, building)
+	assert(door.z == case.post[2] + 2, "waits at the door without a garage")
+	if case.island then
+		assert(not yaw and spot.z == door.z)
+	else
+		assert(yaw == math.pi and spot.z ~= door.z, "waits in the garage")
+	end
 end

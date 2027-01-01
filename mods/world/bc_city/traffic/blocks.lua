@@ -95,6 +95,18 @@ return function(city)
 		end
 	end
 
+	-- Whether the road goes on for the length of a stretch from this block.
+	local function continues(pos, heading)
+		local ahead = directions[heading]
+		for step = 1, 3 do
+			if not surfaces[core.get_node(V(pos.x + ahead.x * step, pos.y,
+					pos.z + ahead.z * step)).name] then
+				return false
+			end
+		end
+		return true
+	end
+
 	local function paint(itemstack, placer, pointed_thing)
 		local pos = pointed_thing.type == "node" and pointed_thing.under
 		local node = pos and core.get_node(pos)
@@ -107,7 +119,9 @@ return function(city)
 		local player_name = placer:get_player_name()
 		local param2 = core.dir_to_facedir(placer:get_look_dir())
 		local heading = param2 % 4
-		if kind == "bc_city:road" then
+		-- Inside a road, only the clicked block is replaced; at its end or beside
+		-- it, a whole stretch is laid.
+		if kind == "bc_city:road" and not (surfaces[node.name] and continues(pos, heading)) then
 			local def = core.registered_nodes[node.name]
 			if def and def.buildable_to then pos = V(pos.x, pos.y - 1, pos.z) end
 			lay_road(pos, heading, player_name, name:match("^bc_city:(%a+)_road$"))
@@ -175,6 +189,22 @@ return function(city)
 	surface("bc_city:road", S("Road"), "bc_city_road.png")
 	surface("bc_city:road_line", S("Road with center line"), "bc_city_road_line.png")
 	surface("bc_city:road_crosswalk", S("Pedestrian crossing"), "bc_city_crosswalk.png")
+
+	-- Painted by the city where vehicles wait before a crossroads.
+	core.register_node("bc_city:road_stopline", {
+		description = S("Road"), tiles = {"bc_city_stopline.png", "bc_city_road.png"},
+		paramtype2 = "facedir", drop = "bc_city:road",
+		groups = {oddly_breakable_by_hand = 3, snappy = 2, not_in_creative_inventory = 1},
+	})
+	-- The word painted before it, read by the driver: "ST" then "OP".
+	for _, word in ipairs({"st", "op"}) do
+		core.register_node("bc_city:road_paint_" .. word, {
+			description = S("Road"),
+			tiles = {"bc_city_paint_" .. word .. ".png", "bc_city_road.png"},
+			paramtype2 = "facedir", drop = "bc_city:road",
+			groups = {oddly_breakable_by_hand = 3, snappy = 2, not_in_creative_inventory = 1},
+		})
+	end
 
 	-- The sidewalk of the city streets, level with the road.
 	core.register_node("bc_city:pavement", {
@@ -253,8 +283,9 @@ return function(city)
 				return select(2, light_names(color))
 			end or nil)
 	end
-	light("red", {})
-	light("green", {})
+	-- The lamps are seen from afar at night.
+	light("red", {light_source = 7})
+	light("green", {light_source = 7})
 
 	local function marker(name, description, texture, definition)
 		definition.drawtype = "nodebox"
@@ -382,7 +413,7 @@ return function(city)
 
 			-- A vehicle leaves its loop at an arrow or a barrier, and then drives
 			-- freely. Loops run between two blocks, so look at both of them.
-			if not self.free then
+			if not self.free and not self.fixed then
 				for _, ax in ipairs({math.floor(p.x), math.ceil(p.x)}) do
 					for _, az in ipairs({math.floor(p.z), math.ceil(p.z)}) do
 						local node = name_at(ax, y, az)
@@ -432,13 +463,18 @@ return function(city)
 		end
 		if self.light and city.light_is_red(self.light) then return true end
 		if self.crossing then
-			-- Vehicles let people cross.
-			for _, obj in ipairs(core.get_objects_inside_radius(self.crossing, 2)) do
+			-- Vehicles let people on the crossing pass.
+			for _, obj in ipairs(core.get_objects_inside_radius(self.crossing, 4.5)) do
 				local entity = obj:get_luaentity()
-				if obj:is_player() or (entity and entity.name ~= "bc_city:car"
-						and entity.name ~= "bc_city:car_driver"
-						and entity.name ~= "__builtin:item") then
-					return true
+				if not (obj.get_attach and obj:get_attach())
+						and (obj:is_player() or (entity and entity.name ~= "bc_city:car"
+							and entity.name ~= "bc_city:village_car"
+							and entity.name ~= "__builtin:item")) then
+					local at = obj:get_pos()
+					if kind_at(math.floor(at.x + 0.5), self.crossing.y - 1,
+							math.floor(at.z + 0.5)) == "bc_city:road_crosswalk" then
+						return true
+					end
 				end
 			end
 		end

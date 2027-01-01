@@ -18,7 +18,8 @@ minetest = {
 	create_detached_inventory = function() return {set_size = ignore} end,
 	register_on_joinplayer = ignore,
 	register_on_leaveplayer = ignore,
-	register_on_player_receive_fields = function(f) receivers[#receivers + 1] = f end,
+	-- Like the engine, the latest handler is called first.
+	register_on_player_receive_fields = function(f) table.insert(receivers, 1, f) end,
 	register_globalstep = function(f) steps[#steps + 1] = f end,
 	get_player_by_name = function() return player end,
 	chat_send_player = ignore,
@@ -34,21 +35,25 @@ local reached = {}
 local banners = {}
 awards = {popup = function(_, title) banners[#banners + 1] = title end}
 local villagers = {{id = "1", name = "Elodie", role = 4, gender = "Female",
-	pos = {x = 3, y = 0, z = 4}}}
+	number = "06 39 98 00 01", pos = {x = 3, y = 0, z = 4}}}
 for index = 2, 13 do
 	villagers[index] = {id = tostring(index), name = "Sam " .. index, role = 1,
+		number = "06 39 98 00 " .. index,
 		gender = "Male", pos = {x = 0, y = 0, z = 0}}
 end
 blockcolor_city = {
 	sites = {},
 	contacts = function() return villagers end,
+	portrait = function() return "bc_character_male_head.b3d", "face.png" end,
 	reach = function(contact, callback)
 		reached[#reached + 1] = contact.id
 		callback({})
 	end,
 	talk_reply = function(_, topic) return "reply to " .. topic end,
 }
-minetest.register_tool, minetest.register_on_mods_loaded = ignore, ignore
+local loaded = {}
+minetest.register_tool = ignore
+minetest.register_on_mods_loaded = function(f) loaded[#loaded + 1] = f end
 minetest.register_chatcommand, minetest.register_craftitem = ignore, ignore
 minetest.register_node = ignore
 local placed, dug = {}, {}
@@ -56,7 +61,14 @@ minetest.register_on_placenode = function(f) placed[#placed + 1] = f end
 minetest.register_on_dignode = function(f) dug[#dug + 1] = f end
 
 local attributes, formspec, camera = {}, "", nil
+local meta = {}
 player = {
+	get_meta = function()
+		return {
+			get_string = function(_, key) return meta[key] or "" end,
+			set_string = function(_, key, value) meta[key] = value end,
+		}
+	end,
 	get_player_name = function() return "test" end,
 	-- Like the engine, return no value at all for a missing attribute.
 	get_attribute = function(_, key)
@@ -68,6 +80,7 @@ player = {
 	set_camera = function(_, value) camera = value end,
 }
 
+bc_home = {get = function() end}
 bc_core = {
 	gui_accent_color = "#00BCD4",
 	gui_panel_color = "#243449",
@@ -78,10 +91,17 @@ assert((loadstring or load)(assert(source:match("(function bc_core%.gui_phone.-)
 
 dofile("mods/player/bc_phone/menu.lua")
 inventory_plus.open_city_menu = ignore
+minetest.registered_nodes, minetest.registered_craftitems = {}, {}
+for _, f in ipairs(loaded) do f() end
+
+local function send(fields)
+	for _, receive in ipairs(receivers) do
+		if receive(player, "", fields) then break end
+	end
+end
 
 local function press(field)
-	local fields = {[field] = "1"}
-	for _, receive in ipairs(receivers) do receive(player, "", fields) end
+	send({[field] = "1"})
 end
 
 -- Every element of a page must stay on the phone screen.
@@ -101,7 +121,7 @@ for _, page in ipairs({"main", "settings", "vehicules", "animals", "nodes", "nod
 		"lettermenu2", "lettermenu3", "mathmenu", "mathmenu2", "games",
 		"game_snake", "game_tetris", "game_glouton", "gps", "messages",
 		"calculator", "plans", "contacts", "infos", "dances", "sprays", "piano",
-		"game_memory"}) do
+		"game_memory", "web", "myhome"}) do
 	formspec = inventory_plus.get_formspec(player, page)
 	assert(formspec:find("size[6.4,11.6]", 1, true), page .. " must use the phone")
 	assert(formspec:find("bc_phone_home.png", 1, true), page .. " needs the home bar")
@@ -230,7 +250,13 @@ press("game_play")
 still = formspec
 tick()
 assert(formspec ~= still, "a started game must move")
+local closing
+minetest.show_formspec = function(_, name, form) closing = name == "bc_phone:closing" and form end
+minetest.after = function() end
 press("quit")
+assert(closing and closing:find("bc_phone_off.png", 1, true), "closing plays an animation")
+assert(formspec:find("bc_phone_lock_closed.png", 1, true),
+	"the next opening plays the unlock screen")
 still = formspec
 tick()
 assert(formspec == still, "closing the phone must pause the game")
@@ -243,9 +269,105 @@ assert(not formspec:find("bc_phone_app_palette.png", 1, true), "tabs show their 
 press("main")
 assert(formspec:find("bc_phone_app_games.png", 1, true), "the tab is remembered")
 press("home_tab_1")
+
+-- Pressing play after reopening a game must not unlock the phone a second time.
+press("games")
+press("game_open_snake")
+press("quit")
+press("game_play")
+assert(not formspec:find("animated_image", 1, true), "play must not show the padlock")
+press("main")
+
+-- Opening any application of any home tab, just after reopening the phone, must
+-- not replay the unlock animation.
+local tabs, opened = {}, {}
+for tab in formspec:gmatch(";(home_tab_%d+);") do tabs[#tabs + 1] = tab end
+assert(#tabs > 0, "the home screen has tabs")
+for _, tab in ipairs(tabs) do
+	press("main")
+	press(tab)
+	local apps = {}
+	for field in formspec:gmatch("image_button%[[^;%]]*;[^;%]]*;[^;%]]*;([%w_]+);") do
+		if not field:find("^home_tab_") then apps[#apps + 1] = field end
+	end
+	for _, app in ipairs(apps) do
+		press("main")
+		press(tab)
+		press("quit")
+		press(app)
+		assert(not formspec:find("animated_image", 1, true),
+			"opening " .. app .. " must not show the padlock")
+		opened[#opened + 1] = app
+	end
+end
+print("opened " .. #opened .. " applications: " .. table.concat(opened, " "))
+press("main")
+press("home_tab_1")
 still = formspec
 tick()
 assert(formspec == still, "a game must not overwrite the home screen")
+
+-- The pretend browser: home page, sites, search and results.
+-- Reopening on the browser unlocks the phone; using it removes the animation.
+press("web")
+press("quit")
+assert(formspec:find("bc_phone_lock_closed.png", 1, true), "the browser page is locked")
+press("web")
+assert(not formspec:find("animated_image", 1, true), "browsing must not unlock again")
+assert(formspec:find("web_site_wiki", 1, true) and formspec:find("web_search", 1, true),
+	"the browser opens on its home page")
+for _, site in ipairs({"wiki", "news", "tips"}) do
+	press("web_site_" .. site)
+	check_bounds("web " .. site)
+	assert(formspec:find("blockcolor.web/" .. site, 1, true), "the address shows " .. site)
+end
+send({web_go = "1", web_search = "  CAT "})
+check_bounds("web results")
+assert(formspec:find("web_result_1;Cat]", 1, true), "words match before definitions")
+press("web_result_1")
+assert(formspec:find("web_article", 1, true) and formspec:find("mobs.png", 1, true),
+	"a result opens its article")
+send({key_enter_field = "web_search", web_search = "zzzz"})
+press("main")
+
+-- BlocQuiz: one try per question.
+press("web")
+press("web_site_quiz")
+check_bounds("web quiz")
+press("web_answer_1")
+check_bounds("web quiz answer")
+local answered = formspec
+press("web_answer_2")
+assert(formspec == answered, "only one try per question")
+press("web_next_question")
+assert(formspec:find("web_answer_1", 1, true) and not formspec:find("web_quiz_result", 1, true),
+	"next shows a new question")
+press("main")
+
+-- MyBlock: posting, liking and making friends.
+press("web")
+press("web_site_social")
+check_bounds("social feed")
+assert(formspec:find("web_post", 1, true) and formspec:find("web_like_1", 1, true))
+send({web_publish = "1", web_post = "  Hello <all>  "})
+check_bounds("social post")
+assert(meta["bc_phone:social_posts"] == "Hello <all>", "the post is kept")
+assert(formspec:find("<b>test</b>", 1, true), "my post comes first")
+press("web_like_1")
+assert(formspec:find("#C62828", 1, true), "a like is shown")
+press("web_profile_3")
+check_bounds("social profile")
+assert(formspec:find("web_friend", 1, true), "a face opens the profile")
+assert(formspec:find("Hobbies: ", 1, true) and formspec:find("years old", 1, true),
+	"the profile tells more than the contact card")
+press("web_friend")
+assert(meta["bc_phone:social_friends"] == "2", "the friend is kept")
+press("web_friend")
+assert(meta["bc_phone:social_friends"] == "", "a friend can be removed")
+press("web_site_social")
+press("web_social_next")
+check_bounds("social second page")
+press("main")
 
 -- Game buttons answer on press, through a table laid over them.
 press("games")
@@ -254,7 +376,7 @@ local function tap(field, event)
 	local name = assert(formspec:match(";(tap_%d+_" .. field .. "); %]"),
 		field .. " must be covered by a table")
 	local fields = {[name] = event or "CHG:1:0"}
-	for _, receive in ipairs(receivers) do receive(player, "", fields) end
+	send(fields)
 	return name
 end
 clock = clock + 1000000
@@ -482,9 +604,13 @@ press("wallpaper")
 assert(formspec:find(";wallpaper_ocean;]", 1, true), "the wallpaper page must open")
 check_bounds("wallpaper")
 for _, id in ipairs(bc_core.wallpapers) do
-	local file = io.open("mods/base/bc_core/textures/" .. bc_core.wallpaper_texture(id), "rb")
-	assert(file, "missing wallpaper texture " .. id)
-	file:close()
+	for _, wide in ipairs({false, true}) do
+		for texture in bc_core.wallpaper_texture(id, wide):gmatch("[^^]+") do
+			local file = io.open("mods/base/bc_core/textures/" .. texture, "rb")
+			assert(file, "missing wallpaper texture " .. texture)
+			file:close()
+		end
+	end
 end
 press("wallpaper_ocean")
 for _, page in ipairs({"main", "settings", "games", "game_snake", "character", "wallpaper"}) do
@@ -570,11 +696,11 @@ minetest.after = function(_, f, ...) deferred[#deferred + 1] = {f, {...}} end
 minetest.close_formspec = function() closed = true end
 minetest.registered_items["bc_city:wand"] = {}
 -- Like the collection handlers, which are registered after the menu.
-receivers[#receivers + 1] = function(_, _, fields)
+table.insert(receivers, 1, function(_, _, fields)
 	if fields.chair then
 		main_list = {ItemStack("chair:white"), ItemStack("chair:red")}
 	end
-end
+end)
 
 press("chair")
 for _, call in ipairs(deferred) do call[1]((table.unpack or unpack)(call[2])) end
@@ -745,9 +871,58 @@ assert(formspec:find("Sam 13", 1, true), "every villager can be found")
 press("contact_previous")
 press("contact_1")
 assert(formspec:find("Elodie", 1, true) and formspec:find(";contact_call;", 1, true))
+assert(formspec:find("06 39 98 00 01", 1, true), "the villager's number is shown")
 check_bounds("contact")
 press("contact_how")
 assert(reached[#reached] == "1" and formspec:find("Elodie : reply to how", 1, true))
+
+-- A villager can be renamed from their page.
+blockcolor_city.set_villager_name = function(id, text)
+	villagers[tonumber(id)].name = text
+end
+press("contact_list")
+press("contact_next")
+press("contact_1")
+local old_id = villagers[9].id
+press("contact_rename")
+assert(formspec:find(";contact_name;", 1, true), "a field asks for the new name")
+check_bounds("rename")
+press("contact_name_cancel")
+assert(not formspec:find(";contact_name;", 1, true))
+press("contact_rename")
+send({contact_name_ok = "1", contact_name = "Zoe"})
+assert(villagers[tonumber(old_id)].name == "Zoe"
+	and formspec:find("my name is", 1, true), "the villager takes the name")
+press("contact_list")
+press("contact_previous")
+press("contact_1")
+
+-- Dialling a villager's number reaches them; a wrong number reaches nobody.
+local function dial(number)
+	press("contact_list")
+	press("contact_keypad")
+	for digit in number:gmatch("%d") do press("dial_" .. digit) end
+	deferred = {}
+	press("dial_call")
+end
+dial("12")
+assert(formspec:find("does not exist", 1, true) and #deferred == 0, "unknown number")
+check_bounds("keypad")
+dial("06 39 98 00 01")
+assert(formspec:find("Calling", 1, true) and #deferred == 1, "the phone rings")
+deferred[1][1]()
+assert(formspec:find("Hello? It is", 1, true) and formspec:find(";contact_call;", 1, true),
+	"the villager answers")
+dial("0639980001")
+press("dial_erase")
+deferred[1][1]()
+assert(formspec:find(";dial_call;", 1, true), "another key hangs up")
+press("contact_keypad")
+window.touch_controls = true
+check_wide("contacts")
+window.touch_controls = false
+press("contact_list")
+press("contact_1")
 window.touch_controls = true
 check_wide("contacts")
 window.touch_controls = false

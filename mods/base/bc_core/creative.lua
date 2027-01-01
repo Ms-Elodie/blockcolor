@@ -11,7 +11,7 @@ local caps = {times = {digtime, digtime, digtime}, uses = 0, maxlevel = 256}
 
 minetest.register_item(":", {
 	type = "none",
-	wield_image = "wieldhand.png",
+	wield_image = "blank.png",
 	wield_scale = {x = 1, y = 1, z = 2.5},
 	range = 10,
 	tool_capabilities = {

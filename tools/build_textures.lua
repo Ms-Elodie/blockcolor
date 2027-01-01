@@ -78,6 +78,50 @@ end
 local function grey(v, a) return {v, v, v, a or 255} end
 local CLEAR = {0, 0, 0, 0}
 
+-- Pedestrian crossing: one wide bar per block, so that a crossing reads as a
+-- zebra. The paint mask is the road around the bar, the marks mask is the bar.
+local zebra, zebra_paint, zebra_marks = canvas(32, 32), canvas(32, 32), canvas(32, 32)
+fill(zebra, 0, 0, 31, 31, {58, 61, 66, 255})
+for i = 0, 40 do put(zebra, i * 13 % 32, i * 7 % 32, {61, 65, 69, 255}) end
+fill(zebra_paint, 0, 0, 31, 31, grey(255))
+fill(zebra, 8, 0, 23, 31, grey(245))
+fill(zebra_paint, 8, 0, 23, 31, CLEAR)
+fill(zebra_marks, 8, 0, 23, 31, grey(255))
+save(zebra, "mods/world/bc_city/textures/bc_city_crosswalk.png")
+save(zebra_paint, "mods/world/bc_city/textures/bc_city_crosswalk_paint.png")
+save(zebra_marks, "mods/world/bc_city/textures/bc_city_crosswalk_marks.png")
+
+-- Stop line: a white bar across the lane, just before a crossroads.
+local stopline = canvas(32, 32)
+fill(stopline, 0, 0, 31, 31, {58, 61, 66, 255})
+for i = 0, 40 do put(stopline, i * 13 % 32, i * 7 % 32, {61, 65, 69, 255}) end
+fill(stopline, 0, 10, 31, 21, grey(245))
+save(stopline, "mods/world/bc_city/textures/bc_city_stopline.png")
+
+-- "STOP" painted before a stop line, two letters on each block of the lane.
+local letters = {
+	S = {"###", "#..", "###", "..#", "###"},
+	T = {"###", ".#.", ".#.", ".#.", ".#."},
+	O = {"###", "#.#", "#.#", "#.#", "###"},
+	P = {"###", "#.#", "###", "#..", "#.."},
+}
+for _, word in ipairs({"st", "op"}) do
+	local image = canvas(32, 32)
+	fill(image, 0, 0, 31, 31, {58, 61, 66, 255})
+	for i = 0, 40 do put(image, i * 13 % 32, i * 7 % 32, {61, 65, 69, 255}) end
+	for index = 1, 2 do
+		for row, line in ipairs(letters[word:sub(index, index):upper()]) do
+			for column = 1, 3 do
+				if line:sub(column, column) == "#" then
+					local x, y = (index - 1) * 16 + (column - 1) * 4 + 2, (row - 1) * 5 + 3
+					fill(image, x, y, x + 3, y + 4, grey(245))
+				end
+			end
+		end
+	end
+	save(image, "mods/world/bc_city/textures/bc_city_paint_" .. word .. ".png")
+end
+
 -- Beacons: a soft column of light, a spark and a glass pane with a frame.
 local beam = canvas(32, 32)
 for x = 10, 21 do
@@ -468,3 +512,188 @@ end
 plate("signs_metal_back", 150, 110)
 plate("signs_metal_sides", 175, 125)
 plate("signs_metal_tb", 190, 130)
+
+-- "BlockColor OS" wallpaper: a transparent logo laid over the night background.
+local letters = {
+	B = {"####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."},
+	C = {".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."},
+	O = {".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."},
+	S = {".####", "#....", "#....", ".###.", "....#", "....#", "####."},
+	c = {".....", ".....", ".####", "#....", "#....", "#....", ".####"},
+	k = {"#....", "#....", "#..#.", "#.#..", "##...", "#.#..", "#..#."},
+	l = {".##..", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."},
+	o = {".....", ".....", ".###.", "#...#", "#...#", "#...#", ".###."},
+	r = {".....", ".....", "#.##.", "##..#", "#....", "#....", "#...."},
+}
+
+local function text_width(text, scale)
+	return (#text * 6 - 1) * scale
+end
+
+local function write(image, text, x, y, scale, colors)
+	local shadow = {5, 8, 16, 255}
+	for index = 1, #text do
+		local glyph = letters[text:sub(index, index)]
+		local left = x + (index - 1) * 6 * scale
+		for pass = 1, glyph and 2 or 0 do
+			local offset = pass == 1 and 1 or 0
+			for row = 1, 7 do
+				for column = 1, 5 do
+					if glyph[row]:sub(column, column) == "#" then
+						local px, py = left + (column - 1) * scale + offset,
+							y + (row - 1) * scale + offset
+						fill(image, px, py, px + scale - 1, py + scale - 1,
+							pass == 1 and shadow or colors[(index - 1) % #colors + 1])
+					end
+				end
+			end
+		end
+	end
+end
+
+-- A 2 x 2 logo of coloured blocks, with light and dark edges.
+local function block_logo(image, x, y, size, gap)
+	for index, color in ipairs({{229, 57, 53}, {30, 136, 229}, {253, 216, 53}, {67, 160, 71}}) do
+		local left = x + (index - 1) % 2 * (size + gap)
+		local top = y + (index - 1) // 2 * (size + gap)
+		local function shade(amount)
+			local c = {0, 0, 0, 255}
+			for i = 1, 3 do c[i] = math.max(0, math.min(255, color[i] + amount)) end
+			return c
+		end
+		fill(image, left, top, left + size - 1, top + size - 1, shade(-70))
+		fill(image, left, top, left + size - 2, top + size - 2, shade(60))
+		fill(image, left + 1, top + 1, left + size - 2, top + size - 2, shade(0))
+	end
+end
+
+local white = {{245, 247, 250, 255}}
+local rainbow = {{229, 57, 53, 255}, {251, 140, 0, 255}, {253, 216, 53, 255},
+	{67, 160, 71, 255}, {66, 165, 245, 255}}
+
+local function brand(image, x, y, scale, text_colors)
+	write(image, "Block", x, y, scale, white)
+	write(image, "Color", x + 30 * scale, y, scale, text_colors)
+end
+
+local portrait = canvas(160, 290)
+block_logo(portrait, 65, 126, 14, 2)
+brand(portrait, (160 - text_width("BlockColor", 2)) // 2, 162, 2, rainbow)
+write(portrait, "OS", (160 - text_width("OS", 2)) // 2, 181, 2, white)
+save(portrait, "mods/base/bc_core/textures/bc_phone_os_logo.png")
+
+-- In landscape, everything fits on one line between the tabs and the dock.
+local landscape = canvas(320, 180)
+local line_left = (320 - (13 + 5 + text_width("BlockColor OS", 1))) // 2
+block_logo(landscape, line_left, 122, 6, 1)
+brand(landscape, line_left + 18, 125, 1, rainbow)
+write(landscape, "OS", line_left + 18 + 11 * 6, 125, 1, white)
+save(landscape, "mods/base/bc_core/textures/bc_wall_os_logo.png")
+
+-- Phone animations: start-up screen, loading bar, padlock and screen off.
+local night, black = {14, 22, 40, 255}, {0, 0, 0, 255}
+
+local function in_rounded(px, py, x0, y0, x1, y1, radius)
+	if px < x0 or px > x1 or py < y0 or py > y1 then return false end
+	local dx = math.max(x0 + radius - px, px - (x1 - radius), 0)
+	local dy = math.max(y0 + radius - py, py - (y1 - radius), 0)
+	return dx * dx + dy * dy <= radius * radius
+end
+
+-- Portrait screens stay inside the frame of bc_phone.png (640 x 1160), so its
+-- border, rounded corners and camera notch remain visible around them.
+local function keep_to_screen(image)
+	local scale = 640 / image.width
+	for y = 0, image.height - 1 do
+		for x = 0, image.width - 1 do
+			local px, py = (x + 0.5) * scale, (y % (image.width * 116 / 64) + 0.5) * scale
+			if not in_rounded(px, py, 20, 20, 621, 1141, 65)
+					or in_rounded(px, py, 221, -20, 421, 63, 20) then
+				put(image, x, y, CLEAR)
+			end
+		end
+	end
+end
+
+local function screen_texture(name, width, height, draw)
+	local image = canvas(width, height)
+	fill(image, 0, 0, width - 1, height - 1, night)
+	draw(image)
+	if width < height then keep_to_screen(image) end
+	save(image, "mods/player/bc_phone/textures/" .. name .. ".png")
+end
+
+local function padlock(image, x, y, open)
+	local metal, gold = {207, 216, 220, 255}, {253, 216, 53, 255}
+	local top = open and y - 4 or y
+	fill(image, x + 4, top, x + 15, top + 2, metal)
+	fill(image, x + 4, top, x + 6, y + 10, metal)
+	fill(image, x + 13, top, x + 15, open and top + 6 or y + 10, metal)
+	fill(image, x, y + 10, x + 19, y + 25, gold)
+	fill(image, x + 8, y + 14, x + 11, y + 17, black)
+	fill(image, x + 9, y + 18, x + 10, y + 21, black)
+end
+
+for _, screen in ipairs({{"", 64, 116, 28}, {"_wide", 128, 72, 8}}) do
+	local suffix, width, height, top = screen[1], screen[2], screen[3], screen[4]
+	screen_texture("bc_phone_splash" .. suffix, width, height, function(image)
+		block_logo(image, width // 2 - 11, top, 10, 2)
+		brand(image, (width - text_width("BlockColor", 1)) // 2, top + 28, 1, rainbow)
+		write(image, "OS", (width - text_width("OS", 1)) // 2, top + 39, 1, white)
+	end)
+	for _, state in ipairs({"closed", "open"}) do
+		screen_texture("bc_phone_lock_" .. state .. suffix, width, height, function(image)
+			padlock(image, width // 2 - 10, height // 2 - 13, state == "open")
+		end)
+	end
+end
+
+-- The loading bar fills in 16 frames, then stays invisible.
+local bar = canvas(24, 640)
+for frame = 0, 15 do
+	local y = frame * 2
+	fill(bar, 0, y, 23, y + 1, {49, 69, 95, 255})
+	fill(bar, 0, y, frame * 23 // 15, y + 1, {0, 188, 212, 255})
+end
+save(bar, "mods/player/bc_phone/textures/bc_phone_bar.png")
+
+-- The web browser icon: a globe.
+local globe = canvas(32, 32)
+for y = 0, 31 do
+	for x = 0, 31 do
+		local dx, dy = x - 15.5, y - 15.5
+		local distance = dx * dx + dy * dy
+		if distance <= 240 then
+			local line = distance > 190 or math.abs(dx) < 1 or math.abs(dy) < 1
+				or math.abs(dy) >= 7 and math.abs(dy) < 8
+				or math.abs(dx * dx / 49 + dy * dy / 240 - 1) < 0.22
+			put(globe, x, y, line and white[1] or {30, 136, 229, 255})
+		end
+	end
+end
+save(globe, "mods/player/bc_phone/textures/bc_phone_app_web.png")
+
+-- Shutters close, then a line and a dot fade away.
+local off = canvas(32, 58 * 8)
+for frame = 0, 7 do
+	local y = frame * 58
+	local shut = math.min(29, frame * 8 + 5)
+	fill(off, 0, y, 31, y + shut - 1, black)
+	fill(off, 0, y + 58 - shut, 31, y + 57, black)
+	if frame == 4 then fill(off, 2, y + 29, 29, y + 29, white[1]) end
+	if frame == 5 then fill(off, 14, y + 29, 17, y + 29, white[1]) end
+end
+save(off, "mods/player/bc_phone/textures/bc_phone_off_wide.png")
+local framed = canvas(64, 116 * 8)
+for y = 0, framed.height - 1 do
+	for x = 0, framed.width - 1 do
+		put(framed, x, y, off.pixels[y // 2 * off.width + x // 2 + 1])
+	end
+end
+keep_to_screen(framed)
+save(framed, "mods/player/bc_phone/textures/bc_phone_off.png")
+
+-- The glass of the slopes is a plain veil, tinted by each colour.
+local veil = canvas(32, 32)
+fill(veil, 0, 0, 31, 31, {255, 255, 255, 137})
+save(veil, "mods/base/bc_color/textures/whiteglass.png")

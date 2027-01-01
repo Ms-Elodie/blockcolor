@@ -228,6 +228,102 @@ return function(city)
 		end
 	end
 
+	-- The side a bench at `pos` should face: the first road, path or water.
+	local function something_to_see(name)
+		return name == "bc_color:white" or name == "bc_color:blue"
+			or name:find("^bc_water:") or name:find("^bc_city:road")
+	end
+
+	local function turn_bench(pos)
+		for distance = 1, 6 do
+			local found = {}
+			for _, side in ipairs({-1, 1}) do
+				for x = pos.x, pos.x + 1 do
+					local ground = core.get_node(V(x, pos.y - 1, pos.z + side * distance))
+					found[side] = found[side] or something_to_see(ground.name)
+				end
+			end
+			if found[-1] then return end
+			if found[1] then
+				-- Turned around, the bench covers the same two blocks from the other end.
+				local other = V(pos.x + 1, pos.y, pos.z)
+				if core.get_node(other).name ~= "air" then return end
+				core.set_node(other, {name = core.get_node(pos).name, param2 = 2})
+				core.set_node(pos, {name = "air"})
+				return
+			end
+		end
+	end
+
+	-- Benches used to be placed without looking around, some with their back to the view.
+	function city.turn_benches(site)
+		if site.benches_turned or pending[site.origin]
+				or not (site.island_world or site.parks_version == PARKS_VERSION) then
+			return
+		end
+		local o = site.origin
+		local lot = city.player_lot
+		local first = V(o.x - 6, o.y, o.z)
+		local last = V(o.x + (site.plot_width or city.plot_width), o.y,
+			o.z + (site.plot_depth or city.plot_depth))
+		pending[site.origin] = true
+		local ok, err = pcall(core.emerge_area, V(first.x, o.y - 2, first.z - 6),
+			V(last.x + 1, o.y + 1, last.z + 6),
+			function(_, _, remaining)
+				if remaining ~= 0 then return end
+				core.after(0, function()
+					for _, pos in ipairs(core.find_nodes_in_area(first, last,
+							{"bc_home_furniture:benchorange"})) do
+						local own = lot and within(pos.x - o.x, pos.z - o.z, lot.x, lot.z,
+							lot.x + lot.width - 1, lot.z + lot.depth - 1)
+						if not own and (core.get_node(pos).param2 or 0) == 0 then
+							turn_bench(pos)
+						end
+					end
+					pending[site.origin] = nil
+					site.benches_turned = true
+					city.save()
+				end)
+			end)
+		if not ok then
+			pending[site.origin] = nil
+			city.log("warning", "Could not turn the benches: " .. tostring(err))
+		end
+	end
+
+	-- A street lamp used to stand right in front of a bench in each neighbourhood.
+	function city.move_bench_lamp(site)
+		if site.bench_lamps_moved or not city.neighborhood_offsets then return end
+		local o = site.origin
+		local lamp = {"fence:black", "fence:black", "light:yellow"}
+		local waiting, moved = #city.neighborhood_offsets, false
+		for _, offset in ipairs(city.neighborhood_offsets) do
+			local from = V(o.x + offset.x + 28, o.y, o.z + offset.z + 20)
+			local to = V(from.x - 1, from.y, from.z)
+			core.emerge_area(to, V(from.x, from.y + 2, from.z), function(_, _, remaining)
+				if remaining ~= 0 then return end
+				core.after(0, function()
+					local function up(pos, height) return V(pos.x, pos.y + height, pos.z) end
+					local stands = true
+					for height, name in ipairs(lamp) do
+						stands = stands and core.get_node(up(from, height - 1)).name == name
+							and core.get_node(up(to, height - 1)).name == "air"
+					end
+					for height, name in ipairs(stands and lamp or {}) do
+						core.set_node(up(from, height - 1), {name = "air"})
+						core.set_node(up(to, height - 1), {name = name})
+					end
+					moved = moved or stands
+					waiting = waiting - 1
+					if waiting == 0 and moved then
+						site.bench_lamps_moved = true
+						city.save()
+					end
+				end)
+			end)
+		end
+	end
+
 	-- Island cities have their own layout. Older cities wait for their new roads.
 	function city.build_parks(site)
 		if site.island_world or city.island_world or pending[site.origin]

@@ -1,6 +1,6 @@
 # Blockcolor
 
-**Version 2.4.2 — Road**
+**Version 2.5 — La vie au village**
 
 **World generation:** New worlds use flat mapgen and automatically receive a
 city in the standard layout. To opt into the island layout, enable
@@ -35,14 +35,24 @@ encouraging players to create with shapes, contrast, and architecture.
   letter blocks, connected to the city by an access road. Public buildings
   have English names made from BlockColor letter blocks.
 - Use `/spawn` to return to this starting plot.
-- A police car, ambulance, fire engine, taxi and post van are parked beside
-  their buildings. Right-click one to get in and drive it; you can do the same
-  with the villagers' parked cars. Moving cars follow loops on the residential
-  neighborhood roads, and through traffic drives the other roads.
+- A police car, ambulance, fire engine, taxi and post van wait in a garage beside
+  their buildings (a village without room keeps them in front of the door).
+  The adults of five homes work for these services: they wear the uniform and
+  park their service vehicle in their own place of the garage. The island has no
+  post garage. Right-click a vehicle to get in and drive it; you can do the same
+  with the villagers' parked cars. Moving cars drive on every road and follow
+  the rules of the road: they keep right, turn left, right or go straight on at
+  junctions, give way to vehicles coming from the right, stop for pedestrians on
+  crossings and only turn around at dead ends.
   Every moving car has someone at the wheel. The five service vehicles are also
   in **Palette → Vehicles → Services**.
-- Adult villagers sometimes take a car from a parking lot near the homes, drive
-  to the services parking lot, take a short walk, then drive back and park.
+- The first town, where players appear, is called **BlockCity**.
+- One of each service vehicle drives on the roads, its driver in uniform:
+  police officer, paramedic, firefighter, taxi driver and postal worker.
+- Each public building has an employee in its uniform who stays inside.
+- By day half of the adult villagers drive their own car and the others walk.
+  When a walker wants to drive, a driver parks first. A player at the wheel takes
+  a driver's place. At night everyone parks.
   Parking lots are only added to an existing village where the ground is empty.
 - The city has a fixed footprint, but players can freely customize and build
   within it. In singleplayer, or in multiplayer with the `server` privilege,
@@ -50,10 +60,28 @@ encouraging players to create with shapes, contrast, and architecture.
   current position. It is rejected if it overlaps a city or rural home, or if the area
   is protected or contains non-natural nodes. Additional cities do not add
   rural homes or landscape outside their plot, and do not move the caller.
-- A village starts with 16 residents, one per home; the host can adjust the
-  population up to 48 in the game settings. Residents have needs-driven routines,
+- A village starts with 40 residents: half the homes have a couple and a child,
+  the others a single parent and a child. The
+  host can lower the population (0 to 48) in the game settings. Residents have
+  needs-driven routines,
   small mood and activity symbols, pathfinding, furniture activities, occasional
   mood sounds, and social interactions. Only Mayor Elodie keeps a visible name.
+- Couples are diverse: straight, gay, lesbian, and a bisexual man married to a
+  trans woman. Their contact card says who they are, and they talk about their
+  partner when you ask how they are. Children have no orientation.
+- A couple shares a double bed (also available in the Beds catalogue); somebody
+  living alone and each child have a single bed. Older villages are upgraded
+  where the bedroom is unchanged.
+- The pretend web browser has **BlocCoeur**, a dating site: pick two single
+  adults who like each other and choose who moves in. Their child follows, the
+  bed becomes double, and a new villager gets the emptied house.
+- Each adult villager's contact card shows their job: a public service or one of
+  the village trades. A child's card shows their age.
+- The pretend web browser has **MyBlock**, a village social network: read the
+  news feed, like and publish posts, and add friends. Tap a face to open a
+  profile with its photo, job, age, relationship, hobbies and favourite colour.
+  An adult's contact card links to it.
+  Children have no account, and nothing leaves the game.
 - A city wand for selecting residents and giving them activity or movement
   orders.
 - Residents physically collide and steer around each other. If one remains
@@ -86,10 +114,9 @@ encouraging players to create with shapes, contrast, and architecture.
   behind you, on top of the ambulance, post van or fire engine, and stand behind
   you on a scooter or surfboard. A villager who is following you climbs in by
   themself, and steps out when you leave the vehicle.
-- Varied traffic: six vehicles drive around each neighborhood, among cars of
-  different colors, kick scooters and the police car, taxi, ambulance, post van
-  and fire engine.
-- The ambient music loop and neighborhood traffic are active by default.
+- Varied traffic: cars of different colors, kick scooters and the police car,
+  taxi, ambulance, post van and fire engine.
+- The ambient music loop and city traffic are active by default.
   `/music` toggles the music; its volume can be changed in Settings without
   restarting the current track. Music and city ambience have separate volume
   controls; rain, birds, and villager mood sounds accompany their in-game events.
@@ -98,8 +125,9 @@ encouraging players to create with shapes, contrast, and architecture.
 - Resident activity routines use dedicated sitting, cooking, washing, eating,
   and computer-use animations, alongside the existing locomotion and work
   animations.
-- A sky of its own: a smiling sun, a sleeping crescent moon and round fluffy
-  clouds drifting with the wind, more numerous and grey under the rain.
+- A sky of its own: a smiling sun, a sleeping crescent moon, bright stars at
+  night and round fluffy clouds drifting with the wind, more numerous and grey
+  under the rain.
 - A contextual interaction prompt near chairs and interactive blocks; the
   existing right-click or touch control can activate it.
 
@@ -116,12 +144,27 @@ sprays and the piano.
 The **Route** app builds roads: a road as wide as those of the city (7 blocks),
 center line, pedestrian crossing, sidewalk, traffic light, stop and speed limit
 signs, direction arrow, barrier and vehicle starting point. Vehicles obey them.
+Clicking inside a road with **Road** replaces only that block; clicking its end
+extends it.
 The row of colours at the top paints the whole kit in one of the eight colours,
 or keeps the normal look. The bar at the
 bottom of the screen returns to the home screen. The character editor is a page
 of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
-The **Wallpaper** app changes the background of the phone: eight are provided,
-and each player's choice is saved.
+The **Wallpaper** app changes the background of the phone, including the
+**BlockColor OS** one, and each player's choice is saved.
+
+The first time the phone is opened it shows a startup screen; closing it plays a
+short switch-off animation, and opening it again unlocks the screen. The
+inventory key triggers these animations and they never block a click.
+
+Every villager has a phone number, shown in **Contacts**. It starts with
+`00 00`, so it cannot exist in real life. Dial it on the **Keypad** of Contacts:
+the phone rings and the villager answers.
+
+The **Internet** app is a pretend web browser that never leaves the game: a
+search bar, **BlockPedia** (the dictionary as an encyclopedia), the village
+newspaper, a "Did you know?" page and **BlocQuiz**, which scores one point for
+each right answer.
 
 On a touch device held in landscape (Android phones and tablets), the menu takes
 the whole screen, like the system of a real phone, with layouts and wallpapers
@@ -175,7 +218,10 @@ The **Contacts** app lists the villagers of the city; no two villagers of a
 village share a first name. Pick one to make them come
 and follow you, go and see them, say hello, ask how they are or send them back
 home. A villager who is far away is looked for where they were last seen. In
-multiplayer, **Go and see** needs the `teleport` privilege.
+multiplayer, **Go and see** needs the `teleport` privilege. **Rename** gives a
+villager a new name, shown above their head; their looks, number and friends do
+not change, and an empty name gives the old one back. In multiplayer, only the
+host or a server administrator can rename.
 
 Every villager of the city has their own hairstyle, and may wear a hat, glasses,
 patterned clothes or cat ears and a tail; they keep this look. Only Mayor Elodie
@@ -241,15 +287,14 @@ player is saved.
   character and preview changes before saving.
 - Use the First person / Third person button on the inventory menu to switch
   camera views.
-- Moving cars appear automatically in each residential neighborhood;
-  `/city cars` adds extra cars to the latest one. Service vehicles remain
-  parked by their buildings.
+- Moving cars appear automatically on the roads near players. Service vehicles
+  remain parked by their buildings.
 - Only the host or a server administrator can change the city menu's time and
   weather settings in multiplayer. The Settings page of the inventory menu
   also lets the host toggle city traffic and weather effects and set the
   village population (0 to 48); every player has their own music and city
   ambience volume.
-- In multiplayer, `/city create`, `/city cars`, `/city animals`, and
+- In multiplayer, `/city create`, `/city animals`, and
   `/city weather` require the `server` privilege.
 - Use `/city animals` to add animals to an existing village, or
   `/city weather rain|clear` to preview weather ambience.
