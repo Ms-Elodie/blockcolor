@@ -1095,14 +1095,15 @@ return function(city)
 		site.parking = {}
 		site.garage_version = nil
 		for _, lot in ipairs(layout_of(site).lots) do
-			if lot.service then
-				-- Garages are built below.
-			elseif empty_ground(site, lot) then
-				build_lot(site, lot)
-				site.parking[lot.name] = true
-			else
-				city.log("warning", "No room for the parking lot " .. lot.name
-					.. " in city " .. tostring(site.id))
+			-- Service lots are garages, built below.
+			if not lot.service then
+				if empty_ground(site, lot) then
+					build_lot(site, lot)
+					site.parking[lot.name] = true
+				else
+					city.log("warning", "No room for the parking lot " .. lot.name
+						.. " in city " .. tostring(site.id))
+				end
 			end
 		end
 		site.parking_version = PARKING_VERSION
