@@ -18,8 +18,9 @@ minetest = {
 	register_on_leaveplayer = function(f) leave = f end,
 	after = function(delay, f) timers[#timers + 1] = {at = delay, run = f} end,
 }
-awards = {}
-dofile("mods/other/bc_awards/src/popup.lua")
+
+core = minetest
+dofile("mods/other/bc_awards/init.lua")
 
 local function titles()
 	local found = {}

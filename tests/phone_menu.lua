@@ -71,7 +71,7 @@ bc_core = {
 }
 -- Load only the formspec helpers of bc_core.
 local source = assert(io.open("mods/bc_core/init.lua")):read("*a")
-assert(load(assert(source:match("(function bc_core%.gui_phone.-)local function safe_color"))))()
+assert((loadstring or load)(assert(source:match("(function bc_core%.gui_phone.-)local function safe_color"))))()
 
 dofile("mods/menu/bc_inventory_plus/menu.lua")
 inventory_plus.open_city_menu = ignore
@@ -540,7 +540,7 @@ receivers[#receivers + 1] = function(_, _, fields)
 end
 
 press("chair")
-for _, call in ipairs(deferred) do call[1](table.unpack(call[2])) end
+for _, call in ipairs(deferred) do call[1]((table.unpack or unpack)(call[2])) end
 assert(#main_list == 1 and main_list[1]:get_name() == "chair:white",
 	"only the item in hand stays in the hotbar")
 assert(formspec:find(";chair:red;pick_2;]", 1, true), "the phone offers the colours")
@@ -668,7 +668,7 @@ local function build_heart()
 	local origin = attributes["blockcolor:plan"]
 	assert(origin == "heart,0,0,3,0,1", "the plan starts in front of the player")
 	press("plans")
-	assert(formspec:find("0 / 16", 1, true) and formspec:find(";color:red;plan_take_1;", 1, true))
+	assert(formspec:find("0 / 16", 1, true) and formspec:find(";bc_color:red;plan_take_1;", 1, true))
 	check_bounds("plan")
 	for up, row in ipairs({"..X..", ".XXX.", "XXXXX", "XXXXX", ".X.X."}) do
 		for column = 1, 5 do
