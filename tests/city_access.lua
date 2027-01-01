@@ -76,8 +76,8 @@ inventory_plus = {
 	set_inventory_formspec = function(target, form) target:set_inventory_formspec(form) end,
 	get_formspec = function(_, name) return "page:" .. name end,
 }
-dofile("mods/city/residents.lua")(city)
-dofile("mods/city/interface.lua")(city)
+dofile("mods/bc_city/residents.lua")(city)
+dofile("mods/bc_city/interface.lua")(city)
 
 -- The village screen opened from the phone is a phone page leading back to it.
 inventory_plus.open_city_menu(player)
@@ -92,11 +92,11 @@ receive_fields(player, "", {night = true})
 assert(time_changes == 1, "the buttons only count while the village page is open")
 time_changes, allowed = 0, false
 
-receive_fields(player, "city:menu", {day = true, rain = true})
+receive_fields(player, "bc_city:menu", {day = true, rain = true})
 assert(time_changes == 0 and weather_changes == 0,
 	"unauthorized formspec submissions must not change world settings")
 allowed = true
-receive_fields(player, "city:menu", {night = true, sunny = true})
+receive_fields(player, "bc_city:menu", {night = true, sunny = true})
 assert(time_changes == 1 and weather_changes == 1,
 	"authorized players must still be able to change world settings")
 

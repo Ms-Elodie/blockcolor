@@ -1,5 +1,5 @@
 -- Run from the repository root with: lua tests/city_world_state.lua
-local load_city_state = dofile("mods/city/world_state.lua")
+local load_city_state = dofile("mods/bc_city/world_state.lua")
 local saved_values = {
 	persisted_true = {island_world = true},
 	persisted_false = {island_world = false},

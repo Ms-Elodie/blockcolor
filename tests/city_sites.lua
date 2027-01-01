@@ -22,7 +22,7 @@ local player = {
 vector = {new = V}
 bc_core = {vehicle_textures = function() return {} end}
 core = {
-	get_modpath = function() return "mods/city" end,
+	get_modpath = function() return "mods/bc_city" end,
 	get_translator = function() return function(message) return message end end,
 	get_mod_storage = function()
 		return {
@@ -53,12 +53,12 @@ core = {
 
 local function load_city()
 	dofile = function(path)
-		if path == "mods/city/town.lua" or path == "mods/city/world_state.lua" then
+		if path == "mods/bc_city/town.lua" or path == "mods/bc_city/world_state.lua" then
 			return real_dofile(path)
 		end
 		return function() end
 	end
-	real_dofile("mods/city/init.lua")
+	real_dofile("mods/bc_city/init.lua")
 	dofile = real_dofile
 	local city = blockcolor_city
 	city.terrain_padding = 8
@@ -106,7 +106,7 @@ core.show_formspec = function() end
 player.get_inventory = function()
 	return {contains_item = function() return true end}
 end
-real_dofile("mods/city/interface.lua")(command_city)
+real_dofile("mods/bc_city/interface.lua")(command_city)
 assert(not commands.city.func("guest", "create") and not requested,
 	"multiplayer users without the server privilege must not create cities")
 allowed = true

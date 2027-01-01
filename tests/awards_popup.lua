@@ -19,7 +19,7 @@ minetest = {
 	after = function(delay, f) timers[#timers + 1] = {at = delay, run = f} end,
 }
 awards = {}
-dofile("mods/Other/awards/src/popup.lua")
+dofile("mods/other/bc_awards/src/popup.lua")
 
 local function titles()
 	local found = {}

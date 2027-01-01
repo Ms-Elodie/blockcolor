@@ -2,55 +2,55 @@
 -- Aliases for map generators
 --
 
-minetest.register_alias("mapgen_stone", "color:black")
+minetest.register_alias("mapgen_stone", "bc_color:black")
 
-minetest.register_alias("mapgen_dirt", "comboblock:slab_orange_onc_slab_orange")
+minetest.register_alias("mapgen_dirt", "bc_comboblock:slab_orange_onc_slab_orange")
 
-minetest.register_alias("mapgen_dirt_with_grass", "comboblock:slab_green_onc_slab_orange")
+minetest.register_alias("mapgen_dirt_with_grass", "bc_comboblock:slab_green_onc_slab_orange")
 
-minetest.register_alias("mapgen_sand", "comboblock:slab_yellow_onc_slab_yellow")
+minetest.register_alias("mapgen_sand", "bc_comboblock:slab_yellow_onc_slab_yellow")
 
-minetest.register_alias("mapgen_water_source", "water:blue_water_source")
+minetest.register_alias("mapgen_water_source", "bc_water:blue_water_source")
 
-minetest.register_alias("mapgen_river_water_source", "water:blue_water_source")
+minetest.register_alias("mapgen_river_water_source", "bc_water:blue_water_source")
 
-minetest.register_alias("mapgen_lava_source", "water:red_water_source")
+minetest.register_alias("mapgen_lava_source", "bc_water:red_water_source")
 
-minetest.register_alias("mapgen_gravel", "comboblock:slab_black_onc_slab_black")
+minetest.register_alias("mapgen_gravel", "bc_comboblock:slab_black_onc_slab_black")
 
-minetest.register_alias("mapgen_desert_stone", "comboblock:slab_black_onc_slab_black")
+minetest.register_alias("mapgen_desert_stone", "bc_comboblock:slab_black_onc_slab_black")
 
-minetest.register_alias("mapgen_desert_sand", "comboblock:slab_yellow_onc_slab_yellow")
+minetest.register_alias("mapgen_desert_sand", "bc_comboblock:slab_yellow_onc_slab_yellow")
 
-minetest.register_alias("mapgen_dirt_with_snow", "comboblock:slab_white_onc_slab_orange")
+minetest.register_alias("mapgen_dirt_with_snow", "bc_comboblock:slab_white_onc_slab_orange")
 
-minetest.register_alias("mapgen_snowblock", "comboblock:slab_white_onc_slab_white")
+minetest.register_alias("mapgen_snowblock", "bc_comboblock:slab_white_onc_slab_white")
 
-minetest.register_alias("mapgen_snow", "comboblock:slab_white_onc_slab_white")
+minetest.register_alias("mapgen_snow", "bc_comboblock:slab_white_onc_slab_white")
 
-minetest.register_alias("mapgen_ice", "comboblock:slab_blue_onc_slab_blue")
+minetest.register_alias("mapgen_ice", "bc_comboblock:slab_blue_onc_slab_blue")
 
-minetest.register_alias("mapgen_sandstone", "comboblock:slab_orange_onc_slab_orange")
+minetest.register_alias("mapgen_sandstone", "bc_comboblock:slab_orange_onc_slab_orange")
 
 -- Flora
 
-minetest.register_alias("mapgen_tree", "color:orange")
-minetest.register_alias("mapgen_leaves", "color:green")
-minetest.register_alias("mapgen_apple", "color:red")
-minetest.register_alias("mapgen_jungletree", "color:orange")
-minetest.register_alias("mapgen_jungleleaves", "color:green")
-minetest.register_alias("mapgen_junglegrass", "color:green")
-minetest.register_alias("mapgen_pine_tree", "color:orange")
-minetest.register_alias("mapgen_pine_needles", "color:green")
+minetest.register_alias("mapgen_tree", "bc_color:orange")
+minetest.register_alias("mapgen_leaves", "bc_color:green")
+minetest.register_alias("mapgen_apple", "bc_color:red")
+minetest.register_alias("mapgen_jungletree", "bc_color:orange")
+minetest.register_alias("mapgen_jungleleaves", "bc_color:green")
+minetest.register_alias("mapgen_junglegrass", "bc_color:green")
+minetest.register_alias("mapgen_pine_tree", "bc_color:orange")
+minetest.register_alias("mapgen_pine_needles", "bc_color:green")
 
 -- Dungeons
 
-minetest.register_alias("mapgen_cobble", "color:black")
-minetest.register_alias("mapgen_stair_cobble", "stairs:stair_white")
-minetest.register_alias("mapgen_mossycobble", "color:white")
-minetest.register_alias("mapgen_stair_desert_stone", "stairs:stair_white")
-minetest.register_alias("mapgen_sandstonebrick", "color:orange")
-minetest.register_alias("mapgen_stair_sandstone_block", "stairs:stair_white")
+minetest.register_alias("mapgen_cobble", "bc_color:black")
+minetest.register_alias("mapgen_stair_cobble", "bc_stairs:stair_white")
+minetest.register_alias("mapgen_mossycobble", "bc_color:white")
+minetest.register_alias("mapgen_stair_desert_stone", "bc_stairs:stair_white")
+minetest.register_alias("mapgen_sandstonebrick", "bc_color:orange")
+minetest.register_alias("mapgen_stair_sandstone_block", "bc_stairs:stair_white")
 
 --
 -- Register biomes
@@ -63,16 +63,16 @@ local function register_biomes(upper_limit)
 
 	minetest.register_biome({
 		name = "white",
-		node_top = "comboblock:slab_white_onc_slab_orange",
+		node_top = "bc_comboblock:slab_white_onc_slab_orange",
 		depth_top = 1,
-		node_filler = "comboblock:slab_orange_onc_slab_orange",
+		node_filler = "bc_comboblock:slab_orange_onc_slab_orange",
 		depth_filler = 1,
-		node_stone = "comboblock:slab_black_onc_slab_black",
+		node_stone = "bc_comboblock:slab_black_onc_slab_black",
 		--node_water_top = "",
 		--depth_water_top = ,
 		--node_water = "",
 		--node_river_water = "",
-		node_riverbed = "comboblock:slab_yellow_onc_slab_yellow",
+		node_riverbed = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_riverbed = 2,
 		y_min = 5,
 		y_max = upper_limit,
@@ -83,16 +83,16 @@ local function register_biomes(upper_limit)
 	minetest.register_biome({
 		name = "white_ocean",
 		--node_dust = "",
-		node_top = "comboblock:slab_yellow_onc_slab_yellow",
+		node_top = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_top = 1,
-		node_filler = "comboblock:slab_yellow_onc_slab_yellow",
+		node_filler = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_filler = 3,
-		node_stone = "comboblock:slab_black_onc_slab_black",
-		node_water_top = "water:blue_water_source",
+		node_stone = "bc_comboblock:slab_black_onc_slab_black",
+		node_water_top = "bc_water:blue_water_source",
 		depth_water_top = 10,
 		--node_water = "",
 		--node_river_water = "",
-		node_riverbed = "comboblock:slab_yellow_onc_slab_yellow",
+		node_riverbed = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_riverbed = 2,
 		y_min = -112,
 		y_max = 4,
@@ -105,16 +105,16 @@ local function register_biomes(upper_limit)
 	minetest.register_biome({
 		name = "green",
 		--node_dust = "",
-		node_top = "comboblock:slab_green_onc_slab_orange",
+		node_top = "bc_comboblock:slab_green_onc_slab_orange",
 		depth_top = 1,
-		node_filler = "comboblock:slab_orange_onc_slab_orange",
+		node_filler = "bc_comboblock:slab_orange_onc_slab_orange",
 		depth_filler = 1,
-		node_stone = "comboblock:slab_black_onc_slab_black",
+		node_stone = "bc_comboblock:slab_black_onc_slab_black",
 		--node_water_top = "",
 		--depth_water_top = ,
 		--node_water = "",
 		--node_river_water = "",
-		node_riverbed = "comboblock:slab_yellow_onc_slab_yellow",
+		node_riverbed = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_riverbed = 2,
 		y_min = 6,
 		y_max = upper_limit,
@@ -125,16 +125,16 @@ local function register_biomes(upper_limit)
 	minetest.register_biome({
 		name = "green_ocean",
 		--node_dust = "",
-		node_top = "comboblock:slab_yellow_onc_slab_yellow",
+		node_top = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_top = 1,
-		node_filler = "comboblock:slab_yellow_onc_slab_yellow",
+		node_filler = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_filler = 3,
-		node_stone = "comboblock:slab_black_onc_slab_black",
-		node_water_top = "water:blue_water_source",
+		node_stone = "bc_comboblock:slab_black_onc_slab_black",
+		node_water_top = "bc_water:blue_water_source",
 		depth_water_top = 10,
 		--node_water = "",
 		--node_river_water = "",
-		node_riverbed = "comboblock:slab_yellow_onc_slab_yellow",
+		node_riverbed = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_riverbed = 2,
 		y_min = -112,
 		y_max = 4,
@@ -147,16 +147,16 @@ local function register_biomes(upper_limit)
 	minetest.register_biome({
 		name = "yellow",
 		--node_dust = "",
-		node_top = "comboblock:slab_yellow_onc_slab_yellow",
+		node_top = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_top = 1,
-		node_filler = "comboblock:slab_yellow_onc_slab_yellow",
+		node_filler = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_filler = 1,
-		node_stone = "comboblock:slab_orange_onc_slab_orange",
+		node_stone = "bc_comboblock:slab_orange_onc_slab_orange",
 		--node_water_top = "" ,
 		--depth_water_top = ,
 		--node_water = "",
 		--node_river_water = "",
-		node_riverbed = "comboblock:slab_yellow_onc_slab_yellow",
+		node_riverbed = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_riverbed = 2,
 		y_min = 5,
 		y_max = upper_limit,
@@ -167,16 +167,16 @@ local function register_biomes(upper_limit)
 	minetest.register_biome({
 		name = "yellow_ocean",
 		--node_dust = "",
-		node_top = "comboblock:slab_yellow_onc_slab_yellow",
+		node_top = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_top = 1,
-		node_filler = "comboblock:slab_yellow_onc_slab_yellow",
+		node_filler = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_filler = 3,
-		node_stone = "comboblock:slab_orange_onc_slab_orange",
-		node_water_top = "water:blue_water_source",
+		node_stone = "bc_comboblock:slab_orange_onc_slab_orange",
+		node_water_top = "bc_water:blue_water_source",
 		depth_water_top = 10,
 		--node_water = "",
 		--node_river_water = "",
-		node_riverbed = "comboblock:slab_yellow_onc_slab_yellow",
+		node_riverbed = "bc_comboblock:slab_yellow_onc_slab_yellow",
 		depth_riverbed = 2,
 		y_min = -112,
 		y_max = 4,
@@ -191,7 +191,7 @@ local function register_decorations()
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_green_onc_slab_orange" },
+		place_on = { "bc_comboblock:slab_green_onc_slab_orange" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -204,13 +204,13 @@ local function register_decorations()
 		biomes = { "green" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:big_green",
+		decoration = "bc_trees:big_green",
 
 	})
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_green_onc_slab_orange" },
+		place_on = { "bc_comboblock:slab_green_onc_slab_orange" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -223,13 +223,13 @@ local function register_decorations()
 		biomes = { "green" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:normal_red",
+		decoration = "bc_trees:normal_red",
 
 	})
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_green_onc_slab_orange" },
+		place_on = { "bc_comboblock:slab_green_onc_slab_orange" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -242,7 +242,7 @@ local function register_decorations()
 		biomes = { "green" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:small_yellow",
+		decoration = "bc_trees:small_yellow",
 
 	})
 
@@ -250,7 +250,7 @@ local function register_decorations()
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_white_onc_slab_orange" },
+		place_on = { "bc_comboblock:slab_white_onc_slab_orange" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -263,13 +263,13 @@ local function register_decorations()
 		biomes = { "white" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:big_blue",
+		decoration = "bc_trees:big_blue",
 
 	})
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_white_onc_slab_orange" },
+		place_on = { "bc_comboblock:slab_white_onc_slab_orange" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -282,7 +282,7 @@ local function register_decorations()
 		biomes = { "white" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:normal_pink",
+		decoration = "bc_trees:normal_pink",
 
 	})
 
@@ -290,7 +290,7 @@ local function register_decorations()
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_yellow_onc_slab_yellow" },
+		place_on = { "bc_comboblock:slab_yellow_onc_slab_yellow" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -303,12 +303,12 @@ local function register_decorations()
 		biomes = { "yellow" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:normal_black",
+		decoration = "bc_trees:normal_black",
 	})
 
 	minetest.register_decoration({
 		deco_type = "simple",
-		place_on = { "comboblock:slab_yellow_onc_slab_yellow" },
+		place_on = { "bc_comboblock:slab_yellow_onc_slab_yellow" },
 		sidelen = 16,
 		noise_params = {
 			offset = 0,
@@ -321,7 +321,7 @@ local function register_decorations()
 		biomes = { "yellow" },
 		y_min = 1,
 		y_max = 31000,
-		decoration = "trees:small_white",
+		decoration = "bc_trees:small_white",
 
 	})
 end
@@ -368,12 +368,12 @@ local islands = {
 bc_core.island_worldgen_enabled = false
 minetest.register_on_mods_loaded(function()
 	island_nodes = {
-		beach = minetest.get_content_id("comboblock:slab_yellow_onc_slab_yellow"),
-		grass = minetest.get_content_id("color:green"),
-		rock = minetest.get_content_id("color:black"),
-		water = minetest.get_content_id("water:blue_water_source"),
-		road = minetest.get_content_id("color:black"),
-		road_edge = minetest.get_content_id("color:white"),
+		beach = minetest.get_content_id("bc_comboblock:slab_yellow_onc_slab_yellow"),
+		grass = minetest.get_content_id("bc_color:green"),
+		rock = minetest.get_content_id("bc_color:black"),
+		water = minetest.get_content_id("bc_water:blue_water_source"),
+		road = minetest.get_content_id("bc_color:black"),
+		road_edge = minetest.get_content_id("bc_color:white"),
 	}
 end)
 

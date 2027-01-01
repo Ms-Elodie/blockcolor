@@ -2,11 +2,11 @@
 local callbacks = {}
 local content_ids = {
 	air = 0,
-	["comboblock:slab_yellow_onc_slab_yellow"] = 1,
-	["color:green"] = 2,
-	["color:black"] = 3,
-	["water:blue_water_source"] = 4,
-	["color:white"] = 5,
+	["bc_comboblock:slab_yellow_onc_slab_yellow"] = 1,
+	["bc_color:green"] = 2,
+	["bc_color:black"] = 3,
+	["bc_water:blue_water_source"] = 4,
+	["bc_color:white"] = 5,
 }
 
 local minp, maxp

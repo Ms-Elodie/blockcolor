@@ -391,7 +391,7 @@ local player_attached = bc_core.player_attached
 
 local function is_seat(name, def)
 	if def.groups and (def.groups.seat or 0) > 0 then return true end
-	return name:find("^ma_pops_furniture:chair") ~= nil
+	return name:find("^bc_ma_pops_furniture:chair") ~= nil
 end
 
 local function is_interactable(name, def)

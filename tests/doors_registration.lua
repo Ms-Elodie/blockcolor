@@ -47,11 +47,11 @@ minetest = {
 	sound_play = function() end,
 }
 
-dofile("mods/Nodes/doors/init.lua")
+dofile("mods/nodes/bc_doors/init.lua")
 
 for _, color_info in ipairs(source_list) do
 	local color = color_info[1]
-	local name = "doors:door_" .. color
+	local name = "bc_doors:door_" .. color
 	local left = minetest.registered_nodes[name .. "_a"]
 	local right = minetest.registered_nodes[name .. "_b"]
 	assert(left ~= right)
@@ -77,8 +77,8 @@ for _, color_info in ipairs(source_list) do
 		end
 	end
 
-	local trapdoor = minetest.registered_nodes["doors:trapdoor_" .. color]
-	local trapdoor_open = minetest.registered_nodes["doors:trapdoor_" .. color .. "_open"]
+	local trapdoor = minetest.registered_nodes["bc_doors:trapdoor_" .. color]
+	local trapdoor_open = minetest.registered_nodes["bc_doors:trapdoor_" .. color .. "_open"]
 	assert(trapdoor ~= trapdoor_open)
 	assert(trapdoor.groups.not_in_creative_inventory == nil)
 	assert(trapdoor_open.groups.not_in_creative_inventory == 1)
