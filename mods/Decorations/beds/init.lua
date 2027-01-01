@@ -1,164 +1,105 @@
-local player_in_bed = 0
+-- Blockcolor beds: a two-node bed per palette color.
+-- beds:bed_bottom_<color> is the foot (the item), beds:bed_top_<color> is the
+-- head, placed one node ahead of the foot in its facing direction.
 
-local beds_list = {
-	{"black", "Darkened", color1, 40, 36, 33},
-	{"blue", "Blue", color2, 0, 0, 255},
-	{"green", "Green", color3, 0, 255, 0},
-	{"white", "White", color4, 245, 245, 245},
-	{"orange", "Orange", color5, 255, 97, 3},
-	{"red", "Red", color6, 255, 0, 0},
-	{"yellow", "Yellow", color7, 255, 255, 0},
-	{"pink", "Pink", color8, 255, 105, 180}
-}
+local FOOT_COLLISION = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 0.5, 0, 0.5}}
+-- The foot is the only pointable part and covers both nodes.
+local FOOT_SELECTION = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 0.5, 0.3125, 1.5}}
 
-for i in ipairs(beds_list) do
-	local colour = beds_list[i][1]
-	local beddesc= beds_list[i][2]
-local colour2 = beds_list[i][3]
+local function head_pos(pos, param2)
+	return vector.add(pos, core.facedir_to_dir(param2))
+end
 
-	minetest.register_node("beds:bed_bottom_"..colour, {
-		description = beddesc,
+local function is_buildable_to(pos)
+	local def = core.registered_nodes[core.get_node(pos).name]
+	return def ~= nil and def.buildable_to == true
+end
+
+local function is_protected(pos, player)
+	local name = player and player:get_player_name() or ""
+	if core.is_protected(pos, name) then
+		core.record_protection_violation(pos, name)
+		return true
+	end
+	return false
+end
+
+for _, entry in ipairs(source_list) do
+	local color, desc, html = entry[1], entry[2], entry[3]
+	local tint = "^[colorize:#" .. html .. ":70"
+	local bottom_name = "beds:bed_bottom_" .. color
+	local top_name = "beds:bed_top_" .. color
+	local wield = "color_handwhite.png^(color_handwhite2.png" .. tint .. ")"
+
+	core.register_node(bottom_name, {
+		description = desc .. " bed",
 		drawtype = "mesh",
 		mesh = "bc_bed_foot.obj",
-		tiles = bc_core.furniture_tiles(colour),
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour2..":70)",
-		wield_scale = {x=1,y=1,z=0.5},
-		inventory_image = "beds.png^[colorize:#".. colour2 .. ":70",
+		tiles = bc_core.furniture_tiles(color),
+		inventory_image = "beds.png" .. tint,
+		wield_image = wield,
+		wield_scale = {x = 1, y = 1, z = 0.5},
 		paramtype = "light",
 		paramtype2 = "facedir",
 		sunlight_propagates = true,
 		stack_max = 1,
-		groups = {snappy=1,choppy=2,oddly_breakable_by_hand=2,flammable=3},
+		groups = {snappy = 1, choppy = 2, oddly_breakable_by_hand = 2, flammable = 3},
 		sounds = bc_core.sound_wood(),
-		collision_box = {
-			type = "fixed",
-			fixed = {-0.5, -0.5, -0.5, 0.5, 0, 0.5},
-		},
-		selection_box = {
-			type = "fixed",
-			fixed = {
-						{-0.5, -0.5, -0.5, 0.5, 0.3125, 1.5},
-					}
-		},
+		collision_box = FOOT_COLLISION,
+		selection_box = FOOT_SELECTION,
 
-		after_place_node = function(pos, placer, itemstack)
-			local node = minetest.get_node(pos)
-			local p = {x=pos.x, y=pos.y, z=pos.z}
-			local param2 = node.param2
-			node.name = "beds:bed_top_"..colour
-			if param2 == 0 then
-				pos.z = pos.z+1
-			elseif param2 == 1 then
-				pos.x = pos.x+1
-			elseif param2 == 2 then
-				pos.z = pos.z-1
-			elseif param2 == 3 then
-				pos.x = pos.x-1
+		on_place = function(itemstack, placer, pointed_thing)
+			if not placer or pointed_thing.type ~= "node" then
+				return itemstack
 			end
-			if minetest.registered_nodes[minetest.get_node(pos).name].buildable_to  then
-				minetest.set_node(pos, node)
+			local pos = pointed_thing.under
+			if not is_buildable_to(pos) then
+				pos = pointed_thing.above
+			end
+			local param2 = core.dir_to_facedir(placer:get_look_dir())
+			local head = head_pos(pos, param2)
+			-- Check the head first so a bed is never placed half-way.
+			if not is_buildable_to(head) or is_protected(head, placer) then
+				return itemstack
+			end
+			return core.item_place(itemstack, placer, pointed_thing)
+		end,
+
+		after_place_node = function(pos)
+			local node = core.get_node(pos)
+			local head = head_pos(pos, node.param2)
+			if is_buildable_to(head) then
+				core.set_node(head, {name = top_name, param2 = node.param2})
 			else
-				minetest.remove_node(p)
+				core.remove_node(pos)
 				return true
 			end
 		end,
 
 		on_destruct = function(pos)
-			local node = minetest.get_node(pos)
-			local param2 = node.param2
-			if param2 == 0 then
-				pos.z = pos.z+1
-			elseif param2 == 1 then
-				pos.x = pos.x+1
-			elseif param2 == 2 then
-				pos.z = pos.z-1
-			elseif param2 == 3 then
-				pos.x = pos.x-1
-			end
-			if( minetest.get_node({x=pos.x, y=pos.y, z=pos.z}).name == "beds:bed_top_"..colour ) then
-				if( minetest.get_node({x=pos.x, y=pos.y, z=pos.z}).param2 == param2 ) then
-					minetest.remove_node(pos)
-				end
+			local param2 = core.get_node(pos).param2
+			local head = head_pos(pos, param2)
+			local other = core.get_node(head)
+			if other.name == top_name and other.param2 == param2 then
+				core.remove_node(head)
 			end
 		end,
-
-
 	})
 
-	minetest.register_node("beds:bed_top_"..colour, {
+	core.register_node(top_name, {
 		drawtype = "mesh",
 		mesh = "bc_bed_head.obj",
-		tiles = bc_core.furniture_tiles(colour),
+		tiles = bc_core.furniture_tiles(color),
 		paramtype = "light",
 		paramtype2 = "facedir",
 		sunlight_propagates = true,
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour2..":70)",
-		 wield_scale = {x=1,y=1,z=0.5},
-		groups = {snappy=1,choppy=2,oddly_breakable_by_hand=2,flammable=3},
+		pointable = false,
+		drop = "",
+		groups = {snappy = 1, choppy = 2, oddly_breakable_by_hand = 2, flammable = 3,
+			not_in_creative_inventory = 1},
 		sounds = bc_core.sound_wood(),
-		collision_box = {
-			type = "fixed",
-			fixed = {-0.5, -0.5, -0.5, 0.5, 0, 0.5},
-		},
-		selection_box = {
-			type = "fixed",
-			fixed = {
-						{0, 0, 0, 0, 0, 0},
-					}
-		},
+		collision_box = FOOT_COLLISION,
 	})
 
-	minetest.register_alias("beds:bed_"..colour, "beds:bed_bottom_"..colour)
-
-end
-
-beds_player_spawns = {}
-local file = io.open(minetest.get_worldpath().."/beds_player_spawns", "r")
-if file then
-	beds_player_spawns = minetest.deserialize(file:read("*all"))
-	file:close()
-end
-
-local timer = 0
-local wait = false
-minetest.register_globalstep(function(dtime)
-	if timer<2 then
-		timer = timer+dtime
-		return
-	end
-	timer = 0
-
-	local players = #minetest.get_connected_players()
-	if players == player_in_bed and players ~= 0 then
-		if minetest.get_timeofday() < 0.2 or minetest.get_timeofday() > 0.805 then
-			if not wait then
-				minetest.chat_send_all("Good night!!!")
-				minetest.after(2, function()
-					minetest.set_timeofday(0.23)
-					wait = false
-				end)
-				wait = true
-				for _,player in ipairs(minetest.get_connected_players()) do
-					beds_player_spawns[player:get_player_name()] = player:get_pos()
-				end
-				local file = io.open(minetest.get_worldpath().."/beds_player_spawns", "w")
-				if file then
-					file:write(minetest.serialize(beds_player_spawns))
-					file:close()
-				end
-			end
-		end
-	end
-end)
-
-minetest.register_on_respawnplayer(function(player)
-	local name = player:get_player_name()
-	if beds_player_spawns[name] then
-		player:set_pos(beds_player_spawns[name])
-		return true
-	end
-end)
-
-if minetest.settings:get("log_mods") then
-	minetest.log("action", "beds loaded")
+	core.register_alias("beds:bed_" .. color, bottom_name)
 end
