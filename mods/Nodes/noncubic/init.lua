@@ -1,899 +1,139 @@
--- NonCubic Blocks MOD v1.4
-------------by yves_de_beck
+-- Non-cubic blocks: slopes, rounded blocks and pipe-like elements, built from
+-- stacks of thin boxes, one set per colour.
 
-
-
-
--- HERE YOU CAN CHANGE THE DETAIL-LEVEL:
-----------------------------------------
-detail_level = 16
-
--- VAR DECLARATION:
--------------------
 noncubic = {}
 
+local FULL = {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}
 
--- REGISTER NONCUBIC FORMS, CREATE MODELS AND RECIPES:
-------------------------------------------------------
-
--- SLOPE
---------
-function noncubic.register_slope(subname, recipeitem, groups, images, description)
-	local slopebox = {}
-	local detail = detail_level
-	for i = 0, detail - 1 do
-		slopebox[i + 1] = { -0.5, (i / detail) - 0.5, (i / detail) - 0.5, 0.5, (i / detail) - 0.5 + (1 / detail), 0.5 }
+-- Boxes for i = first..last, taken from fn(i).
+local function stack(first, last, fn)
+	local boxes = {}
+	for i = first, last do
+		boxes[#boxes + 1] = fn(i)
 	end
-	minetest.register_node("noncubic:slope_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = slopebox,
-		},
-		groups = groups,
-	})
+	return boxes
 end
 
--- SLOPE Lying
-----------------
-function noncubic.register_slope_lying(subname, recipeitem, groups, images, description)
-	local slopeboxlying = {}
-	local detail = detail_level
-	for i = 0, detail - 1 do
-		slopeboxlying[i + 1] = { (i / detail) - 0.5, -0.5, (i / detail) - 0.5, (i / detail) - 0.5 + (1 / detail), 0.5,
-			0.5 }
+-- Half-width of a circle of radius 0.5 at height t (-0.5..0.5).
+local function chord(t)
+	return math.sqrt(0.25 - t * t)
+end
+
+-- A staircase with `n` steps; fn(lo, hi, i) gives the box for the step whose
+-- range along the climbing axis is lo..hi (both relative to the node).
+local function stairs(n, fn)
+	return stack(0, n - 1, function(i)
+		return fn(i / n - 0.5, (i + 1) / n - 0.5, i)
+	end)
+end
+
+-- Footprints of the pipe elements: {x1, z1, x2, z2}
+local straight = {{-0.3, -0.5, 0.3, 0.5}}
+local bend = {{-0.3, -0.5, 0.3, 0.3}, {-0.5, -0.3, -0.3, 0.3}}
+local tee = {{-0.3, -0.5, 0.3, 0.3}, {-0.5, -0.3, -0.3, 0.3}, {0.3, -0.3, 0.5, 0.3}}
+local cross = {{0.3, -0.3, 0.5, 0.3}, {-0.3, -0.5, 0.3, 0.5}, {-0.5, -0.3, -0.3, 0.3}}
+local tip = {{-0.3, -0.3, 0.3, 0.5}}
+
+local function steps_inner(n)
+	local boxes = {}
+	for i = 0, n - 1 do
+		local lo, hi = -0.5 + i / n, -0.5 + (i + 1) / n
+		boxes[#boxes + 1] = {lo, -0.5, -0.5, 0.5, hi, 0.5}
+		if i < n - 1 then
+			boxes[#boxes + 1] = {-0.5, -0.5, hi, 0.5, hi, 0.5}
+		end
 	end
-	minetest.register_node("noncubic:slope_lying_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = slopeboxlying,
-		},
-		groups = groups,
-	})
+	return boxes
 end
 
--- SLOPE UPSIDE DOWN
---------------------
-function noncubic.register_slope_upsdown(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
+local function steps_inner_down(n)
+	local boxes = {}
+	for i = 0, n - 1 do
+		local lo, hi = -0.5 + i / n, -0.5 + (i + 1) / n
+		boxes[#boxes + 1] = {0.5 - (i + 1) / n, lo, -0.5, 0.5, hi, 0.5}
+		boxes[#boxes + 1] = {-0.5, lo, 0.5 - (i + 1) / n, 0.5, hi, 0.5}
 	end
+	return boxes
+end
 
-	local slopeupdwnbox = {}
-	local detail = detail_level
-	for i = 0, detail - 1 do
-		slopeupdwnbox[i + 1] = { -0.5, (i / detail) - 0.5, (-1 * (i / detail)) + 0.5 - (1 / detail), 0.5,
-			(i / detail) - 0.5 + (1 / detail), 0.5 }
+local shapes = {
+	{id = "slope", desc = "Slope", boxes = stairs(16, function(lo, hi)
+		return {-0.5, lo, lo, 0.5, hi, 0.5}
+	end)},
+	{id = "slope_lying", desc = "Slope Lying", boxes = stairs(16, function(lo, hi)
+		return {lo, -0.5, lo, hi, 0.5, 0.5}
+	end)},
+	{id = "slope_upsdown", desc = "Slope Upside Down", boxes = stairs(16, function(lo, hi)
+		return {-0.5, lo, -hi, 0.5, hi, 0.5}
+	end)},
+	{id = "slope_edge", desc = "Slope Edge", boxes = stairs(16, function(lo, hi)
+		return {lo, -0.5, lo, 0.5, hi, 0.5}
+	end)},
+	{id = "slope_inner_edge", desc = "Slope Inner Edge", boxes = steps_inner(20)},
+	{id = "slope_upsdown_edge", desc = "Slope Upside Down Edge", boxes = stairs(16, function(lo, hi)
+		return {-hi, lo, -hi, 0.5, hi, 0.5}
+	end)},
+	{id = "slope_upsdown_inner_edge", desc = "Slope Upside Down Inner Edge",
+		boxes = steps_inner_down(20)},
+	{id = "pyramid", desc = "Pyramid", select = {-0.5, -0.5, -0.5, 0.5, 0, 0.5},
+		boxes = stack(0, 7, function(i)
+			local lo = -0.5 + i / 16
+			return {lo, lo, lo, -lo, lo + 1 / 8, -lo}
+		end)},
+	{id = "spike", desc = "Spike", boxes = stack(0, 15, function(i)
+		local lo = -0.5 + i / 32
+		return {lo, lo, lo, -lo, -0.5 + (i + 1) / 16, -lo}
+	end)},
+	{id = "onecurvededge", desc = "One Curved Edge Block", boxes = stack(15, 31, function(i)
+		return {-0.5, -0.5, -chord(i / 32 - 0.5), 0.5, (i + 1) / 32 - 0.5, 0.5}
+	end)},
+	{id = "twocurvededge", desc = "Two Curved Edge Block", boxes = stack(15, 31, function(i)
+		local c = chord(i / 32 - 0.5)
+		return {-c, -0.5, -c, 0.5, (i + 1) / 32 - 0.5, 0.5}
+	end)},
+	{id = "cylinder", desc = "Cylinder", boxes = stack(1, 15, function(i)
+		local c = chord(i / 16 - 0.5)
+		return {i / 16 - 0.5, -0.5, -c, (i + 1) / 16 - 0.5, 0.5, c}
+	end)},
+	{id = "cylinder_horizontal", desc = "Cylinder Horizontal", boxes = stack(1, 15, function(i)
+		local c = chord(i / 16 - 0.5)
+		return {-0.5, i / 16 - 0.5, -c, 0.5, (i + 1) / 16 - 0.5, c}
+	end)},
+	{id = "cylinder_sphere", desc = "Sphere", boxes = stack(1, 15, function(i)
+		local c = chord(i / 16 - 0.5)
+		return {-c, i / 16 - 0.5, -c, c, (i + 1) / 16 - 0.5, c}
+	end)},
+}
+
+for _, element in ipairs({
+	{"straight", "Straight", straight}, {"edge", "Edge", bend}, {"t", "T", tee},
+	{"cross", "Cross", cross}, {"end", "End", tip},
+}) do
+	for _, double in ipairs({false, true}) do
+		local boxes = {}
+		for _, f in ipairs(element[3]) do
+			boxes[#boxes + 1] = {f[1], -0.5, f[2], f[3], double and 0.5 or 0, f[4]}
+		end
+		shapes[#shapes + 1] = {
+			id = "element_" .. element[1] .. (double and "_double" or ""),
+			desc = "Element " .. element[2] .. (double and " Double" or ""),
+			boxes = boxes, select = boxes,
+		}
 	end
-	minetest.register_node("noncubic:slope_upsdown_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = slopeupdwnbox,
-		},
-		groups = groups,
-	})
 end
 
--- SLOPE EDGE
--------------
-function noncubic.register_slope_edge(subname, recipeitem, groups, images, description)
-	local slopeboxedge = {}
-	local detail = detail_level
-	for i = 0, detail - 1 do
-		slopeboxedge[i + 1] = { (i / detail) - 0.5, -0.5, (i / detail) - 0.5, 0.5, (i / detail) - 0.5 + (1 / detail), 0.5 }
+for _, color in ipairs(source_list) do
+	for _, shape in ipairs(shapes) do
+		core.register_node("noncubic:" .. shape.id .. "_" .. color[1], {
+			description = color[2] .. " " .. shape.desc,
+			drawtype = "nodebox",
+			tiles = {"color_" .. color[1] .. ".png"},
+			paramtype = "light",
+			paramtype2 = "facedir",
+			walkable = true,
+			selection_box = {type = "fixed", fixed = shape.select or FULL},
+			node_box = {type = "fixed", fixed = shape.boxes},
+			groups = {snappy = 2, choppy = 2, oddly_breakable_by_hand = 2},
+		})
 	end
-	minetest.register_node("noncubic:slope_edge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = slopeboxedge,
-		},
-		groups = groups,
-	})
-end
-
--- SLOPE INNER EDGE
--------------------
-function noncubic.register_slope_inner_edge(subname, recipeitem, groups, images, description)
-	minetest.register_node("noncubic:slope_inner_edge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				-- PART 1
-				{ -0.5,  -0.5, -0.5,  0.5, -0.45, 0.5 },
-				{ -0.45, -0.5, -0.5,  0.5, -0.4,  0.5 },
-				{ -0.4,  -0.5, -0.5,  0.5, -0.35, 0.5 },
-				{ -0.35, -0.5, -0.5,  0.5, -0.3,  0.5 },
-				{ -0.3,  -0.5, -0.5,  0.5, -0.25, 0.5 },
-				{ -0.25, -0.5, -0.5,  0.5, -0.2,  0.5 },
-				{ -0.2,  -0.5, -0.5,  0.5, -0.15, 0.5 },
-				{ -0.15, -0.5, -0.5,  0.5, -0.1,  0.5 },
-				{ -0.1,  -0.5, -0.5,  0.5, -0.05, 0.5 },
-				{ -0.05, -0.5, -0.5,  0.5, 0,     0.5 },
-				{ 0,     -0.5, -0.5,  0.5, 0.05,  0.5 },
-				{ 0.05,  -0.5, -0.5,  0.5, 0.1,   0.5 },
-				{ 0.1,   -0.5, -0.5,  0.5, 0.15,  0.5 },
-				{ 0.15,  -0.5, -0.5,  0.5, 0.2,   0.5 },
-				{ 0.2,   -0.5, -0.5,  0.5, 0.25,  0.5 },
-				{ 0.25,  -0.5, -0.5,  0.5, 0.3,   0.5 },
-				{ 0.3,   -0.5, -0.5,  0.5, 0.35,  0.5 },
-				{ 0.35,  -0.5, -0.5,  0.5, 0.4,   0.5 },
-				{ 0.4,   -0.5, -0.5,  0.5, 0.45,  0.5 },
-				{ 0.45,  -0.5, -0.5,  0.5, 0.5,   0.5 },
-				-- PART 2
-				{ -0.5,  -0.5, -0.45, 0.5, -0.45, 0.5 },
-				{ -0.5,  -0.5, -0.4,  0.5, -0.4,  0.5 },
-				{ -0.5,  -0.5, -0.35, 0.5, -0.35, 0.5 },
-				{ -0.5,  -0.5, -0.3,  0.5, -0.3,  0.5 },
-				{ -0.5,  -0.5, -0.25, 0.5, -0.25, 0.5 },
-				{ -0.5,  -0.5, -0.2,  0.5, -0.2,  0.5 },
-				{ -0.5,  -0.5, -0.15, 0.5, -0.15, 0.5 },
-				{ -0.5,  -0.5, -0.1,  0.5, -0.1,  0.5 },
-				{ -0.5,  -0.5, -0.05, 0.5, -0.05, 0.5 },
-				{ -0.5,  -0.5, 0,     0.5, 0,     0.5 },
-				{ -0.5,  -0.5, 0.05,  0.5, 0.05,  0.5 },
-				{ -0.5,  -0.5, 0.1,   0.5, 0.1,   0.5 },
-				{ -0.5,  -0.5, 0.15,  0.5, 0.15,  0.5 },
-				{ -0.5,  -0.5, 0.2,   0.5, 0.2,   0.5 },
-				{ -0.5,  -0.5, .25,   0.5, 0.25,  0.5 },
-				{ -0.5,  -0.5, 0.3,   0.5, 0.3,   0.5 },
-				{ -0.5,  -0.5, 0.35,  0.5, 0.35,  0.5 },
-				{ -0.5,  -0.5, 0.4,   0.5, 0.4,   0.5 },
-				{ -0.5,  -0.5, 0.45,  0.5, 0.45,  0.5 },
-				{ -0.5,  -0.5, 0.5,   0.5, 0.5,   0.5 },
-			},
-		},
-		groups = groups,
-	})
-end
-
--- SLOPE EDGE UPSIDE DOWN
--------------------------
-function noncubic.register_slope_upsdown_edge(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
-	end
-
-	local slopeupdwnboxedge = {}
-	local detail = detail_level
-	for i = 0, detail - 1 do
-		slopeupdwnboxedge[i + 1] = { (-1 * (i / detail)) + 0.5 - (1 / detail), (i / detail) - 0.5,
-			(-1 * (i / detail)) + 0.5 - (1 / detail), 0.5, (i / detail) - 0.5 + (1 / detail), 0.5 }
-	end
-	minetest.register_node("noncubic:slope_upsdown_edge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = slopeupdwnboxedge,
-		},
-		groups = groups,
-	})
-end
-
--- SLOPE INNER EDGE UPSIDE DOWN
--------------------------------
-function noncubic.register_slope_upsdown_inner_edge(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
-	end
-
-	minetest.register_node("noncubic:slope_upsdown_inner_edge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ 0.45,  -0.5,  -0.5,  0.5, -0.45, 0.5 },
-				{ 0.4,   -0.45, -0.5,  0.5, -0.4,  0.5 },
-				{ 0.35,  -0.4,  -0.5,  0.5, -0.35, 0.5 },
-				{ 0.3,   -0.35, -0.5,  0.5, -0.3,  0.5 },
-				{ 0.25,  -0.3,  -0.5,  0.5, -0.25, 0.5 },
-				{ 0.2,   -0.25, -0.5,  0.5, -0.2,  0.5 },
-				{ 0.15,  -0.2,  -0.5,  0.5, -0.15, 0.5 },
-				{ 0.1,   -0.15, -0.5,  0.5, -0.1,  0.5 },
-				{ 0.05,  -0.1,  -0.5,  0.5, -0.05, 0.5 },
-				{ 0,     -0.05, -0.5,  0.5, 0,     0.5 },
-				{ -0.05, 0,     -0.5,  0.5, 0.05,  0.5 },
-				{ -0.1,  0.05,  -0.5,  0.5, 0.1,   0.5 },
-				{ -0.15, 0.1,   -0.5,  0.5, 0.15,  0.5 },
-				{ -0.2,  0.15,  -0.5,  0.5, 0.2,   0.5 },
-				{ -0.25, 0.2,   -0.5,  0.5, 0.25,  0.5 },
-				{ -0.3,  0.25,  -0.5,  0.5, 0.3,   0.5 },
-				{ -0.35, 0.3,   -0.5,  0.5, 0.35,  0.5 },
-				{ -0.4,  0.35,  -0.5,  0.5, 0.4,   0.5 },
-				{ -0.45, 0.4,   -0.5,  0.5, 0.45,  0.5 },
-				{ -0.5,  0.45,  -0.5,  0.5, 0.5,   0.5 },
-
-				{ -0.5,  -0.5,  0.45,  0.5, -0.45, 0.5 },
-				{ -0.5,  -0.45, 0.4,   0.5, -0.4,  0.5 },
-				{ -0.5,  -0.4,  0.35,  0.5, -0.35, 0.5 },
-				{ -0.5,  -0.35, 0.3,   0.5, -0.3,  0.5 },
-				{ -0.5,  -0.3,  0.25,  0.5, -0.25, 0.5 },
-				{ -0.5,  -0.25, 0.2,   0.5, -0.2,  0.5 },
-				{ -0.5,  -0.2,  0.15,  0.5, -0.15, 0.5 },
-				{ -0.5,  -0.15, 0.1,   0.5, -0.1,  0.5 },
-				{ -0.5,  -0.1,  0.05,  0.5, -0.05, 0.5 },
-				{ -0.5,  -0.05, 0,     0.5, 0,     0.5 },
-				{ -0.5,  0,     -0.05, 0.5, 0.05,  0.5 },
-				{ -0.5,  0.05,  -0.1,  0.5, 0.1,   0.5 },
-				{ -0.5,  0.1,   -0.15, 0.5, 0.15,  0.5 },
-				{ -0.5,  0.15,  -0.2,  0.5, 0.2,   0.5 },
-				{ -0.5,  0.2,   -0.25, 0.5, 0.25,  0.5 },
-				{ -0.5,  0.25,  -0.3,  0.5, 0.3,   0.5 },
-				{ -0.5,  0.3,   -0.35, 0.5, 0.35,  0.5 },
-				{ -0.5,  0.35,  -0.4,  0.5, 0.4,   0.5 },
-				{ -0.5,  0.4,   -0.45, 0.5, 0.45,  0.5 },
-				{ -0.5,  0.45,  -0.5,  0.5, 0.5,   0.5 },
-
-			},
-		},
-		groups = groups,
-	})
-end
-
--- PYRAMID
-----------
-function noncubic.register_pyramid(subname, recipeitem, groups, images, description)
-	local pyrabox = {}
-	local detail = detail_level / 2
-	for i = 0, detail - 1 do
-		pyrabox[i + 1] = { (i / detail / 2) - 0.5, (i / detail / 2) - 0.5, (i / detail / 2) - 0.5, 0.5 - (i / detail / 2),
-			(i / detail / 2) - 0.5 + (1 / detail), 0.5 - (i / detail / 2) }
-	end
-	minetest.register_node("noncubic:pyramid_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = pyrabox,
-		},
-		groups = groups,
-	})
-end
-
--- SPIKE
---------
-function noncubic.register_spike(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
-	end
-
-	local spikebox = {}
-	local detail = detail_level
-	for i = 0, detail - 1 do
-		spikebox[i + 1] = { (i / detail / 2) - 0.5, (i / detail / 2) - 0.5, (i / detail / 2) - 0.5, 0.5 - (i / detail / 2),
-			(i / detail) - 0.5 + (1 / detail), 0.5 - (i / detail / 2) }
-	end
-	minetest.register_node("noncubic:spike_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = spikebox,
-		},
-		groups = groups,
-	})
-end
-
--- Block one curved edge
-------------------------
-function noncubic.register_onecurvededge(subname, recipeitem, groups, images, description)
-	local quartercyclebox = {}
-	local detail = detail_level * 2
-	local sehne
-	for i = (detail / 2) - 1, detail - 1 do
-		sehne = math.sqrt(0.25 - (((i / detail) - 0.5) ^ 2))
-		quartercyclebox[i] = { -0.5, -0.5, -sehne, 0.5, (i / detail) + (1 / detail) - 0.5, 0.5 }
-	end
-	minetest.register_node("noncubic:onecurvededge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = quartercyclebox,
-		},
-		groups = groups,
-	})
-end
-
--- Block two curved edges
--------------------------
-function noncubic.register_twocurvededge(subname, recipeitem, groups, images, description)
-	local quartercyclebox2 = {}
-	local detail = detail_level * 2
-	local sehne
-	for i = (detail / 2) - 1, detail - 1 do
-		sehne = math.sqrt(0.25 - (((i / detail) - 0.5) ^ 2))
-		quartercyclebox2[i] = { -sehne, -0.5, -sehne, 0.5, (i / detail) + (1 / detail) - 0.5, 0.5 }
-	end
-	minetest.register_node("noncubic:twocurvededge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = quartercyclebox2,
-		},
-		groups = groups,
-	})
-end
-
--- Cylinder
------------
-function noncubic.register_cylinder(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
-	end
-
-	local cylbox = {}
-	local detail = detail_level
-	local sehne
-	for i = 1, detail - 1 do
-		sehne = math.sqrt(0.25 - (((i / detail) - 0.5) ^ 2))
-		cylbox[i] = { (i / detail) - 0.5, -0.5, -sehne, (i / detail) + (1 / detail) - 0.5, 0.5, sehne }
-	end
-	minetest.register_node("noncubic:cylinder_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = cylbox,
-		},
-		groups = groups,
-	})
-end
-
--- Cylinder Horizontal
-----------------------
-function noncubic.register_cylinder_horizontal(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
-	end
-
-	local cylbox_horizontal = {}
-	local detail = detail_level
-	local sehne
-	for i = 1, detail - 1 do
-		sehne = math.sqrt(0.25 - (((i / detail) - 0.5) ^ 2))
-		cylbox_horizontal[i] = { -0.5, (i / detail) - 0.5, -sehne, 0.5, (i / detail) + (1 / detail) - 0.5, sehne }
-	end
-	minetest.register_node("noncubic:cylinder_horizontal_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = cylbox_horizontal,
-		},
-		groups = groups,
-	})
-end
-
--- Sphere
----------
-function noncubic.register_sphere(subname, recipeitem, groups, images, description)
-	if subname == "dirt" then
-		return
-	end
-
-	local spherebox = {}
-	local detail = detail_level
-	local sehne
-	for i = 1, detail - 1 do
-		sehne = math.sqrt(0.25 - (((i / detail) - 0.5) ^ 2))
-		spherebox[i] = { -sehne, (i / detail) - 0.5, -sehne, sehne, (i / detail) + (1 / detail) - 0.5, sehne }
-	end
-	minetest.register_node("noncubic:cylinder_sphere_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.5, -0.5, -0.5, 0.5, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = spherebox,
-		},
-		groups = groups,
-	})
-end
-
--- Element straight
--------------------
-function noncubic.register_element_straight(subname, recipeitem, groups, images, description)
-	minetest.register_node("noncubic:element_straight_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.3, -0.5, -0.5, 0.3, 0, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3, 0, 0.5 },
-			},
-		},
-		groups = groups,
-	})
-end
-
--- Element Edge
----------------
-function noncubic.register_element_edge(subname, recipeitem, groups, images, description)
-	minetest.register_node("noncubic:element_edge_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0, 0.3 },
-			},
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0, 0.3 },
-			},
-		},
-		groups = groups,
-	})
-end
-
--- Element T
-------------
-function noncubic.register_element_t(subname, recipeitem, groups, images, description)
-	minetest.register_node("noncubic:element_t_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0, 0.3 },
-				{ 0.3,  -0.5, -0.3, 0.5,  0, 0.3 },
-			},
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0, 0.3 },
-				{ 0.3,  -0.5, -0.3, 0.5,  0, 0.3 },
-			},
-		},
-		groups = groups,
-	})
-end
-
--- Element Cross
-----------------
-function noncubic.register_element_cross(subname, recipeitem, groups, images, description)
-	minetest.register_node("noncubic:element_cross_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = {
-				{ 0.3,  -0.5, -0.3, 0.5,  0, 0.3 },
-				{ -0.3, -0.5, -0.5, 0.3,  0, 0.5 },
-				{ -0.5, -0.5, -0.3, -0.3, 0, 0.3 },
-			},
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ 0.3,  -0.5, -0.3, 0.5,  0, 0.3 },
-				{ -0.3, -0.5, -0.5, 0.3,  0, 0.5 },
-				{ -0.5, -0.5, -0.3, -0.3, 0, 0.3 },
-			},
-		},
-		groups = groups,
-	})
-end
-
--- Element End
---------------
-function noncubic.register_element_end(subname, recipeitem, groups, images, description)
-	minetest.register_node("noncubic:element_end_" .. subname, {
-		description = description,
-		drawtype = "nodebox",
-		tiles = images,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.3, -0.5, -0.3, 0.3, 0, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = { -0.3, -0.5, -0.3, 0.3, 0, 0.5 },
-		},
-		groups = groups,
-	})
-end
-
--- Element straight DOUBLE
---------------------------
-function noncubic.register_element_straight_double(subname3, recipeitem3, groups3, images3, description3)
-	minetest.register_node("noncubic:element_straight_double_" .. subname3, {
-		description = description3,
-		drawtype = "nodebox",
-		tiles = images3,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.3, -0.5, -0.5, 0.3, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3, 0.5, 0.5 },
-			},
-		},
-		groups = groups3,
-	})
-end
-
--- Element Edge DOUBLE
-----------------------
-function noncubic.register_element_edge_double(subname3, recipeitem3, groups3, images3, description3)
-	minetest.register_node("noncubic:element_edge_double_" .. subname3, {
-		description = description3,
-		drawtype = "nodebox",
-		tiles = images3,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0.5, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0.5, 0.3 },
-			},
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0.5, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0.5, 0.3 },
-			},
-		},
-		groups = groups3,
-	})
-end
-
--- Element T DOUBLE
--------------------
-function noncubic.register_element_t_double(subname3, recipeitem3, groups3, images3, description3)
-	minetest.register_node("noncubic:element_t_double_" .. subname3, {
-		description = description3,
-		drawtype = "nodebox",
-		tiles = images3,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0.5, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0.5, 0.3 },
-				{ 0.3,  -0.5, -0.3, 0.5,  0.5, 0.3 },
-			},
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ -0.3, -0.5, -0.5, 0.3,  0.5, 0.3 },
-				{ -0.5, -0.5, -0.3, -0.3, 0.5, 0.3 },
-				{ 0.3,  -0.5, -0.3, 0.5,  0.5, 0.3 },
-			},
-		},
-		groups = groups3,
-	})
-end
-
--- Element Cross Double
------------------------
-function noncubic.register_element_cross_double(subname3, recipeitem3, groups3, images3, description3)
-	minetest.register_node("noncubic:element_cross_double_" .. subname3, {
-		description = description3,
-		drawtype = "nodebox",
-		tiles = images3,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = {
-				{ 0.3,  -0.5, -0.3, 0.5,  0.5, 0.3 },
-				{ -0.3, -0.5, -0.5, 0.3,  0.5, 0.5 },
-				{ -0.5, -0.5, -0.3, -0.3, 0.5, 0.3 },
-			},
-		},
-		node_box = {
-			type = "fixed",
-			fixed = {
-				{ 0.3,  -0.5, -0.3, 0.5,  0.5, 0.3 },
-				{ -0.3, -0.5, -0.5, 0.3,  0.5, 0.5 },
-				{ -0.5, -0.5, -0.3, -0.3, 0.5, 0.3 },
-			},
-		},
-		groups = groups3,
-	})
-end
-
--- Element End Double
----------------------
-function noncubic.register_element_end_double(subname3, recipeitem3, groups3, images3, description3)
-	minetest.register_node("noncubic:element_end_double_" .. subname3, {
-		description = description3,
-		drawtype = "nodebox",
-		tiles = images3,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.3, -0.5, -0.3, 0.3, 0.5, 0.5 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = { -0.3, -0.5, -0.3, 0.3, 0.5, 0.5 },
-		},
-		groups = groups3,
-	})
-end
-
--- STICK
---------
-function noncubic.register_stick(subname2, recipeitem2, groups2, images2, description2)
-	minetest.register_node("noncubic:stick_" .. subname2, {
-		description = description2,
-		drawtype = "nodebox",
-		tiles = images2,
-		paramtype = "light",
-		paramtype2 = "facedir",
-		walkable = true,
-		selection_box = {
-			type = "fixed",
-			fixed = { -0.15, -0.5, -0.15, 0.15, 0.5, 0.15 },
-		},
-		node_box = {
-			type = "fixed",
-			fixed = { -0.15, -0.5, -0.15, 0.15, 0.5, 0.15 },
-		},
-		groups = groups2,
-	})
-end
-
-for i in ipairs(source_list) do
-	local color1 = source_list[i][1]
-	local color2 = source_list[i][2]
-	local color3 = source_list[i][3]
-
-	-- REGISTER NEW NONCUBIC's PART 2: noncubic.register_element_end(subname, recipeitem, groups, images, desc_element_xyz)
-	-----------------------------------------------------------------------------------------------------------------------
-	function noncubic.register_slope_edge_etc(subname, recipeitem, groups, images, desc_slope, desc_slope_lying,
-											  desc_slope_upsdown, desc_slope_edge, desc_slope_inner_edge,
-											  desc_slope_upsdwn_edge, desc_slope_upsdwn_inner_edge, desc_pyramid,
-											  desc_spike, desc_onecurvededge, desc_twocurvededge, desc_cylinder,
-											  desc_cylinder_horizontal, desc_sphere, desc_element_straight,
-											  desc_element_edge, desc_element_t, desc_element_cross, desc_element_end)
-		noncubic.register_slope(subname, recipeitem, groups, images, desc_slope)
-		noncubic.register_slope_lying(subname, recipeitem, groups, images, desc_slope_lying)
-		noncubic.register_slope_upsdown(subname, recipeitem, groups, images, desc_slope_upsdown)
-		noncubic.register_slope_edge(subname, recipeitem, groups, images, desc_slope_edge)
-		noncubic.register_slope_inner_edge(subname, recipeitem, groups, images, desc_slope_inner_edge)
-		noncubic.register_slope_upsdown_edge(subname, recipeitem, groups, images, desc_slope_upsdwn_edge)
-		noncubic.register_slope_upsdown_inner_edge(subname, recipeitem, groups, images, desc_slope_upsdwn_inner_edge)
-		noncubic.register_pyramid(subname, recipeitem, groups, images, desc_pyramid)
-		noncubic.register_spike(subname, recipeitem, groups, images, desc_spike)
-		noncubic.register_onecurvededge(subname, recipeitem, groups, images, desc_onecurvededge)
-		noncubic.register_twocurvededge(subname, recipeitem, groups, images, desc_twocurvededge)
-		noncubic.register_cylinder(subname, recipeitem, groups, images, desc_cylinder)
-		noncubic.register_cylinder_horizontal(subname, recipeitem, groups, images, desc_cylinder_horizontal)
-		noncubic.register_sphere(subname, recipeitem, groups, images, desc_sphere)
-		noncubic.register_element_straight(subname, recipeitem, groups, images, desc_element_straight)
-		noncubic.register_element_edge(subname, recipeitem, groups, images, desc_element_edge)
-		noncubic.register_element_t(subname, recipeitem, groups, images, desc_element_t)
-		noncubic.register_element_cross(subname, recipeitem, groups, images, desc_element_cross)
-		noncubic.register_element_end(subname, recipeitem, groups, images, desc_element_end)
-	end
-
-	-- REGISTER MATERIALS AND PROPERTIES FOR NONCUBIC ELEMENTS:
-	-----------------------------------------------------------
-
-	-- Red
-	-------
-	noncubic.register_slope_edge_etc("" .. color1 .. "", "color:" .. color1,
-		{ snappy = 2, choppy = 2, oddly_breakable_by_hand = 2 },
-		{ "color_" .. color1 .. ".png" },
-		"Red Slope",
-		color1 .. "Slope Lying",
-		color1 .. "Slope Upside Down",
-		color1 .. "Slope Edge",
-		color1 .. "Slope Inner Edge",
-		color1 .. "Slope Upside Down Edge",
-		color1 .. "Slope Upside Down Inner Edge",
-		color1 .. "Pyramid",
-		color1 .. "Spike",
-		color1 .. "One Curved Edge Block",
-		color1 .. "Two Curved Edge Block",
-		color1 .. "Cylinder",
-		color1 .. "Cylinder Horizontal",
-		color1 .. "Sphere",
-		color1 .. "Element Straight",
-		color1 .. "Element Edge",
-		color1 .. "Element T",
-		color1 .. "Element Cross",
-		color1 .. "Element End")
-
-	-- REGISTER STICKS: noncubic.register_xyz(subname2, recipeitem2, groups2, images2, desc_element_xyz)
-	------------------------------------------------------------------------------------------------------------
-	function noncubic.register_stick_etc(subname2, recipeitem2, groups2, images2, desc_stick)
-		noncubic.register_stick(subname2, recipeitem2, groups2, images2, desc_stick)
-	end
-
-	-- REGISTER DOUBLE ELEMNTS: noncubic.register_xyz(subname3, recipeitem3, groups3, images3, desc_element_xyz)
-	----------------------------------------------------------------------------------------------------
-	function noncubic.register_elements(subname3, recipeitem3, groups3, images3, desc_element_straight_double,
-										desc_element_edge_double, desc_element_t_double, desc_element_cross_double,
-										desc_element_end_double)
-		noncubic.register_element_straight_double(subname3, recipeitem3, groups3, images3, desc_element_straight_double)
-		noncubic.register_element_edge_double(subname3, recipeitem3, groups3, images3, desc_element_edge_double)
-		noncubic.register_element_t_double(subname3, recipeitem3, groups3, images3, desc_element_t_double)
-		noncubic.register_element_cross_double(subname3, recipeitem3, groups3, images3, desc_element_cross_double)
-		noncubic.register_element_end_double(subname3, recipeitem3, groups3, images3, desc_element_end_double)
-	end
-
-	-- REGISTER MATERIALS AND PROPERTIES FOR HALF AND NORMAL HEIGHT ELEMENTS:
-	-------------------------------------------------------------------------
-
-	-- WOOD
-	-------
-	noncubic.register_elements(color1, "color:" .. color1,
-		{ snappy = 2, choppy = 2, oddly_breakable_by_hand = 2 },
-		{ "color_" .. color1 .. ".png" },
-		color1 .. " Element Straight Double",
-		color1 .. "Element Edge Double",
-		color1 .. "Element T Double",
-		color1 .. "Element Cross Double",
-		color1 .. "Element End Double")
 end
