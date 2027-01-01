@@ -1,99 +1,74 @@
+-- Blockcolor sethome: /sethome stores a personal home, /home teleports to it.
 
-sethome = {}
+local storage = core.get_mod_storage()
+local legacy_file = core.get_worldpath() .. "/homes"
 
-local homes_file = minetest.get_worldpath() .. "/homes"
-local homepos = {}
-
-local function loadhomes()
-	local input = io.open(homes_file, "r")
-	if not input then
-		return -- no longer an error
-	end
-
-	-- Iterate over all stored positions in the format "x y z player" for each line
-	for pos, name in input:read("*a"):gmatch("(%S+ %S+ %S+)%s([%w_-]+)[\r\n]") do
-		homepos[name] = minetest.string_to_pos(pos)
-	end
-	input:close()
-end
-
-loadhomes()
-
-sethome.set = function(name, pos)
-	local player = minetest.get_player_by_name(name)
-	if not player or not pos then
-		return false
-	end
-	player:set_attribute("sethome:home", minetest.pos_to_string(pos))
-
-	-- remove `name` from the old storage file
-	local data = {}
-	local output = io.open(homes_file, "w")
-	if output then
-		homepos[name] = nil
-		for i, v in pairs(homepos) do
-			table.insert(data, string.format("%.1f %.1f %.1f %s\n", v.x, v.y, v.z, i))
-		end
-		output:write(table.concat(data))
-		io.close(output)
-		return true
-	end
-	return true -- if the file doesn't exist - don't return an error.
-end
-
-sethome.get = function(name)
-	local player = minetest.get_player_by_name(name)
-	local pos = minetest.string_to_pos(player:get_attribute("sethome:home"))
-	if pos then
-		return pos
-	end
-
-	-- fetch old entry from storage table
-	pos = homepos[name]
-	if pos then
-		return vector.new(pos)
-	else
+local function get_home(name)
+	local raw = storage:get_string("home:" .. name)
+	if raw == "" then
 		return nil
 	end
+	return core.string_to_pos(raw)
 end
 
-sethome.go = function(name)
-	local pos = sethome.get(name)
-	local player = minetest.get_player_by_name(name)
-	if player and pos then
-		player:set_pos(pos)
-		return true
+local function set_home(name, pos)
+	storage:set_string("home:" .. name, core.pos_to_string(pos, 1))
+end
+
+-- One-time import of homes saved by the previous implementation
+-- (one "name x y z" entry per line).
+local function import_legacy()
+	if storage:get_string("legacy_imported") == "1" then
+		return
 	end
-	return false
+	local file = io.open(legacy_file, "r")
+	if file then
+		for line in file:lines() do
+			local name, x, y, z = line:match(
+				"^(%S+)%s+(-?[%d%.]+)%s+(-?[%d%.]+)%s+(-?[%d%.]+)")
+			x, y, z = tonumber(x), tonumber(y), tonumber(z)
+			if name and x and y and z and not get_home(name) then
+				set_home(name, vector.new(x, y, z))
+			end
+		end
+		file:close()
+	end
+	storage:set_string("legacy_imported", "1")
 end
 
-minetest.register_privilege("home", {
+import_legacy()
+
+core.register_privilege("home", {
 	description = "Can use /sethome and /home",
-	give_to_singleplayer = false
+	give_to_singleplayer = true,
 })
 
-local function teleport_home(name)
-	if sethome.go(name) then
-		return true, "Teleported to home!"
-	end
-	return false, "Set a home using /sethome"
-end
-
-minetest.register_chatcommand("home", {
-	description = "Teleport you to your home point",
-	privs = {home = true},
-	func = teleport_home,
-})
-
-minetest.register_chatcommand("sethome", {
-	description = "Set your home point",
+core.register_chatcommand("sethome", {
+	description = "Set your home to your current position",
 	privs = {home = true},
 	func = function(name)
-		name = name or "" -- fallback to blank name if nil
-		local player = minetest.get_player_by_name(name)
-		if player and sethome.set(name, player:get_pos()) then
-			return true, "Home set!"
+		local player = core.get_player_by_name(name)
+		if not player then
+			return false, "Player not found."
 		end
-		return false, "Player not found!"
+		set_home(name, player:get_pos())
+		return true, "Home set!"
+	end,
+})
+
+core.register_chatcommand("home", {
+	description = "Teleport to your home",
+	privs = {home = true},
+	func = function(name)
+		local player = core.get_player_by_name(name)
+		if not player then
+			return false, "Player not found."
+		end
+		local pos = get_home(name)
+		if not pos then
+			return false, "You don't have a home yet. Use /sethome first."
+		end
+		player:set_pos(pos)
+		return true, "Teleported to home!"
 	end,
 })

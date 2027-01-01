@@ -1,157 +1,115 @@
-screwdriver = {}
+-- Blockcolor screwdriver: rotates nodes that use facedir or wallmounted.
+-- Left click rotates around the pointed face, right click changes the axis.
 
-screwdriver.ROTATE_FACE = 1
-screwdriver.ROTATE_AXIS = 2
-screwdriver.disallow = function(pos, node, user, mode, new_param2)
+screwdriver = {
+	ROTATE_FACE = 1,
+	ROTATE_AXIS = 2,
+	USES = 200,
+}
+
+local S = core.get_translator("screwdriver")
+
+-- Value returned by on_rotate to forbid rotation.
+screwdriver.disallow = function()
 	return false
 end
-screwdriver.rotate_simple = function(pos, node, user, mode, new_param2)
-	if mode ~= screwdriver.ROTATE_FACE then
-		return false
+
+local function split_param2(param2, paramtype2)
+	if paramtype2 == "colorfacedir" then
+		return param2 - param2 % 32, param2 % 32
+	elseif paramtype2 == "colorwallmounted" then
+		return param2 - param2 % 8, param2 % 8
 	end
+	return 0, param2
 end
 
--- For attached wallmounted nodes: returns true if rotation is valid
--- simplified version of minetest:builtin/game/falling.lua#L148.
-local function check_attached_node(pos, rotation)
-	local d = minetest.wallmounted_to_dir(rotation)
-	local p2 = vector.add(pos, d)
-	local n = minetest.get_node(p2).name
-	local def2 = minetest.registered_nodes[n]
-	if def2 and not def2.walkable then
-		return false
-	end
-	return true
-end
-
-screwdriver.rotate = {}
-
-local facedir_tbl = {
-	[screwdriver.ROTATE_FACE] = {
-		[0] = 1, [1] = 2, [2] = 3, [3] = 0,
-		[4] = 5, [5] = 6, [6] = 7, [7] = 4,
-		[8] = 9, [9] = 10, [10] = 11, [11] = 8,
-		[12] = 13, [13] = 14, [14] = 15, [15] = 12,
-		[16] = 17, [17] = 18, [18] = 19, [19] = 16,
-		[20] = 21, [21] = 22, [22] = 23, [23] = 20,
-	},
-	[screwdriver.ROTATE_AXIS] = {
-		[0] = 4, [1] = 4, [2] = 4, [3] = 4,
-		[4] = 8, [5] = 8, [6] = 8, [7] = 8,
-		[8] = 12, [9] = 12, [10] = 12, [11] = 12,
-		[12] = 16, [13] = 16, [14] = 16, [15] = 16,
-		[16] = 20, [17] = 20, [18] = 20, [19] = 20,
-		[20] = 0, [21] = 0, [22] = 0, [23] = 0,
-	},
-}
-
-screwdriver.rotate.facedir = function(pos, node, mode)
-	local rotation = node.param2 % 32 -- get first 5 bits
-	local other = node.param2 - rotation
-	rotation = facedir_tbl[mode][rotation] or 0
-	return rotation + other
-end
-
-screwdriver.rotate.colorfacedir = screwdriver.rotate.facedir
-
-local wallmounted_tbl = {
-	[screwdriver.ROTATE_FACE] = {[2] = 5, [3] = 4, [4] = 2, [5] = 3, [1] = 0, [0] = 1},
-	[screwdriver.ROTATE_AXIS] = {[2] = 5, [3] = 4, [4] = 2, [5] = 1, [1] = 0, [0] = 3}
-}
-
-screwdriver.rotate.wallmounted = function(pos, node, mode)
-	local rotation = node.param2 % 8 -- get first 3 bits
-	local other = node.param2 - rotation
-	rotation = wallmounted_tbl[mode][rotation] or 0
-	if minetest.get_item_group(node.name, "attached_node") ~= 0 then
-		-- find an acceptable orientation
-		for i = 1, 5 do
-			if not check_attached_node(pos, rotation) then
-				rotation = wallmounted_tbl[mode][rotation] or 0
-			else
-				break
-			end
+-- Returns the new param2 or nil when the node cannot be rotated that way.
+local function next_param2(param2, paramtype2, mode)
+	local color, value = split_param2(param2, paramtype2)
+	local new_value
+	if paramtype2 == "facedir" or paramtype2 == "colorfacedir" then
+		local axis, rot = math.floor(value / 4) % 6, value % 4
+		if mode == screwdriver.ROTATE_FACE then
+			rot = (rot + 1) % 4
+		else
+			axis = (axis + 1) % 6
 		end
-	end
-	return rotation + other
-end
-
-screwdriver.rotate.colorwallmounted = screwdriver.rotate.wallmounted
-
--- Handles rotation
-screwdriver.handler = function(itemstack, user, pointed_thing, mode, uses)
-	if pointed_thing.type ~= "node" then
-		return
-	end
-
-	local pos = pointed_thing.under
-
-	if minetest.is_protected(pos, user:get_player_name()) then
-		minetest.record_protection_violation(pos, user:get_player_name())
-		return
-	end
-
-	local node = minetest.get_node(pos)
-	local ndef = minetest.registered_nodes[node.name]
-	if not ndef then
-		return itemstack
-	end
-	-- can we rotate this paramtype2?
-	local fn = screwdriver.rotate[ndef.paramtype2]
-	if not fn and not ndef.on_rotate then
-		return itemstack
-	end
-
-	local should_rotate = true
-	local new_param2
-	if fn then
-		new_param2 = fn(pos, node, mode)
+		new_value = axis * 4 + rot
 	else
-		new_param2 = node.param2
-	end
-
-	-- Node provides a handler, so let the handler decide instead if the node can be rotated
-	if ndef.on_rotate then
-		-- Copy pos and node because callback can modify it
-		local result = ndef.on_rotate(vector.new(pos),
-				{name = node.name, param1 = node.param1, param2 = node.param2},
-				user, mode, new_param2)
-		if result == false then -- Disallow rotation
-			return itemstack
-		elseif result == true then
-			should_rotate = false
+		if mode == screwdriver.ROTATE_AXIS then
+			new_value = (value + 1) % 6
+		elseif value >= 2 and value <= 5 then
+			new_value = value == 5 and 2 or value + 1
+		else
+			return nil
 		end
-	elseif ndef.on_rotate == false then
+	end
+	return color + new_value
+end
+
+local function is_rotatable(def)
+	local t = def and def.paramtype2
+	return t == "facedir" or t == "colorfacedir"
+		or t == "wallmounted" or t == "colorwallmounted"
+end
+
+function screwdriver.rotate_simple(pos, node, user, mode, new_param2)
+	return mode == screwdriver.ROTATE_FACE
+end
+
+-- Rotates the pointed node. Returns the (possibly worn) itemstack.
+function screwdriver.handler(itemstack, user, pointed_thing, mode)
+	if not user or pointed_thing.type ~= "node" then
 		return itemstack
-	elseif ndef.can_dig and not ndef.can_dig(pos, user) then
+	end
+	local pos = pointed_thing.under
+	local name = user:get_player_name()
+	if core.is_protected(pos, name) then
+		core.record_protection_violation(pos, name)
 		return itemstack
 	end
 
-	if should_rotate and new_param2 ~= node.param2 then
+	local node = core.get_node(pos)
+	local def = core.registered_nodes[node.name]
+	if not is_rotatable(def) or def.on_rotate == false then
+		return itemstack
+	end
+
+	local new_param2 = next_param2(node.param2, def.paramtype2, mode)
+	if not new_param2 then
+		return itemstack
+	end
+
+	if def.on_rotate then
+		local result = def.on_rotate(pos, node, user, mode, new_param2)
+		if result == false then
+			return itemstack
+		end
+		if result ~= true then
+			node.param2 = new_param2
+			core.swap_node(pos, node)
+		end
+	else
 		node.param2 = new_param2
-		minetest.swap_node(pos, node)
-		minetest.check_for_falling(pos)
+		core.swap_node(pos, node)
 	end
 
-	if not (creative and creative.is_enabled_for
-			and creative.is_enabled_for(user:get_player_name())) then
-		itemstack:add_wear(65535 / ((uses or 200) - 1))
+	if not core.is_creative_enabled(name) then
+		itemstack:add_wear(math.ceil(65535 / screwdriver.USES))
 	end
-
 	return itemstack
 end
 
--- Screwdriver
-minetest.register_tool("screwdriver:screwdriver", {
-	description = "Rotate Tool (left-click rotates face, right-click rotates axis)",
-	inventory_image = "rotate2.png",
-   wield_image ="blank.png",
+core.register_tool("screwdriver:screwdriver", {
+	description = S("Screwdriver") .. "\n"
+		.. S("(left-click rotates face, right-click rotates axis)"),
+	inventory_image = "screwdriver_screwdriver.png",
 	on_use = function(itemstack, user, pointed_thing)
-		screwdriver.handler(itemstack, user, pointed_thing, screwdriver.ROTATE_FACE, 200)
-		return itemstack
+		return screwdriver.handler(itemstack, user, pointed_thing,
+			screwdriver.ROTATE_FACE)
 	end,
 	on_place = function(itemstack, user, pointed_thing)
-		screwdriver.handler(itemstack, user, pointed_thing, screwdriver.ROTATE_AXIS, 200)
-		return itemstack
+		return screwdriver.handler(itemstack, user, pointed_thing,
+			screwdriver.ROTATE_AXIS)
 	end,
 })
