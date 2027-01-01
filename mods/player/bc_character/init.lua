@@ -288,6 +288,8 @@ local function color_of(player, data_name)
 		or skins[data_name][skin_default[data_name]]
 end
 
+local UNIFORM = "blockcolor:uniform"
+
 get_texture = function(player)
 	local look = {}
 	for _, rows in pairs(choices) do
@@ -296,8 +298,13 @@ get_texture = function(player)
 			look[name] = skins_array[name][skin_indexes[player][name]]
 		end
 	end
-	return {bc_core.character_texture(color_of(player, "skin"),
-		color_of(player, "tshirt"), color_of(player, "pants"),
+	local outfit, pants = color_of(player, "tshirt"), color_of(player, "pants")
+	local uniform = bc_core.looks.uniforms[player:get_attribute(UNIFORM) or ""]
+	if uniform then
+		outfit, pants = uniform.outfit, uniform.pants
+		bc_core.looks.wear(look, uniform)
+	end
+	return {bc_core.character_texture(color_of(player, "skin"), outfit, pants,
 		color_of(player, "hair"), look)}
 end
 
@@ -338,6 +345,25 @@ function character_creator.toggle_mayor(player)
 	minetest.chat_send_player(player:get_player_name(), mayor
 		and S("Meow! You are now Mayor Elodie.")
 		or S("You are yourself again."))
+	return true
+end
+
+-- Joins a service in its uniform, or goes back to civilian clothes.
+function character_creator.toggle_uniform(player, key)
+	if not player or not skin_indexes[player] or not bc_core.looks.uniforms[key] then
+		return false
+	end
+	local name = player:get_player_name()
+	if player:get_attribute(MAYOR) == "on" then
+		minetest.chat_send_player(name, S("Mayor Elodie keeps her own clothes."))
+		return false
+	end
+	local dressed = player:get_attribute(UNIFORM) ~= key
+	player:set_attribute(UNIFORM, dressed and key or "")
+	change_skin(player)
+	minetest.chat_send_player(name, dressed
+		and S("You are now an agent of the service.")
+		or S("You are back in your civilian clothes."))
 	return true
 end
 

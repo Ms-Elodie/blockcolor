@@ -269,8 +269,9 @@ core.set_node = function(pos, node) world[at(pos)] = node end
 world["22,0,-1"] = {name = "bc_home_furniture:deskblack", param2 = 3}
 world["22,1,-1"] = {name = "bc_home_furniture:computerred", param2 = 3}
 city.upgrade_furniture({x = 0, y = 0, z = 0, s = -1, plan = "standard"})
-assert(world["22,1,-1"].param2 == 1, "computer now faces its chair")
-assert(world["22,0,-1"].param2 == 1, "desk turned with it")
+assert(world["23,1,-1"].param2 == 1, "computer now faces its chair, against the wall")
+assert(world["23,0,-1"].param2 == 1, "desk turned with it")
+assert(not world["22,1,-1"] or world["22,1,-1"].name == "air", "no computer left behind")
 
 -- Every public service is furnished, with no piece on top of another, and the
 -- way in left free.

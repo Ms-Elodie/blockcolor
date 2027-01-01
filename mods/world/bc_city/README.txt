@@ -49,6 +49,14 @@ service's web site.
 Villagers become friends with colleagues, people who share their hobbies
 and those they chat with. Best friends go out together in the evening, and
 MyBlock profiles show who their friends are.
+A bench seats two, villagers or players: right click or tap it to sit, and move
+to get up.
+Work clothes are only worn at work: adults change at their service's locker on
+arrival and again before leaving. Right click a locker to join that service in
+uniform, and again to return to civilian clothes.
+Houses and public buildings light up at night, except a room where someone
+sleeps. The button on the front wall, beside the door, switches them on or off
+until the next dawn or dusk.
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
 with the city wand. Villagers have no visible name tags; their small floating

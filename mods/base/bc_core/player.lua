@@ -221,7 +221,47 @@ end
 local function seat_height(name)
 	if name:find("^bc_furniture:chair2_") then return 0.1 end
 	if name:find("^bc_furniture:chair_") then return 0.1875 end
-	if name:find("^bc_stairs:stair_") then return 0 end
+	if name:find("^bc_stairs:stair_") or name:find("^bc_home_furniture:bench") then
+		return 0
+	end
+end
+
+-- Where the second block of a bench is, for each way it can be turned.
+local BENCH_SECOND = {[0] = {1, 0}, {0, -1}, {-1, 0}, {0, 1}}
+
+-- The blocks of a seat where someone can sit: a bench has room for two.
+local function seat_places(pos, node)
+	local side = node and node.name:find("^bc_home_furniture:bench")
+		and BENCH_SECOND[node.param2 % 32]
+	if not side then return {pos} end
+	return {pos, {x = pos.x + side[1], y = pos.y, z = pos.z + side[2]}}
+end
+
+local function flat_square(a, b)
+	return (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2
+end
+
+local function same_place(a, b)
+	return flat_square(a, b) < 0.16 and math.abs(a.y - b.y) < 0.8
+end
+
+-- Whether a player or a villager other than `who` already sits at `spot`.
+local function seat_taken(spot, who)
+	for _, data in pairs(states) do
+		if data.seated and data ~= who and same_place(data.seated.spot, spot) then
+			return true
+		end
+	end
+	for _, object in ipairs(minetest.get_objects_inside_radius(spot, 1)) do
+		local entity = object:get_luaentity()
+		local task = entity and entity ~= who and entity.name == "bc_city:resident"
+			and entity.started and entity.task
+		if task and (task.action == "sit" or task.action == "computer")
+				and same_place(object:get_pos(), spot) then
+			return true
+		end
+	end
+	return false
 end
 
 -- Where someone sitting on a seat is and looks, with its back behind them.
@@ -233,6 +273,19 @@ function bc_core.seat_spot(pos, node, half)
 	local facing = vector.new(-back.x, 0, -back.z)
 	return vector.new(pos.x + facing.x * 0.05, pos.y + height + half - 0.22,
 		pos.z + facing.z * 0.05), facing
+end
+
+-- The free place of a seat nearest to `near`, like seat_spot. Nil when full.
+function bc_core.free_seat(pos, node, half, near, who)
+	local best, ahead
+	for _, place in ipairs(seat_places(pos, node)) do
+		local spot, facing = bc_core.seat_spot(place, node, half)
+		if spot and not seat_taken(spot, who)
+				and (not best or flat_square(spot, near) < flat_square(best, near)) then
+			best, ahead = spot, facing
+		end
+	end
+	return best, ahead
 end
 
 local function preferred_view(player)
@@ -285,21 +338,19 @@ end
 
 local function sit_on(player, pos, node)
 	local state, name = state_of(player)
-	local spot, facing = bc_core.seat_spot(pos, node, 0.95)
-	if not spot or not current_model(state) or bc_core.player_attached[name] then
+	if not (node and seat_height(node.name)) or not current_model(state)
+			or bc_core.player_attached[name] then
 		return false
 	end
-	for other, data in pairs(states) do
-		if other ~= name and data.seated and vector.equals(data.seated.pos, pos) then
-			return true
-		end
-	end
+	local spot, facing = bc_core.free_seat(pos, node, 0.95, player:get_pos(), state)
+	-- A full seat: stay standing.
+	if not spot then return true end
 	local anchor = minetest.add_entity(spot, "bc_core:bed_anchor")
 	if not anchor then return false end
 	bc_core.player_stop_dance(player)
 	state.sitting = true
-	state.seated = {anchor = anchor, pos = vector.new(pos), time = 0,
-		from = player:get_pos()}
+	state.seated = {anchor = anchor, pos = vector.new(pos), spot = spot,
+		time = 0, from = player:get_pos()}
 	bc_core.player_attached[name] = true
 	attach_turned(player, anchor, minetest.dir_to_yaw(facing))
 	player:set_look_horizontal(minetest.dir_to_yaw(facing))
@@ -391,6 +442,15 @@ function bc_core.player_sleep(player, pos, param2)
 	if player.set_camera then player:set_camera({mode = "third"}) end
 	restart_animation(player, "sleep")
 	return true
+end
+
+-- The beds players are sleeping in.
+function bc_core.sleeping_positions()
+	local list = {}
+	for _, state in pairs(states) do
+		if state.sleeping then list[#list + 1] = state.sleeping.bed end
+	end
+	return list
 end
 
 -- The night passes once everyone is asleep.
@@ -546,12 +606,16 @@ end
 
 local function pointed_action(player)
 	if not minetest.raycast then return end
-	local eye = vector.offset(player:get_pos(), 0, 0.76, 0)
+	local feet = player:get_pos()
+	local eye = vector.offset(feet, 0, 0.76, 0)
 	local finish = vector.add(eye, vector.multiply(player:get_look_dir(), 4))
 	for pointed in minetest.raycast(eye, finish, true, false) do
 		if pointed.type == "node" then
+			-- Aiming at something else than the floor answers false, so that a
+			-- seat nearby is not offered instead.
 			local action = node_action(pointed.under)
 			if action then return action end
+			if pointed.under.y > feet.y - 0.1 then return false end
 		elseif pointed.type == "object" then
 			local entity = pointed.ref:get_luaentity()
 			if entity and entity.name == "bc_city:resident" then return S("Talk") end
@@ -576,7 +640,11 @@ end
 local function show_prompt(player)
 	local state = state_of(player)
 	if not state.hud then return end
-	local action = not state.sleeping and (pointed_action(player) or seat_nearby(player))
+	local action
+	if not state.sleeping then
+		action = pointed_action(player)
+		if action == nil then action = seat_nearby(player) end
+	end
 	local text = action and S("Right click or tap: @1", action) or ""
 	if state.prompt ~= text then
 		state.prompt = text

@@ -27,7 +27,13 @@ for _, entry in ipairs(source_list) do
 
 	for _, piece in ipairs(pieces) do
 		local use
-		if piece[1] == "computer" then
+		local groups = {cracky = 3, oddly_breakable_by_hand = 2}
+		if piece[1] == "bench" then
+			groups.seat = 1
+			use = function(pos, node, clicker, stack)
+				return bc_core.player_interact_seat(clicker, stack, pos, node)
+			end
+		elseif piece[1] == "computer" then
 			use = function(pos, _, clicker, stack)
 				if clicker and clicker:is_player() and inventory_plus
 						and inventory_plus.open_computer then
@@ -52,7 +58,7 @@ for _, entry in ipairs(source_list) do
 			sunlight_propagates = true,
 			collision_box = piece[4],
 			selection_box = piece[4],
-			groups = {cracky = 3, oddly_breakable_by_hand = 2},
+			groups = groups,
 			sounds = piece[5],
 			on_place = core.rotate_node,
 		})

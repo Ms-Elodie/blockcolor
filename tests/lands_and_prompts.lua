@@ -90,6 +90,13 @@ end}}
 assert(look(nil, {villager}) == "Right click or tap: Talk")
 assert(look(nil, {}) == "", "the prompt goes away")
 
+local get_node_or_nil, find_nodes = minetest.get_node_or_nil, minetest.find_nodes_in_area
+minetest.find_nodes_in_area = function() return {v(1, 0, 0)} end
+minetest.get_node_or_nil = function(pos) return {name = pos.x == 1 and "chair" or node} end
+assert(look(nil, {}) == "Right click or tap: Sit", "a seat close by")
+assert(look("stone") == "", "no seat offered when aiming at something else")
+minetest.get_node_or_nil, minetest.find_nodes_in_area = get_node_or_nil, find_nodes
+
 -- Every country has its curiosity, standing on its own ground.
 blockcolor_city = nil
 local names = {}
@@ -116,6 +123,7 @@ player.get_attribute = ignore
 minetest.facedir_to_dir = function() return v(0, 0, 1) end
 minetest.dir_to_yaw = function() return 0 end
 minetest.add_entity = function() return {set_yaw = ignore, remove = ignore} end
+minetest.get_objects_inside_radius = function() return {} end
 minetest.set_timeofday = function(value) time = value end
 minetest.after = ignore
 vector.new = function(p) return p end
@@ -152,5 +160,22 @@ assert(camera == "third", "seen sitting")
 player.get_attribute = function() return "third" end
 bc_core.player_stand_up(player)
 assert(camera == "third", "third person chosen on the phone stays")
+
+-- A bench has two places, shared with the villagers.
+minetest.get_objects_inside_radius = function() return {} end
+local bench = {name = "bc_home_furniture:benchorange", param2 = 0}
+local first = bc_core.free_seat(v(0, 0, 0), bench, 0.95, v(0, 0, 0))
+local second = bc_core.free_seat(v(0, 0, 0), bench, 0.95, v(1, 0, 0))
+assert(first.x == 0 and second.x == 1, "the nearest end is taken")
+bc_core.player_interact_seat(player, nil, v(0, 0, 0), bench)
+assert(bc_core.player_attached.Elodie, "the player sits on a bench")
+assert(bc_core.free_seat(v(0, 0, 0), bench, 0.95, v(0, 0, 0)).x == 1,
+	"the other place stays free")
+local sitting = {name = "bc_city:resident", started = true, task = {action = "sit"}}
+minetest.get_objects_inside_radius = function()
+	return {{get_luaentity = function() return sitting end,
+		get_pos = function() return second end}}
+end
+assert(not bc_core.free_seat(v(0, 0, 0), bench, 0.95, v(0, 0, 0)), "the bench is full")
 
 print("lands_and_prompts: ok")

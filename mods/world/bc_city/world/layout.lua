@@ -13,8 +13,9 @@ return function(city)
 		{2, 3, 0, "bc_stairs:stair_blue", "front", "Sit down", "sit"},
 		{3, 3, 0, "bc_stairs:stair_blue", "front", "Sit down", "sit"},
 		{4, 3, 0, "bc_stairs:stair_blue", "front", "Sit down", "sit"},
-		{3, 5, 0, "bc_home_furniture:deskblack", "back"},
-		{3, 5, 1, "bc_home_furniture:computerblack", "back", "Play on the computer", "computer"},
+		{2, 6, 0, "bc_home_furniture:deskblack", "back", prev = {x = 3, d = 5}},
+		{2, 6, 1, "bc_home_furniture:computerblack", "back", "Play on the computer", "computer",
+			prev = {x = 3, d = 5}},
 		{1, 3, 0, "bc_stairs:stair_red", "left", "Sit down", "sit"},
 		{1, 1, 0, "light:yellow"}, {7, 1, 0, "bc_flowers:red"},
 		{7, 5, 0, "bc_home_furniture:armoirewhite", "right"},
@@ -28,57 +29,66 @@ return function(city)
 		{10, 2, 0, "bc_furniture:chair_orange", "front", "Sit down", "sit"},
 		{11, 4, 0, "bc_furniture:chair_orange", "back", "Sit down", "sit"},
 		{9, 1, 0, "light:white"}, {15, 1, 0, "bc_flowers:yellow"},
-		{22, 1, 0, "bc_home_furniture:deskblack", "right"},
-		{22, 1, 1, "bc_home_furniture:computerred", "right", "Play a game on the computer", "computer"},
-		{21, 1, 0, "bc_furniture:chair_black", "left", "Sit down", "sit", was = {side = "right"}},
-		{22, 5, 0, "bc_home_furniture:deskwhite", "right"},
-		{22, 5, 1, "bc_home_furniture:computerblue", "right", "Play a game on the computer", "computer"},
-		{21, 5, 0, "bc_stairs:stair_black", "left", "Sit down", "sit"},
+		{23, 1, 0, "bc_home_furniture:deskblack", "right", prev = {x = 22}},
+		{23, 1, 1, "bc_home_furniture:computerred", "right", "Play a game on the computer", "computer",
+			prev = {x = 22}},
+		{22, 1, 0, "bc_furniture:chair_black", "left", "Sit down", "sit",
+			was = {x = 21, side = "right"}, prev = {x = 21}},
+		{23, 5, 0, "bc_home_furniture:deskwhite", "right", prev = {x = 22}},
+		{23, 5, 1, "bc_home_furniture:computerblue", "right", "Play a game on the computer", "computer",
+			prev = {x = 22}},
+		{22, 5, 0, "bc_stairs:stair_black", "left", "Sit down", "sit",
+			was = {x = 21}, prev = {x = 21}},
 		{17, 3, 0, "bc_color:green"}, {17, 4, 0, "bc_color:green"}, {17, 5, 0, "bc_color:green"},
 		{17, 3, 1, "bc_color:green"}, {17, 4, 1, "bc_color:green"}, {17, 5, 1, "bc_color:green"},
 		{19, 4, 0, "fence:black"}, {21, 2, 0, "bc_stairs:slab_green"},
 		{22, 3, 0, "light:pink"}, {18, 1, 0, "bc_home_furniture:armoireblack", "front"},
-		{4, 13, 3, "bc_beds:double_foot_red", "back", "Sleep", "sleep"},
-		{12, 13, 3, "bc_beds:bed_bottom_yellow", "back", "Sleep", "sleep"},
-		{12, 14, 3, "bc_beds:bed_top_yellow", "back"},
-		{10, 14, 3, "bc_home_furniture:armoirewhite", "back"},
-		{13, 14, 3, "bc_home_furniture:armoireorange", "back"},
-		{15, 14, 3, "bc_city:sink", "back", "Wash hands", "wash"},
-		{16, 14, 3, "bc_city:toilet", "back", "Use the bathroom", "wash", was = {side = false}},
-		{18, 13, 3, "bc_home_furniture:deskwhite", "right"},
-		{18, 13, 4, "bc_home_furniture:computerwhite", "right", "Study on the computer", "computer"},
-		{17, 13, 3, "bc_furniture:chair_blue", "left", "Sit down", "sit", was = {side = "right"}},
-		{20, 14, 3, "light:yellow"}, {22, 14, 3, "bc_flowers:pink"},
+		{4, 14, 3, "bc_beds:double_foot_red", "back", "Sleep", "sleep"},
+		{12, 14, 3, "bc_beds:bed_bottom_yellow", "back", "Sleep", "sleep"},
+		{12, 15, 3, "bc_beds:bed_top_yellow", "back"},
+		{9, 15, 3, "bc_home_furniture:armoirewhite", "back", prev = {x = 10, d = 14}},
+		{10, 15, 3, "bc_home_furniture:armoireorange", "back", prev = {x = 13, d = 14}},
+		{14, 15, 3, "bc_city:sink", "back", "Wash hands", "wash", prev = {x = 15, d = 14}},
+		{16, 15, 3, "bc_city:toilet", "back", "Use the bathroom", "wash",
+			was = {d = 14, side = false}, prev = {d = 14}},
+		{19, 13, 3, "bc_home_furniture:deskwhite", "right", prev = {x = 18}},
+		{19, 13, 4, "bc_home_furniture:computerwhite", "right", "Study on the computer", "computer",
+			prev = {x = 18}},
+		{18, 13, 3, "bc_furniture:chair_blue", "left", "Sit down", "sit",
+			was = {x = 17, side = "right"}, prev = {x = 17}},
+		{19, 15, 3, "light:yellow", prev = {x = 20, d = 14}}, {22, 14, 3, "bc_flowers:pink"},
 		{23, 9, 0, "bc_flowers:red"}, {1, 9, 0, "light:white"},
 	}
 	local compact_furniture = {
-		{2, 7, 0, "bc_beds:double_foot_red", "back"},
-		{10, 7, 0, "bc_beds:bed_bottom_yellow", "back"},
-		{10, 8, 0, "bc_beds:bed_top_yellow", "back"},
+		{2, 8, 0, "bc_beds:double_foot_red", "back"},
+		{10, 8, 0, "bc_beds:bed_bottom_yellow", "back"},
+		{10, 9, 0, "bc_beds:bed_top_yellow", "back"},
 		{8, 3, 0, "bc_furniture:table_orange", nil, "Eat", "eat"},
 		{7, 3, 0, "bc_furniture:chair_orange", "left", "Sit down", "sit"},
-		{9, 3, 0, "bc_city:sink", "right", "Wash hands", "wash"},
+		{11, 3, 0, "bc_city:sink", "right", "Wash hands", "wash", prev = {x = 9}},
 	}
 	local bungalow_furniture = {
-		{2, 10, 0, "bc_beds:double_foot_red", "back"},
-		{5, 10, 0, "bc_beds:bed_bottom_yellow", "back"},
-		{5, 11, 0, "bc_beds:bed_top_yellow", "back"},
+		{2, 12, 0, "bc_beds:double_foot_red", "back"},
+		{5, 12, 0, "bc_beds:bed_bottom_yellow", "back"},
+		{5, 13, 0, "bc_beds:bed_top_yellow", "back"},
 		{8, 4, 0, "bc_furniture:table_orange", nil, "Eat", "eat"},
 		{7, 4, 0, "bc_furniture:chair_orange", "left", "Sit down", "sit"},
 		{9, 4, 0, "bc_furniture:chair_orange", "right", "Sit down", "sit"},
-		{15, 4, 0, "bc_city:sink", "right", "Wash hands", "wash"},
-		{15, 3, 0, "bc_city:cooktop", "right", "Cook a meal", "cook"},
-		{14, 10, 0, "bc_home_furniture:deskwhite", "back", was = {side = false}},
-		{14, 10, 1, "bc_home_furniture:computerwhite", "back", "Study on the computer", "computer",
-			was = {side = "right"}},
-		{14, 9, 0, "bc_furniture:chair_blue", "front", "Sit down", "sit",
-			was = {x = 13, d = 10, side = "right"}},
+		{17, 4, 0, "bc_city:sink", "right", "Wash hands", "wash", prev = {x = 15}},
+		{17, 3, 0, "bc_city:cooktop", "right", "Cook a meal", "cook", prev = {x = 15}},
+		{14, 13, 0, "bc_home_furniture:deskwhite", "back",
+			was = {d = 10, side = false}, prev = {d = 10}},
+		{14, 13, 1, "bc_home_furniture:computerwhite", "back", "Study on the computer", "computer",
+			was = {d = 10, side = "right"}, prev = {d = 10}},
+		{14, 12, 0, "bc_furniture:chair_blue", "front", "Sit down", "sit",
+			was = {x = 13, d = 10, side = "right"}, prev = {d = 9}},
 	}
-	-- `was` above and below tells where and how older worlds had a piece.
+	-- `was` and `prev` tell where and how older worlds had a piece.
 	local public_furniture = {
 		market = {
 			{3, 3, 0, "bc_home_furniture:deskwhite", "back", was = {side = false}},
-			{5, 3, 0, "bc_home_furniture:frigo" .. "white", "back", was = {side = false}},
+			{8, 9, 0, "bc_home_furniture:frigo" .. "white", "back",
+				was = {x = 5, d = 3, side = false}, prev = {x = 5, d = 3}},
 			{3, 4, 0, "bc_furniture:chair_orange", "back", was = {x = 4, side = false}},
 		},
 		cityhall = {
@@ -180,8 +190,8 @@ return function(city)
 		{10, 4, 0, "bc_furniture:table_orange"},
 		{9, 4, 0, "bc_furniture:chair_orange", "left"},
 		{11, 4, 0, "bc_furniture:chair_orange", "right"},
-		{10, 8, 0, "bc_home_furniture:deskorange", "back"},
-		{8, 9, 0, "bc_home_furniture:frigoorange", "back"},
+		{10, 7, 0, "bc_home_furniture:deskorange", "back"},
+		{10, 9, 0, "bc_home_furniture:frigoorange", "back"},
 		{11, 9, 0, "bc_city:cooktop", "back"},
 	})
 
@@ -358,6 +368,43 @@ return function(city)
 		return d
 	end
 
+	-- The row where beds start, their head against the back wall.
+	local function bed_row(h)
+		return h.plan == "cabin" and 8 or h.plan == "bungalow" and 12 or 14
+	end
+
+	-- Older houses had their beds away from the wall: move them whole.
+	local function move_beds(h)
+		local level = (h.plan == "cabin" or h.plan == "bungalow") and 0 or 3
+		local old = h.plan == "cabin" and 7 or h.plan == "bungalow" and 10 or 13
+		local shift = bed_row(h) - old
+		local beds, moving = {}, {}
+		for x = 1, (h.width or 24) - 1 do
+			local first = city.at(h, x, old, level)
+			local second = city.at(h, x, old + 1, level)
+			local a, b = core.get_node(first), core.get_node(second)
+			if a.name:find("^bc_beds:") and b.name:find("^bc_beds:") then
+				for i, node in ipairs({a, b}) do
+					local d = old + i - 1
+					beds[#beds + 1] = {old = city.at(h, x, d, level),
+						new = city.at(h, x, d + shift, level), node = node}
+					moving[x .. ":" .. d] = true
+				end
+			end
+		end
+		for _, bed in ipairs(beds) do
+			local d = (bed.new.z - h.z) * h.s
+			if not moving[(bed.new.x - h.x) .. ":" .. d]
+					and core.get_node(bed.new).name ~= "air" then
+				return 0
+			end
+		end
+		-- swap_node: removing a bed piece the usual way would take its other half.
+		for _, bed in ipairs(beds) do core.swap_node(bed.old, {name = "air"}) end
+		for _, bed in ipairs(beds) do core.swap_node(bed.new, bed.node) end
+		return #beds
+	end
+
 	-- A double bed takes `x` and `x + 1`, whichever way the house faces.
 	local function put_item(h, x, d, y, name, side)
 		local facing = side and city.face(h, side) or 0
@@ -377,7 +424,7 @@ return function(city)
 	-- Only a red bed of ours is replaced.
 	function city.set_parent_bed(h, double)
 		local compact = h.plan == "cabin" or h.plan == "bungalow"
-		local d = h.plan == "cabin" and 7 or compact and 10 or 13
+		local d = bed_row(h)
 		local y = compact and 0 or 3
 		local x = compact and 2 or 4
 		local cells, found = {}, false
@@ -407,7 +454,7 @@ return function(city)
 	-- A second child bed next to the first one, for a blended family.
 	function city.add_child_bed(h)
 		local compact = h.plan == "cabin" or h.plan == "bungalow"
-		local d = h.plan == "cabin" and 7 or compact and 10 or 13
+		local d = bed_row(h)
 		local y = compact and 0 or 3
 		local x = h.plan == "cabin" and 11 or compact and 6 or 11
 		for pd = d, d + 1 do
@@ -476,6 +523,7 @@ return function(city)
 		for _, item in ipairs(public_furniture[h.key] or {}) do
 			put_item(h, item[1], item[2], item[3], item[4], item[5])
 		end
+		if city.place_locker then city.place_locker(h) end
 	end
 
 	-- The emblem of the service: a flag just past the front corner, so that it
@@ -537,23 +585,32 @@ return function(city)
 			or h.plan == "bungalow" and bungalow_furniture
 			or furniture
 		local function key(pos) return pos.x .. "," .. pos.y .. "," .. pos.z end
+		local moved_beds = move_beds(h)
 		local moves, vacated = {}, {}
 		for _, item in ipairs(items) do
-			local name, side, was = item[4], item[5], item.was or {}
-			local old_side = side
-			if was.side ~= nil then old_side = was.side or nil end
-			local old_param2 = old_side and city.face(h, old_side) or 0
-			if h.s == -1 and (old_side == "left" or old_side == "right") then
-				old_param2 = (old_param2 + 2) % 4
-			end
-			local old = city.at(h, was.x or item[1], was.d or item[2], was.y or item[3])
+			local name, side = item[4], item[5]
 			local new = city.at(h, item[1], depth_of(h, item[2], name, side), item[3])
 			local param2 = side and city.face(h, side) or 0
-			local node = core.get_node(old)
-			if (key(old) ~= key(new) or old_param2 ~= param2)
-					and node.name == name and node.param2 == old_param2 then
-				moves[#moves + 1] = {old = old, new = new, name = name, param2 = param2}
-				vacated[key(old)] = true
+			-- Beds are moved whole, above.
+			local specs = name:find("^bc_beds:") and {} or {item.was or {}, item.prev}
+			for _, spec in ipairs(specs) do
+				local old_side = side
+				if spec.side ~= nil then old_side = spec.side or nil end
+				local plain = old_side and city.face(h, old_side) or 0
+				local old_param2 = plain
+				if h.s == -1 and (old_side == "left" or old_side == "right") then
+					old_param2 = (old_param2 + 2) % 4
+				end
+				local old = city.at(h, spec.x or item[1], spec.d or item[2], spec.y or item[3])
+				local node = core.get_node(old)
+				local away = key(old) ~= key(new)
+				if node.name == name and not vacated[key(old)]
+						and (away and (node.param2 == old_param2 or node.param2 == plain)
+							or not away and node.param2 == old_param2 and old_param2 ~= param2) then
+					moves[#moves + 1] = {old = old, new = new, name = name, param2 = param2}
+					vacated[key(old)] = true
+					break
+				end
 			end
 		end
 		local kept = {}
@@ -566,11 +623,20 @@ return function(city)
 		for _, move in ipairs(kept) do
 			core.set_node(move.new, {name = move.name, param2 = move.param2})
 		end
+		-- Some pieces had taken the place of a piece of wall.
+		if h.plan == "standard" and not h.key then
+			for _, move in ipairs(kept) do
+				local x, d = move.old.x - h.x, (move.old.z - h.z) * h.s
+				if wall(x, d) and core.get_node(move.old).name == "air" then
+					core.set_node(move.old, {name = "bc_color:" .. h.color})
+				end
+			end
+		end
 		local added = 0
 		if public_furniture[h.key] then
 			added = add_missing(h) + city.decorate_public(h)
 		end
-		return #kept + added
+		return moved_beds + #kept + added
 	end
 
 	local function place_furniture(h)
@@ -715,6 +781,7 @@ return function(city)
 			return S("Sit down"), "sit"
 		end
 		if name:find("^bc_home_furniture:computer") then return S("Play on the computer"), "computer" end
+		if name:find("^bc_city:locker_") then return S("Change clothes"), "locker" end
 		if name:find("^bc_home_furniture:armoire") then return S("Get changed"), "work" end
 		if name:find("^bc_home_furniture:bench") then return S("Rest"), "sit" end
 		if name:find("^bc_beds:bed_bottom") or name:find("^bc_beds:double_foot") then
@@ -745,6 +812,17 @@ return function(city)
 			end
 		end
 		return result
+	end
+
+	-- The direction of the back of a piece used from its front.
+	function city.fixture_back(pos)
+		local node = core.get_node(pos)
+		local name = node.name
+		if name == "bc_city:sink" or name == "bc_city:cooktop" or name == "bc_city:toilet"
+				or name:find("^bc_city:locker_") or name:find("^bc_home_furniture:frigo")
+				or name:find("^bc_home_furniture:armoire") then
+			return core.facedir_to_dir(node.param2)
+		end
 	end
 
 	function city.activity(pos)

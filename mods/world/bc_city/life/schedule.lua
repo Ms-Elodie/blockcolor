@@ -182,6 +182,32 @@ return function(city)
 		end
 	end
 
+	function city.left_work(self)
+		local site = city.get_site(self.city_id)
+		local h = site and city.workplace(site, self)
+		local pos = h and self.object:get_pos()
+		return pos ~= nil and not inside(h, pos)
+	end
+
+	-- Goes by the locker on arrival, and again before leaving.
+	local function change_clothes(self, site, wanted, off_duty)
+		if not city.uniform_key or not city.uniform_key(self) then return wanted end
+		local h = city.workplace(site, self)
+		local locker = h and city.locker_pos(h)
+		if not locker then return wanted end
+		if not off_duty and wanted and wanted.pos and inside(h, wanted.pos) then
+			if self.uniform_on then return wanted end
+			return {pos = locker, action = "locker", dress = true,
+				label = S("Putting on work clothes")}
+		end
+		if self.uniform_on and (wanted or off_duty)
+				and inside(h, self.object:get_pos()) then
+			return {pos = locker, action = "locker", dress = false,
+				label = S("Changing back")}
+		end
+		return wanted
+	end
+
 	-- What the time of day asks for. Nil leaves the choice to the needs at home.
 	function city.schedule_task(self, site, objects, hour)
 		local house = home(self, site)
@@ -199,6 +225,10 @@ return function(city)
 		else
 			self.schedule_retry = math.max(0, (self.schedule_retry or 0) - 1)
 		end
+
+		local end_of_work = self.role == 3 and SCHOOL_END or WORK_END
+		wanted = change_clothes(self, site, wanted,
+			tired or hour < WORK_START or hour >= end_of_work)
 
 		local feet = math.floor(self.object:get_pos().y - self.half + 1)
 		local away = city.is_away(self)
