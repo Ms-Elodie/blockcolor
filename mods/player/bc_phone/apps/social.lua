@@ -31,10 +31,14 @@ local colors = {
 -- Each villager keeps the same two hobbies and favourite colour.
 local function tastes(contact)
 	local seed = (contact.house or 1) * 5 + contact.role * 3
-	local first = seed % #hobbies
-	local second = (first + 2 + seed % 5) % #hobbies
-	return hobbies[first + 1] .. ", " .. hobbies[second + 1],
+	local first, second = blockcolor_city.hobby_indexes(contact, #hobbies)
+	return hobbies[first] .. ", " .. hobbies[second],
 		colors[(seed + math.floor(seed / 7)) % #colors + 1]
+end
+
+local function village_friends(contact, list)
+	local city = blockcolor_city
+	return city.friends_of and city.friends_of(contact, list) or {}
 end
 
 local function today()
@@ -98,6 +102,10 @@ local function mood(contact, index, list)
 		return S("Busy day at work: @1.", people.job_label(contact))
 	elseif kind == 2 and partner then
 		return S("A nice evening at home with @1.", partner.name)
+	end
+	local friend = (index + day) % 2 == 0 and village_friends(contact, list)[1]
+	if friend then
+		return S("Always happy to see my friend @1!", friend.contact.name)
 	end
 	return moods[(index * 5 + day) % #moods + 1]
 end
@@ -222,6 +230,17 @@ local function draw_profile(player, state, area, wide, contact)
 	local likes, color = tastes(contact)
 	details[#details + 1] = S("Hobbies: @1", likes)
 	details[#details + 1] = S("Favourite colour: @1", color)
+	local friends, names = village_friends(contact, list), {}
+	if friends[1] and friends[1].value >= blockcolor_city.best_friend_value then
+		details[#details + 1] = S("Best friend: @1", rich(friends[1].contact.name))
+		table.remove(friends, 1)
+	end
+	for index = 1, math.min(4, #friends) do
+		names[index] = rich(friends[index].contact.name)
+	end
+	if #names > 0 then
+		details[#details + 1] = S("Village friends: @1", table.concat(names, ", "))
+	end
 	for index, other in ipairs(list) do
 		if other.id == contact.id then
 			details[#details + 1] = "<i>" .. rich(mood(contact, index, list)) .. "</i>"

@@ -147,9 +147,19 @@ return function(city)
 
 	local function on_outing(self, site)
 		local day = core.get_day_count and core.get_day_count() or 0
+		local best = city.friends_of and city.friends_of(self)[1]
+		local friend = best and city.live_resident(best.contact.id)
+		if friend and self.needs.social > 30 and not friend.task
+				and (friend.pause or 0) <= 0
+				and flat_distance(friend.object:get_pos(), self.object:get_pos()) < 18 then
+			return {other = friend.name_, social = 1, outing = true, label = S("Chat")}
+		end
+		-- Best friends go out together: one of the two picks for both.
+		local who = best and best.contact.id < city.resident_id(self)
+			and best.contact or self
 		-- Some stay at home each evening.
-		if (self.house * 3 + self.role + day) % 4 == 0 then return end
-		local choice = outings[(self.house + self.role + day) % #outings + 1]
+		if (who.house * 3 + who.role + day) % 4 == 0 then return end
+		local choice = outings[(who.house + who.role + day) % #outings + 1]
 		if choice == "park" then
 			local bench = park_bench(site, self.object:get_pos())
 			if bench then

@@ -632,6 +632,11 @@ return function(city)
 		return first < second and first .. "+" .. second or second .. "+" .. first
 	end
 
+	local function friendship(a, b)
+		return city.friendship and city.friendship(a, b)
+			or city.bonds[bond_key(a, b)] or 0
+	end
+
 	local function mood(value)
 		return value < -10 and S("Angry") or value < 15 and S("Acquaintances")
 			or value < 45 and S("Friends") or S("Best friends")
@@ -912,7 +917,7 @@ return function(city)
 			for _, other in ipairs(nearby) do
 				if other ~= self and not other.task and other.pause <= 0 then
 					local distance = vector.distance(other.object:get_pos(), self.object:get_pos())
-					local score = distance - (city.bonds[bond_key(self, other)] or 0) * 0.05
+					local score = distance - friendship(self, other) * 0.2
 					if distance < 18 and (not nearest_score or score < nearest_score) then
 						nearest, nearest_score = other, score
 					end
@@ -1130,7 +1135,7 @@ return function(city)
 		if actor and actor ~= self and actor.city_id == self.city_id then
 			form = form .. "label[0.3,2;" .. core.formspec_escape(S("@1 and @2: @3",
 				city.display_name(actor), city.display_name(self),
-				mood(city.bonds[bond_key(actor, self)] or 0))) .. "]"
+				mood(friendship(actor, self)))) .. "]"
 			for i, item in ipairs(social) do
 				form = form .. ("button_exit[%f,%f;3.7,1;social_%d;%s]"):format(
 					(i - 1) % 2 * 3.7 + 0.3,
@@ -1401,8 +1406,13 @@ return function(city)
 				if self.time > 2 then say(other, symbol) end
 				if self.time > 6 then
 					local key = bond_key(self, other)
+					local gain = interaction[3]
+					if gain > 0 and city.shared_hobbies
+							and city.shared_hobbies(self, other) > 0 then
+						gain = gain + 2
+					end
 					city.bonds[key] = math.max(-100,
-						math.min(100, (city.bonds[key] or 0) + interaction[3]))
+						math.min(100, friendship(self, other) + gain))
 					self.needs.social = math.max(0, self.needs.social - 30)
 					other.needs.social = math.max(0, other.needs.social - 30)
 					city.save()
