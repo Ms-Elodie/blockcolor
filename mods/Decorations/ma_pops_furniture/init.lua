@@ -35,13 +35,13 @@ end
 -- {node prefix, description, mesh, groups, collision boxes, selection box, seat}
 local kinds = {
 	{"chair_", "Chair", "bc_chair.obj",
-		{choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, seat = 1, flammable = 1},
+		{choppy = 2, oddly_breakable_by_hand = 2, furniture = 1, seat = 1, flammable = 1},
 		chair_boxes, {-0.375, -0.5, -0.4375, 0.375, 0.875, 0.4375}, true},
 	{"table_", "Table", "bc_table.obj",
 		{snappy = 2, oddly_breakable_by_hand = 2, furniture = 1, flammable = 1},
 		table_boxes, {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5}, false},
 	{"chair2_", "Sofa", "bc_sofa.obj",
-		{choppy = 2, oddly_breakably_by_hand = 2, furniture = 1, seat = 1, flammable = 1},
+		{choppy = 2, oddly_breakable_by_hand = 2, furniture = 1, seat = 1, flammable = 1},
 		sofa_boxes, {-0.5, -0.5, -0.45, 0.5, 0.5, 0.5}, true},
 }
 
