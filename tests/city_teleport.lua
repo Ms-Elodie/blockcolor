@@ -28,7 +28,7 @@ local city = {
 	sites = {{origin = V(0, 0, 0)}},
 	player_lot = {x = 0, z = 0, width = 10, depth = 10},
 }
-dofile("mods/bc_city/town.lua")(city)
+dofile("mods/world/bc_city/town.lua")(city)
 for _ = 1, 12 do
 	for _, step in ipairs(steps) do step(1) end
 end

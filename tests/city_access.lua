@@ -76,8 +76,8 @@ inventory_plus = {
 	set_inventory_formspec = function(target, form) target:set_inventory_formspec(form) end,
 	get_formspec = function(_, name) return "page:" .. name end,
 }
-dofile("mods/bc_city/residents.lua")(city)
-dofile("mods/bc_city/interface.lua")(city)
+dofile("mods/world/bc_city/residents.lua")(city)
+dofile("mods/world/bc_city/interface.lua")(city)
 
 -- The village screen opened from the phone is a phone page leading back to it.
 inventory_plus.open_city_menu(player)

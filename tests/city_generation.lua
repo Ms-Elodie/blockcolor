@@ -14,13 +14,13 @@ local node_names = {
 	"bc_color:red",
 	"bc_color:white",
 	"bc_color:yellow",
-	"bc_comboblock:slab_orange_onc_slab_orange",
-	"bc_comboblock:slab_green_onc_slab_orange",
-	"bc_comboblock:slab_yellow_onc_slab_yellow",
-	"bc_comboblock:slab_black_onc_slab_black",
-	"bc_comboblock:slab_white_onc_slab_orange",
-	"bc_comboblock:slab_white_onc_slab_white",
-	"bc_comboblock:slab_blue_onc_slab_blue",
+	"bc_bicolor:slab_orange_onc_slab_orange",
+	"bc_bicolor:slab_green_onc_slab_orange",
+	"bc_bicolor:slab_yellow_onc_slab_yellow",
+	"bc_bicolor:slab_black_onc_slab_black",
+	"bc_bicolor:slab_white_onc_slab_orange",
+	"bc_bicolor:slab_white_onc_slab_white",
+	"bc_bicolor:slab_blue_onc_slab_blue",
 	"bc_stairs:stair_white",
 	"bc_trees:big_green",
 	"bc_trees:normal_red",
@@ -41,7 +41,7 @@ for index, name in ipairs(node_names) do
 	content_ids[name] = index
 end
 
-local sampled_content_id = content_ids["bc_comboblock:slab_green_onc_slab_orange"]
+local sampled_content_id = content_ids["bc_bicolor:slab_green_onc_slab_orange"]
 local protected = false
 core = {
 	registered_nodes = {
@@ -53,13 +53,13 @@ core = {
 		["bc_color:red"] = {walkable = true},
 		["bc_color:white"] = {walkable = true},
 		["bc_color:yellow"] = {walkable = true},
-		["bc_comboblock:slab_orange_onc_slab_orange"] = {walkable = true},
-		["bc_comboblock:slab_green_onc_slab_orange"] = {walkable = true},
-		["bc_comboblock:slab_yellow_onc_slab_yellow"] = {walkable = true},
-		["bc_comboblock:slab_black_onc_slab_black"] = {walkable = true},
-		["bc_comboblock:slab_white_onc_slab_orange"] = {walkable = true},
-		["bc_comboblock:slab_white_onc_slab_white"] = {walkable = true},
-		["bc_comboblock:slab_blue_onc_slab_blue"] = {walkable = true},
+		["bc_bicolor:slab_orange_onc_slab_orange"] = {walkable = true},
+		["bc_bicolor:slab_green_onc_slab_orange"] = {walkable = true},
+		["bc_bicolor:slab_yellow_onc_slab_yellow"] = {walkable = true},
+		["bc_bicolor:slab_black_onc_slab_black"] = {walkable = true},
+		["bc_bicolor:slab_white_onc_slab_orange"] = {walkable = true},
+		["bc_bicolor:slab_white_onc_slab_white"] = {walkable = true},
+		["bc_bicolor:slab_blue_onc_slab_blue"] = {walkable = true},
 		["bc_stairs:stair_white"] = {walkable = true},
 		["bc_trees:big_green"] = {walkable = true},
 		["bc_trees:normal_red"] = {walkable = true},
@@ -100,7 +100,7 @@ local city = {
 	plot_width = 180,
 	plot_depth = 176,
 }
-dofile("mods/bc_city/environment.lua")(city)
+dofile("mods/world/bc_city/environment.lua")(city)
 
 local origin = V(0, 9, 0)
 for _, name in ipairs(node_names) do

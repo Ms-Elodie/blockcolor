@@ -6,7 +6,7 @@ minetest = {
 	settings = {get = function() end},
 }
 core = minetest
-dofile("mods/other/bc_nokill/init.lua")
+dofile("mods/player/bc_peace/init.lua")
 
 local groups, hp = {fleshy = 100}, 3
 joined({

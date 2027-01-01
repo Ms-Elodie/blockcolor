@@ -66,7 +66,7 @@ local function build_city(island)
 		self.object:set_pos(V(task.pos.x, task.pos.y - 0.5 + self.half, task.pos.z))
 		return true
 	end
-	dofile("mods/bc_city/driving.lua")(city)
+	dofile("mods/world/bc_city/driving.lua")(city)
 	return city, site
 end
 
@@ -219,7 +219,7 @@ for _, island in ipairs({false, true}) do
 		get_attach = function() end}
 	viewer = parked_car:get_pos()
 	city.take_car(parked_car, "e53935", player)
-	assert(player.seat.name == "bc_driftcar:driftcarred", "seated in a real car")
+	assert(player.seat.name == "bc_cars:driftcarred", "seated in a real car")
 	assert(not parked_car:get_pos() and not resident.trip and not next(city.trips))
 	player.seat:set_pos(V(500, 0, 500))
 	city.update_parked_cars()

@@ -20,7 +20,7 @@ minetest = {
 }
 
 core = minetest
-dofile("mods/other/bc_awards/init.lua")
+dofile("mods/player/bc_awards/init.lua")
 
 local function titles()
 	local found = {}

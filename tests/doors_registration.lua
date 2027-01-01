@@ -49,7 +49,7 @@ minetest = {
 }
 
 core = minetest
-dofile("mods/nodes/bc_doors/init.lua")
+dofile("mods/blocks/bc_doors/init.lua")
 
 for _, color_info in ipairs(source_list) do
 	local color = color_info[1]

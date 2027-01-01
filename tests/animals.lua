@@ -34,7 +34,7 @@ core = {
 	end,
 }
 
-dofile("mods/mobs/bc_mobs_animal/animals.lua")
+dofile("mods/nature/bc_animals/animals.lua")
 
 -- a lawn east of x = 3, everything else is road
 for x = 3, 8 do
@@ -45,7 +45,7 @@ local function animal(kind, pos)
 	local object = {pos = pos}
 	function object:get_pos() return {x = self.pos.x, y = self.pos.y, z = self.pos.z} end
 	function object:set_pos(p) self.pos = p end
-	return setmetatable({object = object}, {__index = entities["bc_mobs_animal:" .. kind]})
+	return setmetatable({object = object}, {__index = entities["bc_animals:" .. kind]})
 end
 
 for _, kind in ipairs({"adultdog", "babydog", "babycat"}) do
@@ -53,7 +53,7 @@ for _, kind in ipairs({"adultdog", "babydog", "babycat"}) do
 	local pet = animal(kind, {x = 0, y = 0.5, z = 0})
 	assert(pet:settle())
 	local pos = pet.object:get_pos()
-	local bottom = pos.y + entities["bc_mobs_animal:" .. kind].initial_properties.collisionbox[2]
+	local bottom = pos.y + entities["bc_animals:" .. kind].initial_properties.collisionbox[2]
 	assert(pos.x >= 3, kind .. " is still on the road")
 	assert(math.abs(bottom - 0.51) < 0.001, kind .. " does not stand on the ground")
 
@@ -90,6 +90,6 @@ for _, size in ipairs(creator.sizes) do
 	assert(math.abs(bottom - 0.51) < 0.001, size .. " dog does not stand on the ground")
 end
 assert(creator.spawn({kind = "girl"}, {x = 6, y = 1, z = -2}, 0))
-assert(added.name == "bc_mobs_animal:villager" and added.data.gender == "girl")
+assert(added.name == "bc_animals:villager" and added.data.gender == "girl")
 
 print("animals ok")

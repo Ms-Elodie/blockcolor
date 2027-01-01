@@ -2,7 +2,7 @@
 local callbacks = {}
 local content_ids = {
 	air = 0,
-	["bc_comboblock:slab_yellow_onc_slab_yellow"] = 1,
+	["bc_bicolor:slab_yellow_onc_slab_yellow"] = 1,
 	["bc_color:green"] = 2,
 	["bc_color:black"] = 3,
 	["bc_water:blue_water_source"] = 4,
@@ -54,7 +54,7 @@ VoxelArea = {
 }
 
 bc_core = {}
-dofile("mods/bc_core/mapgen.lua")
+dofile("mods/base/bc_core/mapgen.lua")
 assert(not bc_core.island_worldgen_enabled,
 	"island mapgen should remain disabled until a world opts in")
 callbacks.mods_loaded()
