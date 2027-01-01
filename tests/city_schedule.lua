@@ -87,4 +87,18 @@ local wet = plan(resident(1, 1, 200), 0.72)
 assert(wet.walk and wet.label == "Going home" and wet.pos.y == 0,
 	"someone out in the rain walks home")
 
+-- Best friends: the second follows the first, and they chat when they meet.
+city.weather = nil
+local sam = resident(1, 1)
+sam.needs.social = 50
+city.resident_id = function() return "1:Sam" end
+city.friends_of = function() return {{contact = {id = "1:Ana", house = 3, role = 1}}} end
+local ana
+city.live_resident = function() return ana end
+local alone = plan(sam, 0.72)
+local hers = plan(resident(3, 1), 0.72)
+assert((alone and alone.label) == (hers and hers.label), "best friends go out together")
+ana = {name_ = "Ana", pause = 0, object = sam.object}
+assert(plan(sam, 0.72).other == "Ana", "friends who meet have a chat")
+
 print("city schedule checks passed")

@@ -44,6 +44,7 @@ end
 blockcolor_city = {
 	sites = {},
 	contacts = function() return villagers end,
+	hobby_indexes = function() return 1, 2 end,
 	portrait = function() return "bc_character_male_head.b3d", "face.png" end,
 	reach = function(contact, callback)
 		reached[#reached + 1] = contact.id

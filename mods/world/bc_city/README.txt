@@ -46,6 +46,9 @@ market, then come home; they stay in, or walk back, when it rains.
 Each public service has a head, recognisable by a tall navy cap with a gold band
 (the mayor keeps her own look); the phone's browser shows their face on the
 service's web site.
+Villagers become friends with colleagues, people who share their hobbies
+and those they chat with. Best friends go out together in the evening, and
+MyBlock profiles show who their friends are.
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
 with the city wand. Villagers have no visible name tags; their small floating
