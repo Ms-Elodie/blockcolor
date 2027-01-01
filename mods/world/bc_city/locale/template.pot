@@ -312,7 +312,49 @@ msgstr ""
 msgid "Elodie is not available until a city has been generated."
 msgstr ""
 
-msgid "Elodie is not available right now."
+msgid "@1 is not available right now."
+msgstr ""
+
+msgid "Only Mayor @1 can chat with you."
+msgstr ""
+
+msgid "Write a message for @1 first."
+msgstr ""
+
+msgid "@1 is not available until a city has been generated."
+msgstr ""
+
+msgid "The mayor is now called @1."
+msgstr ""
+
+msgid "On the phone: Messages, then Name and answers."
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Write at least one question and one answer."
+msgstr ""
+
+msgid "Deleted."
+msgstr ""
+
+msgid "The original answers are back."
+msgstr ""
+
+msgid "Only the owner of the world can change Elodie's answers."
+msgstr ""
+
+msgid "Use: /elodie_answers list, add question = answer, edit number question = answer, delete number, reset. Separate several questions or answers with |"
+msgstr ""
+
+msgid "There is no entry with this number."
+msgstr ""
+
+msgid "Change Elodie's questions and answers."
+msgstr ""
+
+msgid "Rename Mayor Elodie."
 msgstr ""
 
 msgid "Okay, I'll follow you."

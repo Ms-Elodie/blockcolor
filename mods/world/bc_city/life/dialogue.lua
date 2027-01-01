@@ -285,10 +285,80 @@ return function(city)
 		return text:match("^%s*(.-)%s*$") or ""
 	end
 
-	for _, intent in ipairs(intents) do
-		for index, phrase in ipairs(intent.phrases) do
-			intent.phrases[index] = normalize(phrase)
+	-- The questions and answers of Elodie: the ones above until someone edits them.
+	local entries
+
+	local function copy(list)
+		local result = {}
+		for index, value in ipairs(list) do result[index] = value end
+		return result
+	end
+
+	local function default_entries()
+		local list = {}
+		for index, intent in ipairs(intents) do
+			list[index] = {questions = copy(intent.phrases), answers = copy(intent.replies)}
 		end
+		return list
+	end
+
+	function city.chat_entries()
+		if entries then return entries end
+		local saved = city.storage and city.storage:get_string("elodie_qa")
+		saved = saved and saved ~= "" and core.deserialize(saved)
+		entries = type(saved) == "table" and saved or default_entries()
+		return entries
+	end
+
+	local function store_entries()
+		if city.storage then
+			city.storage:set_string("elodie_qa", core.serialize(entries))
+		end
+	end
+
+	local function lines_of(text, count, length)
+		local lines = {}
+		for line in tostring(text or ""):gmatch("[^\r\n]+") do
+			line = line:match("^%s*(.-)%s*$")
+			-- Do not cut an accented letter in half.
+			if #line > length then
+				line = line:sub(1, length):gsub("[\192-\255][\128-\191]*$", "")
+			end
+			if line ~= "" and #lines < count then lines[#lines + 1] = line end
+		end
+		return lines
+	end
+
+	-- Adds a new entry without index; returns its index, or nil if incomplete.
+	function city.save_chat_entry(index, questions, answers)
+		local list = city.chat_entries()
+		local entry = {questions = lines_of(questions, 20, 100),
+			answers = lines_of(answers, 20, 300), custom = true}
+		if #entry.questions == 0 or #entry.answers == 0 then return nil end
+		if index and list[index] then
+			list[index] = entry
+		elseif #list < 200 then
+			-- New entries come first so they win over the older ones.
+			table.insert(list, 1, entry)
+			index = 1
+		else
+			return nil
+		end
+		store_entries()
+		return index
+	end
+
+	function city.delete_chat_entry(index)
+		local list = city.chat_entries()
+		if not list[index] then return false end
+		table.remove(list, index)
+		store_entries()
+		return true
+	end
+
+	function city.reset_chat_entries()
+		entries = default_entries()
+		if city.storage then city.storage:set_string("elodie_qa", "") end
 	end
 
 	local function choose(list)
@@ -305,6 +375,29 @@ return function(city)
 			if before == " " and after == " " then return true end
 			start = first + 1
 		end
+	end
+
+	local function find_entry(message)
+		for _, entry in ipairs(city.chat_entries()) do
+			for _, question in ipairs(entry.questions) do
+				local phrase = normalize(question)
+				if phrase ~= "" and contains_phrase(message, phrase) then
+					return entry
+				end
+			end
+		end
+	end
+
+	-- Only the original answers have translations.
+	local function entry_reply(entry)
+		local reply = choose(entry.answers)
+		local name = city.mayor_name()
+		local count = 0
+		if name ~= "Elodie" then
+			reply, count = reply:gsub("Élodie", function() return name end)
+		end
+		if entry.custom or count > 0 then return reply end
+		return S(reply)
 	end
 
 	local follow_phrases = {
@@ -362,31 +455,28 @@ return function(city)
 
 	function city.chat_reply(self, message)
 		if type(self) ~= "table" or self.role ~= 4 then
-			return S("Only Mayor Elodie can chat with you.")
+			return S("Only Mayor @1 can chat with you.", city.mayor_name())
 		end
 		if type(message) ~= "string" then
 			return S("I didn't quite understand. Could you say that another way?")
 		end
 		message = normalize(message)
 		if #message == 0 then
-			return S("Write a message for Elodie first.")
+			return S("Write a message for @1 first.", city.mayor_name())
 		end
 
-		local selected
-		for _, intent in ipairs(intents) do
-			for _, phrase in ipairs(intent.phrases) do
-				if phrase ~= "" and contains_phrase(message, phrase) then
-					selected = intent
-					break
-				end
-			end
-			if selected then break end
-		end
-
+		local selected = find_entry(message)
 		local opener = choose(mood_openers[self.emotion] or mood_openers.content)
-		local reply = selected and choose(selected.replies)
-			or "Je ne suis pas certaine d'avoir compris. Tu peux m'en dire un peu plus ?"
-		return S("@1 @2", S(opener), S(reply))
+		local reply = selected and entry_reply(selected)
+			or S("Je ne suis pas certaine d'avoir compris. Tu peux m'en dire un peu plus ?")
+		return S("@1 @2", S(opener), reply)
+	end
+
+	-- The answer written by a player for this message, if there is one.
+	function city.custom_reply(message)
+		if type(message) ~= "string" then return nil end
+		local entry = find_entry(normalize(message))
+		return entry and entry.custom and entry_reply(entry) or nil
 	end
 
 	local join_greetings = {

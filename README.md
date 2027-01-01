@@ -1,6 +1,6 @@
 # Blockcolor
 
-**Version 2.4.1 — Call & Drive**
+**Version 2.4.2 — Road**
 
 **World generation:** New worlds use flat mapgen and automatically receive a
 city in the standard layout. To opt into the island layout, enable
@@ -38,7 +38,7 @@ encouraging players to create with shapes, contrast, and architecture.
 - A police car, ambulance, fire engine, taxi and post van are parked beside
   their buildings. Right-click one to get in and drive it; you can do the same
   with the villagers' parked cars. Moving cars follow loops on the residential
-  neighborhood roads; they do not yet drive every connecting or service road.
+  neighborhood roads, and through traffic drives the other roads.
   Every moving car has someone at the wheel. The five service vehicles are also
   in **Palette → Vehicles → Services**.
 - Adult villagers sometimes take a car from a parking lot near the homes, drive
@@ -63,6 +63,10 @@ encouraging players to create with shapes, contrast, and architecture.
   dialogue library responds to common greetings, requests, feelings, and town
   topics; `/Elodie` alone lists examples. She can follow or stop following the
   player and reacts to virtual hugs and comfort requests.
+- Rename the mayor (`/elodie_name Lina`) and add, change or delete her questions
+  and answers on the phone (Messages, then "Name and answers") or by command
+  (`/elodie_answers add question = answer`, `edit 1 …`, `delete 1`, `list`,
+  `reset`). Only the world owner or a server administrator can do this.
 - Female and male block characters with live preview and color options. The
   first-person arm and the hand holding a colour use the same skin and outfit.
   The editor also offers hairstyles, hats, glasses, cat ears and tail, and
@@ -107,7 +111,13 @@ banner across 90% of the screen appears for a few seconds (`Esc` skips it).
 The inventory menu (key `I` by default) is shown as a smartphone. Its home screen
 opens the character editor, the vehicle and block collections, the letters and
 numbers pages, the settings, the village screen, the games, the dances, the
-sprays and the piano. The bar at the
+sprays and the piano.
+
+The **Route** app builds roads: a road as wide as those of the city (7 blocks),
+center line, pedestrian crossing, sidewalk, traffic light, stop and speed limit
+signs, direction arrow, barrier and vehicle starting point. Vehicles obey them.
+The row of colours at the top paints the whole kit in one of the eight colours,
+or keeps the normal look. The bar at the
 bottom of the screen returns to the home screen. The character editor is a page
 of the phone too, with **Save** and **Back** buttons; Back undoes the changes.
 The **Wallpaper** app changes the background of the phone: eight are provided,

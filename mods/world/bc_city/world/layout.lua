@@ -338,12 +338,12 @@ return function(city)
 				city.put(city.at(h, x, -1), "bc_flowers:" .. colors[x % 4 + 1])
 			end
 		end
-		for x = -2, 26 do
+		-- No fence on the right side: the road to the next house runs there.
+		for x = -2, 24 do
 			if x < 11 or x > 13 then city.put(city.at(h, x, -3), "fence:white") end
 		end
 		for d = -2, 17 do
 			city.put(city.at(h, -2, d), "fence:white")
-			city.put(city.at(h, 26, d), "fence:white")
 		end
 		city.roof(h, roofs)
 	end

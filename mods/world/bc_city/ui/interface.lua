@@ -190,13 +190,13 @@ return function(city)
 			end
 			if fields.hello or fields.how then
 				local topic = fields.hello and "hello" or "how"
-				core.chat_send_all(S("@1: @2", self.name_, city.talk_reply(self, topic)))
+				core.chat_send_all(S("@1: @2", city.display_name(self), city.talk_reply(self, topic)))
 				city.show_talk_menu(player, self)
 			elseif fields.ride then
 				city.board_passenger(self, player)
 			elseif fields.goodbye then
 				core.chat_send_all(S("@1: @2",
-					self.name_, city.talk_reply(self, "goodbye")))
+					city.display_name(self), city.talk_reply(self, "goodbye")))
 			end
 			return true
 		elseif form == "bc_city:resident" then

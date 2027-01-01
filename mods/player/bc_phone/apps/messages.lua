@@ -126,11 +126,13 @@ function messages.draw(formspec, player, wide)
 		or {x = 0.45, width = 5.5, from_y = 1.8, text_y = 2.5, text_height = 2.6,
 			bar_y = 5.4, take = "0.45,7;5.5,0.85", back = "0.45,9.95;5.5,0.75",
 			trophies = "0.45,8.1;5.5,0.85"}
+	local mayor = blockcolor_city and blockcolor_city.mayor_name
+		and blockcolor_city.mayor_name() or "Elodie"
 	formspec = formspec
 		.. ("box[%.2f,%.2f;%.2f,%.2f;#26364C]"):format(
 			grid.x, grid.from_y, grid.width, grid.text_y + grid.text_height - grid.from_y)
 		.. ("label[%.2f,%.2f;%s]"):format(grid.x + 0.2, grid.from_y + 0.35,
-			minetest.formspec_escape(S("Mayor Elodie")))
+			minetest.formspec_escape(mayor == "Elodie" and S("Mayor Elodie") or mayor))
 		.. ("hypertext[%.2f,%.2f;%.2f,%.2f;quest;%s]"):format(
 			grid.x + 0.1, grid.text_y, grid.width - 0.2, grid.text_height,
 			minetest.formspec_escape(("<global color=#F5F7FA size=%d>"):format(
@@ -149,6 +151,11 @@ function messages.draw(formspec, player, wide)
 		formspec = formspec .. card(grid.take, "quest_next", S("Next message"), "#2E7D32")
 	else
 		formspec = formspec .. card(grid.take, "quest_take", S("Take what I need"), "#31455F")
+	end
+	if blockcolor_city and blockcolor_city.chat_entries
+			and blockcolor_city.can_change_world_settings(player) then
+		formspec = formspec .. card(wide and "6.05,8.55;5.5,0.85" or "0.45,9.07;5.5,0.75",
+			"mayor", S("Name and answers"), "#6A3D7A")
 	end
 	return formspec .. card(grid.back, "main", S("Back to menu"), "#455A64")
 end

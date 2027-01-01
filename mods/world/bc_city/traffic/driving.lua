@@ -5,7 +5,7 @@ return function(city)
 	local WALK_SPEED, DRIVE_SPEED = 2.2, 5
 	local MAX_TRIPS = 2
 	local TRIP_CHANCE = 0.2
-	local PARKING_VERSION = 1
+	local PARKING_VERSION = 2
 	-- Height of the car above the feet level, and of the driver in the car.
 	local CAR_LIFT, SEAT_HEIGHT = 0.25, 6
 	local colours = {"e53935", "1e88e5", "fdd835", "43a047", "8e24aa", "fb8c00"}
@@ -17,7 +17,8 @@ return function(city)
 		classic = {
 			roads = {
 				{0, 24, 123, 24}, {0, 80, 123, 80}, {28, 24, 28, 80},
-				{92, 24, 92, 80}, {123, 2, 123, 101}, {123, 46, 153, 46},
+				{92, 24, 92, 80}, {122, 0, 122, 139}, {0, 139, 122, 139},
+				{122, 46, 153, 46},
 			},
 			lots = {
 				{name = "home_a", area = {32, 49, 55, 55}, entry = {28, 54},
@@ -34,7 +35,7 @@ return function(city)
 		},
 		island = {
 			roads = {
-				{0, 88, 179, 88}, {123, 0, 123, 175}, {29, 88, 29, 175},
+				{0, 88, 179, 88}, {122, 0, 122, 175}, {29, 88, 29, 175},
 				{59, 88, 59, 175}, {89, 88, 89, 175}, {0, 114, 125, 114},
 				{0, 155, 125, 155},
 			},
@@ -153,6 +154,8 @@ return function(city)
 		return result
 	end
 
+	city.keep_right = keep_right
+
 	-- The point of the road a villager reaches in a straight line from their door.
 	local function road_access(layout, point)
 		local best, best_distance
@@ -185,7 +188,7 @@ return function(city)
 	local function walk_path(layout, access, lot, slot)
 		local road = road_path(layout, access, lot.entry)
 		if not road then return nil end
-		return append(keep_right(road, 2),
+		return append(keep_right(road, 3),
 			{lot.gate, {slot[1], lot.gate[2]}, slot_side(lot, slot, 2)})
 	end
 
@@ -193,7 +196,7 @@ return function(city)
 		local road = road_path(layout, lot.entry, goal_lot.entry)
 		if not road then return nil end
 		local path = {slot, {slot[1], lot.gate[2]}, lot.gate}
-		append(path, keep_right(road, 1))
+		append(path, keep_right(road, 1.5))
 		return append(path, {goal_lot.gate, {goal[1], goal_lot.gate[2]}, goal})
 	end
 
@@ -597,7 +600,9 @@ return function(city)
 	-- Old villages may have been built on by the player: only pave empty ground.
 	local function empty_ground(site, lot)
 		local ground = {["bc_color:green"] = true, ["bc_color:black"] = true,
-			["bc_color:white"] = true}
+			["bc_color:white"] = true, ["bc_city:road"] = true,
+			["bc_city:road_line"] = true, ["bc_city:road_crosswalk"] = true,
+			["bc_city:pavement"] = true}
 		for _, area in ipairs(lot_areas(lot)) do
 			for x = area[1], area[3] do
 				for z = area[2], area[4] do
@@ -626,7 +631,7 @@ return function(city)
 			for x = road[1], road[3] do
 				for z = road[2], road[4] do
 					pave(site, x, z, (z == road[2] or z == road[4])
-						and "bc_color:white" or "bc_color:black")
+						and "bc_city:pavement" or "bc_city:road")
 				end
 			end
 		end
@@ -635,7 +640,7 @@ return function(city)
 			for z = area[2], area[4] do
 				local border = x == area[1] or x == area[3]
 					or z == area[2] or z == area[4]
-				pave(site, x, z, border and "bc_color:white" or "bc_color:black")
+				pave(site, x, z, border and "bc_color:white" or "bc_city:road")
 			end
 		end
 		for _, slot in ipairs(lot.slots) do

@@ -491,6 +491,18 @@ local function button(x, y, width, height, field, label, color)
 		x, y, width, height, field, minetest.formspec_escape(label))
 end
 
+-- A running game rebuilds the screen many times a second, and a button loses the
+-- click when that happens between press and release. An invisible table laid
+-- over it reports as soon as it is pressed. Its name changes after every tap so
+-- that the next press is reported again.
+local function tap_button(taps, x, y, width, height, field, label, color)
+	return button(x, y, width, height, field, label, color)
+		.. "tableoptions[background=#00000000;highlight=#00000000;border=false]"
+		.. "tablecolumns[text]"
+		.. ("table[%.2f,%.2f;%.2f,%.2f;tap_%d_%s; ]"):format(
+			x, y, width, height, taps, field)
+end
+
 local function square(x, y, size, color)
 	return ("box[%.2f,%.2f;%.2f,%.2f;%sFF]"):format(x, y, size, size, color)
 end
@@ -659,43 +671,47 @@ local function draw_game(formspec, player, id, wide)
 			.. bc_core.gui_caption(x, y + 0.15, 4, 0.6, "over", S("Game over"), player)
 	end
 
+	local function tap(...)
+		return tap_button(state.taps or 0, ...)
+	end
+
 	if wide then
 		-- Arrows under the left thumb, actions under the right one.
 		formspec = formspec
-			.. button(0.45, 5.45, 1.55, 1.55, "game_left", "<")
-			.. button(3.55, 5.45, 1.55, 1.55, "game_right", ">")
-			.. button(2, 7, 1.55, 1.55, "game_down", "v")
-			.. button(2, 3.9, 1.55, 1.55, "game_up", id == "tetris" and S("Rotate") or "^")
-			.. button(13.1, 5.3, 3.8, 1.6, "game_play", play, "#2E7D32")
+			.. tap(0.45, 5.45, 1.55, 1.55, "game_left", "<")
+			.. tap(3.55, 5.45, 1.55, 1.55, "game_right", ">")
+			.. tap(2, 7, 1.55, 1.55, "game_down", "v")
+			.. tap(2, 3.9, 1.55, 1.55, "game_up", id == "tetris" and S("Rotate") or "^")
+			.. tap(13.1, 5.3, 3.8, 1.6, "game_play", play, "#2E7D32")
 		if id == "tetris" then
-			formspec = formspec .. button(13.1, 3.55, 3.8, 1.55, "game_drop", S("Drop"))
+			formspec = formspec .. tap(13.1, 3.55, 3.8, 1.55, "game_drop", S("Drop"))
 		end
 		return formspec
-			.. button(13.1, 7.15, 3.8, 0.85, "game_new", S("New game"))
-			.. button(13.1, 8.2, 1.8, 0.85, "main", S("Menu"))
-			.. button(15.1, 8.2, 1.8, 0.85, "game_list", S("Games"))
+			.. tap(13.1, 7.15, 3.8, 0.85, "game_new", S("New game"))
+			.. tap(13.1, 8.2, 1.8, 0.85, "main", S("Menu"))
+			.. tap(15.1, 8.2, 1.8, 0.85, "game_list", S("Games"))
 	end
 
 	if id == "tetris" then
 		formspec = formspec
-			.. button(0.55, 8.6, 1.7, 0.7, "game_left", "<")
-			.. button(2.35, 8.6, 1.7, 0.7, "game_up", S("Rotate"))
-			.. button(4.15, 8.6, 1.7, 0.7, "game_right", ">")
-			.. button(0.55, 9.4, 1.7, 0.7, "game_down", "v")
-			.. button(2.35, 9.4, 1.7, 0.7, "game_drop", S("Drop"))
-			.. button(4.15, 9.4, 1.7, 0.7, "game_play", play, "#2E7D32")
+			.. tap(0.55, 8.6, 1.7, 0.7, "game_left", "<")
+			.. tap(2.35, 8.6, 1.7, 0.7, "game_up", S("Rotate"))
+			.. tap(4.15, 8.6, 1.7, 0.7, "game_right", ">")
+			.. tap(0.55, 9.4, 1.7, 0.7, "game_down", "v")
+			.. tap(2.35, 9.4, 1.7, 0.7, "game_drop", S("Drop"))
+			.. tap(4.15, 9.4, 1.7, 0.7, "game_play", play, "#2E7D32")
 	else
 		formspec = formspec
-			.. button(2.35, 7.55, 1.7, 0.75, "game_up", "^")
-			.. button(0.55, 8.4, 1.7, 0.75, "game_left", "<")
-			.. button(4.15, 8.4, 1.7, 0.75, "game_right", ">")
-			.. button(2.35, 9.25, 1.7, 0.75, "game_down", "v")
-			.. button(2.35, 8.4, 1.7, 0.75, "game_play", play, "#2E7D32")
+			.. tap(2.35, 7.55, 1.7, 0.75, "game_up", "^")
+			.. tap(0.55, 8.4, 1.7, 0.75, "game_left", "<")
+			.. tap(4.15, 8.4, 1.7, 0.75, "game_right", ">")
+			.. tap(2.35, 9.25, 1.7, 0.75, "game_down", "v")
+			.. tap(2.35, 8.4, 1.7, 0.75, "game_play", play, "#2E7D32")
 	end
 
-	formspec = formspec .. button(0.55, 10.2, 1.7, 0.6, "main", S("Menu"))
-		.. button(2.35, 10.2, 1.7, 0.6, "game_list", S("Games"))
-	return formspec .. button(4.15, 10.2, 1.7, 0.6, "game_new", S("New game"))
+	formspec = formspec .. tap(0.55, 10.2, 1.7, 0.6, "main", S("Menu"))
+		.. tap(2.35, 10.2, 1.7, 0.6, "game_list", S("Games"))
+	return formspec .. tap(4.15, 10.2, 1.7, 0.6, "game_new", S("New game"))
 end
 
 function games.has_page(page)
@@ -730,10 +746,33 @@ local function open(player, id)
 	show(player, "game_" .. id)
 end
 
+-- Turns a pressed table back into the field of the button it covers. Returns
+-- true for a repeat to ignore: the pointer moving while still held down reports
+-- the rebuilt table a second time.
+local function read_tap(state, fields)
+	local tapped
+	for name, value in pairs(fields) do
+		local field = name:match("^tap_%d+_(.+)$")
+		-- A double click also sends "DCL", after the press was already counted.
+		if field and value:sub(1, 4) == "CHG:" then tapped = field end
+	end
+	if not tapped then return false end
+	state.taps = (state.taps or 0) + 1
+	local now = minetest.get_us_time()
+	if tapped == state.tapped and now - state.tapped_at < 100000 then return true end
+	state.tapped, state.tapped_at = tapped, now
+	fields[tapped] = tapped
+	return false
+end
+
 -- Returns true when the fields were meant for a game.
 function games.handle(player, formname, fields)
 	if formname ~= "" then return false end
 	local state = session(player)
+	if read_tap(state, fields) then
+		if state.page then show(player, "game_" .. state.page) end
+		return true
+	end
 
 	-- Closing the phone or going home pauses the game.
 	if fields.main or fields.quit then
@@ -794,10 +833,11 @@ function games.handle(player, formname, fields)
 		end
 		if not action then return false end
 		-- The arrows are ignored while the game is paused.
-		if state.current ~= id then return true end
-		logic.input(game, action)
-		save_best(player, id, game.score)
-		if game.over then state.current = nil end
+		if state.current == id then
+			logic.input(game, action)
+			save_best(player, id, game.score)
+			if game.over then state.current = nil end
+		end
 	end
 	show(player, "game_" .. id)
 	return true

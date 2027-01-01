@@ -25,6 +25,8 @@ return function(city)
 		end
 	end
 
+	city.build_cube_tree = build_cube_tree
+
 	local function replace_legacy_city_trees(site)
 		local function replace_if_mesh_tree(x, y, z)
 			local pos = V(x, y, z)
@@ -114,6 +116,8 @@ return function(city)
 		end
 		return houses
 	end
+
+	city.house_bounds = house_bounds
 
 	local function protected_column(houses, x, z)
 		local result = {}
@@ -217,22 +221,65 @@ return function(city)
 		end
 	end
 
+	-- The seven block roads painted by city.lay_roads, in world coordinates.
+	local laid = {}
+
+	local function record(along_x, y, first, last, side)
+		laid[#laid + 1] = {along_x = along_x, y = y, first = first, last = last,
+			side = side}
+	end
+
+	local function road_block(shoulder)
+		return shoulder and "bc_city:pavement" or "bc_city:road"
+	end
+
+	local function covers(road, x, z)
+		local along, across = x, z
+		if not road.along_x then along, across = z, x end
+		return along >= road.first and along <= road.last
+			and across >= road.side and across <= road.side + 6
+	end
+
+	-- A pavement must not cross another road: cars would drive over it.
+	local function open_junctions()
+		local function put(road, along, across, name)
+			local x, z = along, road.side + across
+			if not road.along_x then x, z = z, x end
+			city.put(V(x, road.y, z), name, road.along_x and 1 or 0)
+		end
+		for _, road in ipairs(laid) do
+			for along = road.first, road.last do
+				for across = 1, 5 do put(road, along, across, "bc_city:road") end
+			end
+		end
+		for index, road in ipairs(laid) do
+			for along = road.first, road.last do
+				local x, z = along, road.side + 3
+				if not road.along_x then x, z = z, x end
+				local junction = false
+				for other_index, other in ipairs(laid) do
+					junction = junction or other_index ~= index and covers(other, x, z)
+				end
+				if not junction then put(road, along, 3, "bc_city:road_line") end
+			end
+		end
+	end
+
 	local function pave_road(o)
+		record(true, o.y - 1, o.x, o.x + city.width, o.z + 21)
 		for x = 0, city.width do
 			for z = 21, 27 do
-				local stripe = z == 24 and x % 4 < 2
-				local pavement = z == 21 or z == 27
-				city.put(V(o.x + x, o.y - 1, o.z + z),
-					(pavement or stripe) and "bc_color:white" or "bc_color:black")
+				city.put(V(o.x + x, o.y - 1, o.z + z), road_block(z == 21 or z == 27))
 			end
 		end
 	end
 
 	local function pave_connector_x(o, first, last, road_z)
+		record(true, o.y - 1, o.x + first, o.x + last, o.z + road_z)
 		for x = first, last do
 			for z = road_z, road_z + 6 do
 				city.put(V(o.x + x, o.y - 1, o.z + z),
-					(z == road_z or z == road_z + 6) and "bc_color:white" or "bc_color:black")
+					road_block(z == road_z or z == road_z + 6))
 				city.put(V(o.x + x, o.y, o.z + z), "air")
 				city.put(V(o.x + x, o.y + 1, o.z + z), "air")
 			end
@@ -240,12 +287,11 @@ return function(city)
 	end
 
 	local function pave_connector_z(o, road_x, first, last)
+		record(false, o.y - 1, o.z + first, o.z + last, o.x + road_x)
 		for z = first, last do
 			for x = road_x, road_x + 6 do
-				local shoulder = x == road_x or x == road_x + 6
-				local marking = x == road_x + 3 and z % 4 < 2
 				city.put(V(o.x + x, o.y - 1, o.z + z),
-					(shoulder or marking) and "bc_color:white" or "bc_color:black")
+					road_block(x == road_x or x == road_x + 6))
 				-- clear whole park trees, not only their trunks
 				for height = 0, 5 do
 					city.put(V(o.x + x, o.y + height, o.z + z), "air")
@@ -275,7 +321,6 @@ return function(city)
 	end
 
 	local function decorate_neighborhood(o)
-		pave_road(o)
 		for x = 2, city.width, 13 do
 			for _, z in ipairs({20, 28}) do
 				if x ~= 15 and x ~= 41 then
@@ -309,13 +354,11 @@ return function(city)
 	end
 
 	local function pave_city_grid_x(o, first_x, last_x, first_z, width)
-		local middle = math.floor((width - 1) / 2)
+		record(true, o.y - 1, o.x + first_x, o.x + last_x, o.z + first_z)
 		for x = first_x, last_x do
 			for lane = 0, width - 1 do
-				local edge = lane == 0 or lane == width - 1
-				local marking = lane == middle and x % 8 < 3
 				city.put(V(o.x + x, o.y - 1, o.z + first_z + lane),
-					(edge or marking) and "bc_color:white" or "bc_color:black")
+					road_block(lane == 0 or lane == width - 1))
 				city.put(V(o.x + x, o.y, o.z + first_z + lane), "air")
 				city.put(V(o.x + x, o.y + 1, o.z + first_z + lane), "air")
 			end
@@ -323,15 +366,24 @@ return function(city)
 	end
 
 	local function pave_city_grid_z(o, first_x, first_z, last_z, width)
-		local middle = math.floor((width - 1) / 2)
+		record(false, o.y - 1, o.z + first_z, o.z + last_z, o.x + first_x)
 		for z = first_z, last_z do
 			for lane = 0, width - 1 do
-				local edge = lane == 0 or lane == width - 1
-				local marking = lane == middle and z % 8 < 3
 				city.put(V(o.x + first_x + lane, o.y - 1, o.z + z),
-					(edge or marking) and "bc_color:white" or "bc_color:black")
+					road_block(lane == 0 or lane == width - 1))
 				city.put(V(o.x + first_x + lane, o.y, o.z + z), "air")
 				city.put(V(o.x + first_x + lane, o.y + 1, o.z + z), "air")
+			end
+		end
+	end
+
+	local function pave_driveway(o)
+		local lot = city.player_lot
+		local front = lot.z
+		for x = lot.x + 11, lot.x + 16 do
+			for z = front - 4, front - 1 do
+				city.put(V(o.x + x, o.y - 1, o.z + z),
+					road_block(z == front - 4 or z == front - 1))
 			end
 		end
 	end
@@ -350,24 +402,31 @@ return function(city)
 			city.put(V(o.x + left, o.y - 1, o.z + z), "bc_color:white")
 			city.put(V(o.x + right, o.y - 1, o.z + z), "bc_color:white")
 		end
-		for x = left + 11, left + 16 do
-			for z = front - 4, front - 1 do
-				local shoulder = z == front - 4 or z == front - 1
-				city.put(V(o.x + x, o.y - 1, o.z + z),
-					shoulder and "bc_color:white" or "bc_color:black")
-			end
-		end
+		pave_driveway(o)
 		local label = "YOUR HOME"
 		local label_x = left + math.floor((lot.width - #label) / 2)
 		city.put_letters(V(o.x + label_x, o.y - 1, o.z + front + 5),
 			label, "white")
 	end
 
-	local function decorate_island_services(o)
+	-- Pedestrian crossings, {x, z, road direction} in front of the district paths.
+	local function crosswalk(o, x, z, along_x)
+		for across = -2, 2 do
+			for width = -1, 1 do
+				local px = along_x and x + width or x + across
+				local pz = along_x and z + across or z + width
+				-- The stripes of a crossing run along the road.
+				city.put(V(o.x + px, o.y - 1, o.z + pz), "bc_city:road_crosswalk",
+					along_x and 1 or 0)
+			end
+		end
+	end
+
+	local function lay_island_roads(o)
 		pave_city_grid_x(o, 0, city.plot_width - 1, 85, 7)
-		pave_city_grid_z(o, 120, 0, city.plot_depth - 1, 6)
-		for _, x in ipairs({27, 57, 87}) do
-			pave_city_grid_z(o, x, 87, city.plot_depth - 1, 5)
+		pave_city_grid_z(o, 119, 0, city.plot_depth - 1, 7)
+		for _, x in ipairs({26, 56, 86}) do
+			pave_city_grid_z(o, x, 87, city.plot_depth - 1, 7)
 		end
 		for _, z in ipairs({111, 152}) do
 			pave_city_grid_x(o, 0, 125, z, 7)
@@ -376,17 +435,82 @@ return function(city)
 			pave_city_grid_x(o, 120, 151, z, 7)
 		end
 		pave_city_grid_x(o, 78, 118, 71, 7)
-		pave_city_grid_x(o, 112, 119, 52, 5)
-		pave_city_grid_x(o, 112, 119, 66, 5)
-		pave_city_grid_x(o, 126, 138, 142, 6)
-		pave_city_grid_z(o, 139, 142, 148, 6)
+		pave_city_grid_x(o, 112, 119, 51, 7)
+		pave_city_grid_x(o, 112, 119, 65, 7)
+		pave_city_grid_x(o, 126, 138, 141, 7)
+		pave_city_grid_z(o, 138, 141, 148, 7)
+		pave_city_grid_z(o, 163, 10, 73, 7)
+		pave_city_grid_x(o, 152, 179, 38, 7)
+		open_junctions()
+		for _, z in ipairs({111, 152}) do
+			for _, x in ipairs({44, 74}) do crosswalk(o, x, z + 3, true) end
+		end
+	end
 
-		for z = 86, 90, 2 do
-			for x = 120, 125 do
-				city.put(V(o.x + x, o.y - 1, o.z + z), "bc_color:white")
+	-- Every road is seven blocks wide: three, a middle line and three again.
+	local function lay_classic_roads(o)
+		for _, offset in ipairs(city.neighborhood_offsets) do
+			pave_road(V(o.x + offset.x, o.y, o.z + offset.z))
+		end
+		for _, z in ipairs({21, 77}) do
+			pave_connector_x(o, 56, 63, z)
+		end
+		pave_city_grid_x(o, 119, city.plot_width - 1, -3, 7)
+		for _, x in ipairs({25, 89}) do
+			pave_connector_z(o, x, 27, 77)
+		end
+		pave_city_grid_z(o, 119, 0, 142, 7)
+		for _, z in ipairs({19, 43, 67, 91}) do
+			pave_connector_x(o, 125, 135, z)
+		end
+		-- The street of the market, cafe, post office, school and library.
+		pave_city_grid_x(o, 0, 125, 136, 7)
+		open_junctions()
+		for _, x in ipairs({48, 96}) do
+			crosswalk(o, x, 139, true)
+		end
+		for _, offset in ipairs(city.neighborhood_offsets) do
+			for _, x in ipairs({15, 41}) do
+				crosswalk(o, offset.x + x, offset.z + 24, true)
 			end
 		end
+		for _, z in ipairs({14, 56}) do
+			crosswalk(o, 122, z, false)
+		end
+	end
 
+	function city.lay_roads(o)
+		laid = {}
+		if city.island_world then
+			lay_island_roads(o)
+		else
+			lay_classic_roads(o)
+		end
+	end
+
+	-- Repaints the roads of a city that is already built. Above the road, only
+	-- air and park plants are cleared, so that player builds stay.
+	function city.upgrade_roads(o)
+		local put = city.put
+		city.put = function(pos, name, param2)
+			if name == "air" then
+				local found = core.get_node(pos).name
+				if found ~= "bc_color:green" and found ~= "bc_color:orange"
+						and found:sub(1, 11) ~= "bc_flowers:" then
+					return
+				end
+			end
+			put(pos, name, param2)
+		end
+		local ok, err = pcall(function()
+			city.lay_roads(o)
+			pave_driveway(o)
+		end)
+		city.put = put
+		if not ok then error(err, 0) end
+	end
+
+	local function decorate_island_services(o)
 		for x = 152, 179 do
 			for z = 10, 73 do
 				city.put(V(o.x + x, o.y - 1, o.z + z), "bc_color:green")
@@ -397,8 +521,6 @@ return function(city)
 				city.put(V(o.x + x, o.y - 1, o.z + z), "bc_color:white")
 			end
 		end
-		pave_city_grid_z(o, 164, 10, 73, 5)
-		pave_city_grid_x(o, 152, 179, 39, 5)
 		for x = 170, 176 do
 			for z = 23, 30 do
 				local edge = x == 170 or x == 176 or z == 23 or z == 30
@@ -426,24 +548,8 @@ return function(city)
 			return
 		end
 
-		for z = 0, 103 do
-			for x = 120, 125 do
-				local shoulder = x == 120 or x == 125
-				local marking = x == 122 and z % 4 < 2
-				city.put(V(o.x + x, o.y - 1, o.z + z),
-					(shoulder or marking) and "bc_color:white" or "bc_color:black")
-			end
-		end
-
-		for _, z in ipairs({20, 44, 68, 92}) do
-			pave_connector_x(o, 120, 135, z - 1)
-		end
-		pave_connector_x(o, 120, 140, 108)
-		pave_connector_x(o, 120, 151, 123)
-		pave_connector_x(o, 120, 151, 137)
-
 		for x = 126, 151 do
-			for z = 142, 175 do
+			for z = 144, 175 do
 				city.put(V(o.x + x, o.y - 1, o.z + z), "bc_color:green")
 			end
 		end
@@ -452,7 +558,7 @@ return function(city)
 				city.put(V(o.x + x, o.y - 1, o.z + z), "bc_color:white")
 			end
 		end
-		for z = 143, 175 do
+		for z = 144, 175 do
 			for x = 137, 139 do
 				city.put(V(o.x + x, o.y - 1, o.z + z), "bc_color:white")
 			end
@@ -483,32 +589,13 @@ return function(city)
 
 	function city.build_environment(o)
 		shape_terrain(o)
-		if city.island_world then
-			decorate_island_services(o)
-			decorate_player_lot(o)
-			return
-		end
-		for _, offset in ipairs(city.neighborhood_offsets) do
-			decorate_neighborhood(V(o.x + offset.x, o.y, o.z + offset.z))
-		end
-		for _, z in ipairs({21, 77}) do
-			pave_connector_x(o, 56, 63, z)
-			pave_connector_x(o, 120, 125, z)
-		end
-		for x = 124, city.plot_width - 1 do
-			for z = 0, 3 do
-				local shoulder = z == 0 or z == 3
-				local marking = z == 2 and x % 4 < 2
-				city.put(V(o.x + x, o.y - 1, o.z + z),
-					(shoulder or marking) and "bc_color:white" or "bc_color:black")
-				city.put(V(o.x + x, o.y, o.z + z), "air")
-				city.put(V(o.x + x, o.y + 1, o.z + z), "air")
+		if not city.island_world then
+			for _, offset in ipairs(city.neighborhood_offsets) do
+				decorate_neighborhood(V(o.x + offset.x, o.y, o.z + offset.z))
 			end
 		end
-		for _, x in ipairs({25, 89}) do
-			pave_connector_z(o, x, 27, 76)
-		end
 		decorate_services(o)
+		city.lay_roads(o)
 	end
 
 	local mapgen_terrain_nodes = {
@@ -633,6 +720,7 @@ return function(city)
 			{x = 34, z = 268},
 		},
 	}
+	city.rural_routes = rural_routes
 	local groves = {
 		{x = -125, z = 140},
 		{x = -135, z = -45},
@@ -654,16 +742,15 @@ return function(city)
 		return math.floor(value + 0.5)
 	end
 
-	local function rural_put(x, y, z, node)
+	local function rural_put(x, y, z, node, param2)
 		local pos = V(x, y, z)
 		if core.is_protected and core.is_protected(pos, "") then return end
-		city.put(pos, node)
+		city.put(pos, node, param2)
 	end
 
 	local function build_rural_road(site, points)
 		local center_x = site.origin.x + math.floor(city.plot_width / 2)
 		local center_z = site.origin.z + math.floor(city.plot_depth / 2)
-		local route_step = 0
 		for segment = 1, #points - 1 do
 			local first, last = points[segment], points[segment + 1]
 			local dx, dz = last.x - first.x, last.z - first.z
@@ -676,14 +763,13 @@ return function(city)
 					local x = center_x + round(first.x + dx * step / steps)
 					local z = center_z + round(first.z + dz * step / steps)
 					local surface = city.get_ground_level(x, z, site.origin.y, 0, 0)
-					route_step = route_step + 1
 					for lane = -3, 3 do
 						local road_x = x + round(side_x * lane)
 						local road_z = z + round(side_z * lane)
-						local edge = math.abs(lane) == 3
-						local marking = lane == 0 and route_step % 10 < 4
 						rural_put(road_x, surface - 1, road_z,
-							(edge or marking) and "bc_color:white" or "bc_color:black")
+							math.abs(lane) == 3 and "bc_city:pavement"
+							or lane == 0 and "bc_city:road_line" or "bc_city:road",
+							math.abs(dx) > math.abs(dz) and 1 or 0)
 						for height = 0, 5 do
 							rural_put(road_x, surface + height, road_z, "air")
 						end

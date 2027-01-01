@@ -2,13 +2,14 @@
 local colors, undo = ...
 local S = minetest.get_translator("bc_phone")
 
+local flowers = {id = "flowers", label = S("Flower"), prefix = "bc_flowers:"}
 local shapes = {
-	{id = "color", label = S("Block")},
+	{id = "color", label = S("Block"), prefix = "bc_color:"},
 	{id = "carpet", label = S("Carpet")},
 	{id = "glass", label = S("Glass")},
 	{id = "light", label = S("Light")},
 	{id = "fence", label = S("Fence")},
-	{id = "flowers", label = S("Flower")},
+	flowers,
 	{id = "brush", label = S("Brush"), prefix = "bc_phone:brush_"},
 }
 
@@ -29,7 +30,8 @@ end
 local function load_list(player, key)
 	local items = {}
 	for item in (player:get_attribute(key) or ""):gmatch("[^,]+") do
-		items[#items + 1] = item
+		-- Saved lists may still hold names from before a mod rename.
+		items[#items + 1] = minetest.registered_aliases[item] or item
 	end
 	return items
 end
@@ -41,7 +43,7 @@ end
 -- The colours currently offered, the flowers of the initial hotbar by default.
 local function current_items(player)
 	local items = load_list(player, "blockcolor:palette")
-	return #items > 0 and items or shape_items({id = "flowers"})
+	return #items > 0 and items or shape_items(flowers)
 end
 
 local function hold(player, item)

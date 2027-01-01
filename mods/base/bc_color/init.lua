@@ -33,6 +33,8 @@ for _, entry in ipairs(source_list) do
 		groups = {snappy = 2, choppy = 2, wool = 2},
 		sounds = bc_core.sound(),
 	})
+	-- Worlds built before the mod was renamed from "color".
+	minetest.register_alias("color:" .. name, "bc_color:" .. name)
 
 	-- Simple color registrations consolidated from separate mods
 
