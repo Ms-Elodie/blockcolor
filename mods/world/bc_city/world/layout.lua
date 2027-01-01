@@ -18,10 +18,10 @@ return function(city)
 		{1, 3, 0, "bc_stairs:stair_red", "left", "Sit down", "sit"},
 		{1, 1, 0, "light:yellow"}, {7, 1, 0, "bc_flowers:red"},
 		{7, 5, 0, "bc_home_furniture:armoirewhite", "right"},
-		{14, 5, 0, "bc_city:sink", "right", "Wash hands", "wash"},
+		{15, 4, 0, "bc_city:sink", "right", "Wash hands", "wash", was = {x = 14, d = 5}},
 		{15, 5, 0, "bc_home_furniture:frigo" .. "white", "right", "Have a snack", "eat"},
-		{14, 4, 0, "bc_city:cooktop", "right", "Cook a meal", "cook"},
-		{15, 3, 0, "bc_stairs:slab_white"},
+		{15, 3, 0, "bc_city:cooktop", "right", "Cook a meal", "cook", was = {x = 14, d = 4}},
+		{15, 2, 0, "bc_stairs:slab_white", was = {d = 3}},
 		{10, 3, 0, "bc_furniture:table_orange", nil, "Eat", "eat"},
 		{11, 3, 0, "bc_furniture:table_orange", nil, "Eat", "eat"},
 		{9, 3, 0, "bc_furniture:chair_orange", "left", "Sit down", "sit"},
@@ -30,7 +30,7 @@ return function(city)
 		{9, 1, 0, "light:white"}, {15, 1, 0, "bc_flowers:yellow"},
 		{22, 1, 0, "bc_home_furniture:deskblack", "right"},
 		{22, 1, 1, "bc_home_furniture:computerred", "right", "Play a game on the computer", "computer"},
-		{21, 1, 0, "bc_furniture:chair_black", "right", "Sit down", "sit"},
+		{21, 1, 0, "bc_furniture:chair_black", "left", "Sit down", "sit", was = {side = "right"}},
 		{22, 5, 0, "bc_home_furniture:deskwhite", "right"},
 		{22, 5, 1, "bc_home_furniture:computerblue", "right", "Play a game on the computer", "computer"},
 		{21, 5, 0, "bc_stairs:stair_black", "left", "Sit down", "sit"},
@@ -44,10 +44,10 @@ return function(city)
 		{10, 14, 3, "bc_home_furniture:armoirewhite", "back"},
 		{13, 14, 3, "bc_home_furniture:armoireorange", "back"},
 		{15, 14, 3, "bc_city:sink", "back", "Wash hands", "wash"},
-		{16, 14, 3, "bc_city:toilet", nil, "Use the bathroom", "wash"},
+		{16, 14, 3, "bc_city:toilet", "back", "Use the bathroom", "wash", was = {side = false}},
 		{18, 13, 3, "bc_home_furniture:deskwhite", "right"},
 		{18, 13, 4, "bc_home_furniture:computerwhite", "right", "Study on the computer", "computer"},
-		{17, 13, 3, "bc_furniture:chair_blue", "right", "Sit down", "sit"},
+		{17, 13, 3, "bc_furniture:chair_blue", "left", "Sit down", "sit", was = {side = "right"}},
 		{20, 14, 3, "light:yellow"}, {22, 14, 3, "bc_flowers:pink"},
 		{23, 9, 0, "bc_flowers:red"}, {1, 9, 0, "light:white"},
 	}
@@ -68,10 +68,146 @@ return function(city)
 		{9, 4, 0, "bc_furniture:chair_orange", "right", "Sit down", "sit"},
 		{15, 4, 0, "bc_city:sink", "right", "Wash hands", "wash"},
 		{15, 3, 0, "bc_city:cooktop", "right", "Cook a meal", "cook"},
-		{14, 10, 0, "bc_home_furniture:deskwhite"},
-		{14, 10, 1, "bc_home_furniture:computerwhite", "right", "Study on the computer", "computer"},
-		{13, 10, 0, "bc_furniture:chair_blue", "right", "Sit down", "sit"},
+		{14, 10, 0, "bc_home_furniture:deskwhite", "back", was = {side = false}},
+		{14, 10, 1, "bc_home_furniture:computerwhite", "back", "Study on the computer", "computer",
+			was = {side = "right"}},
+		{14, 9, 0, "bc_furniture:chair_blue", "front", "Sit down", "sit",
+			was = {x = 13, d = 10, side = "right"}},
 	}
+	-- `was` above and below tells where and how older worlds had a piece.
+	local public_furniture = {
+		market = {
+			{3, 3, 0, "bc_home_furniture:deskwhite", "back", was = {side = false}},
+			{5, 3, 0, "bc_home_furniture:frigo" .. "white", "back", was = {side = false}},
+			{3, 4, 0, "bc_furniture:chair_orange", "back", was = {x = 4, side = false}},
+		},
+		cityhall = {
+			{10, 4, 0, "bc_home_furniture:deskwhite", "back", was = {side = false}},
+			{10, 4, 1, "bc_home_furniture:computerwhite", "back", was = {x = 11, y = 0, side = false}},
+			{10, 3, 0, "bc_furniture:chair_blue", "front", was = {x = 9, d = 4, side = false}},
+		},
+		cafe = {
+			{5, 4, 0, "bc_furniture:table_orange"},
+			{4, 4, 0, "bc_furniture:chair_orange", "left", was = {side = false}},
+			{6, 4, 0, "bc_furniture:chair_orange", "right", was = {side = false}},
+			{5, 5, 0, "bc_furniture:chair_orange", "back", was = {side = false}},
+		},
+	}
+	-- Each public service is furnished for its job. The way in and the middle of
+	-- the room, where people go, stay free. A desk facing the back wall also
+	-- covers the cell on its left.
+	local function furnish(key, pieces)
+		local list = public_furniture[key] or {}
+		public_furniture[key] = list
+		for _, piece in ipairs(pieces) do list[#list + 1] = piece end
+	end
+	local function place(node, side, cells, y)
+		local pieces = {}
+		for _, cell in ipairs(cells) do
+			pieces[#pieces + 1] = {cell[1], cell[2], y or 0, node, side}
+		end
+		return pieces
+	end
+	local function office(x, d, color)
+		return {
+			{x, d, 0, "bc_home_furniture:desk" .. color, "back"},
+			{x, d, 1, "bc_home_furniture:computer" .. color, "back"},
+			{x, d - 1, 0, "bc_furniture:chair_" .. color, "front"},
+		}
+	end
+	local function beds(color, cells)
+		local pieces = {}
+		for _, cell in ipairs(cells) do
+			pieces[#pieces + 1] = {cell[1], cell[2], 0, "bc_beds:bed_bottom_" .. color, "back"}
+			pieces[#pieces + 1] = {cell[1], cell[2] + 1, 0, "bc_beds:bed_top_" .. color, "back"}
+		end
+		return pieces
+	end
+
+	furnish("police", office(7, 5, "blue"))
+	furnish("police", office(13, 5, "blue"))
+	furnish("police", place("bc_furniture:chair_blue", "left", {{1, 3}, {1, 4}, {1, 5}}))
+	furnish("police", place("fence:black", nil,
+		{{1, 9}, {2, 9}, {3, 9}, {5, 9}, {5, 10}, {5, 11}, {5, 12}, {5, 13}}))
+	furnish("police", beds("blue", {{2, 12}}))
+	furnish("police", {{4, 13, 0, "bc_city:toilet", "back"}})
+	furnish("police", place("bc_home_furniture:armoireblue", "back",
+		{{14, 13}, {15, 13}, {16, 13}, {17, 13}}))
+
+	furnish("hospital", office(5, 5, "white"))
+	furnish("hospital", place("bc_furniture:chair_white", "right",
+		{{17, 2}, {17, 3}, {17, 4}, {17, 5}}))
+	furnish("hospital", beds("white", {{2, 12}, {5, 12}, {12, 12}, {15, 12}}))
+	furnish("hospital", {
+		{8, 13, 0, "bc_city:sink", "back"},
+		{17, 13, 0, "bc_home_furniture:armoirewhite", "back"},
+		{1, 1, 0, "bc_flowers:red"},
+	})
+
+	furnish("fire", office(5, 5, "red"))
+	furnish("fire", place("bc_home_furniture:armoirered", "back",
+		{{1, 13}, {2, 13}, {3, 13}, {4, 13}}))
+	furnish("fire", beds("red", {{13, 12}, {16, 12}}))
+	furnish("fire", {
+		{13, 6, 0, "bc_furniture:table_red"},
+		{12, 6, 0, "bc_furniture:chair_red", "left"},
+		{14, 6, 0, "bc_furniture:chair_red", "right"},
+		{17, 8, 0, "bc_city:cooktop", "right"},
+		{17, 9, 0, "bc_home_furniture:frigored", "right"},
+	})
+
+	furnish("taxi", office(5, 5, "yellow"))
+	furnish("taxi", place("bc_furniture:chair2_yellow", "left", {{1, 8}, {1, 9}, {1, 10}}))
+	furnish("taxi", {
+		{3, 9, 0, "bc_furniture:table_yellow"},
+		{13, 9, 0, "bc_furniture:table_yellow"},
+		{12, 9, 0, "bc_furniture:chair_yellow", "left"},
+		{14, 9, 0, "bc_furniture:chair_yellow", "right"},
+		{17, 8, 0, "bc_city:cooktop", "right"},
+		{17, 9, 0, "bc_home_furniture:frigoyellow", "right"},
+		{16, 13, 0, "bc_home_furniture:armoireyellow", "back"},
+		{17, 13, 0, "bc_home_furniture:armoireyellow", "back"},
+	})
+
+	furnish("market", place("bc_home_furniture:armoiregreen", "back", {{1, 9}, {2, 9}, {3, 9}}))
+	furnish("market", place("bc_home_furniture:frigowhite", "back", {{10, 9}, {11, 9}}))
+	furnish("market", place("bc_furniture:table_green", nil, {{2, 6}, {3, 6}, {9, 6}, {10, 6}}))
+
+	furnish("cafe", {
+		{2, 7, 0, "bc_furniture:table_orange"},
+		{1, 7, 0, "bc_furniture:chair_orange", "left"},
+		{3, 7, 0, "bc_furniture:chair_orange", "right"},
+		{10, 4, 0, "bc_furniture:table_orange"},
+		{9, 4, 0, "bc_furniture:chair_orange", "left"},
+		{11, 4, 0, "bc_furniture:chair_orange", "right"},
+		{10, 8, 0, "bc_home_furniture:deskorange", "back"},
+		{8, 9, 0, "bc_home_furniture:frigoorange", "back"},
+		{11, 9, 0, "bc_city:cooktop", "back"},
+	})
+
+	furnish("post", office(4, 4, "yellow"))
+	furnish("post", place("bc_home_furniture:armoireyellow", "back",
+		{{1, 9}, {2, 9}, {3, 9}, {9, 9}, {10, 9}, {11, 9}}))
+	furnish("post", place("bc_furniture:chair_red", "right", {{11, 3}, {11, 4}}))
+
+	furnish("school", office(3, 8, "yellow"))
+	furnish("school", place("bc_color:black", nil, {{5, 9}, {6, 9}, {7, 9}}, 1))
+	furnish("school", place("bc_furniture:table_yellow", nil, {{2, 4}, {4, 4}, {8, 4}, {10, 4}}))
+	furnish("school", place("bc_furniture:chair_blue", "front", {{2, 3}, {4, 3}, {8, 3}, {10, 3}}))
+
+	furnish("library", office(10, 4, "pink"))
+	furnish("library", place("bc_home_furniture:armoirepink", "back",
+		{{1, 9}, {2, 9}, {4, 9}, {5, 9}, {7, 9}, {8, 9}, {10, 9}, {11, 9}}))
+	furnish("library", place("bc_furniture:chair2_pink", "left", {{1, 2}, {1, 3}}))
+	furnish("library", {
+		{3, 5, 0, "bc_furniture:table_pink"},
+		{2, 5, 0, "bc_furniture:chair_pink", "left"},
+		{4, 5, 0, "bc_furniture:chair_pink", "right"},
+	})
+
+	furnish("cityhall", place("bc_furniture:chair_blue", "right", {{15, 2}, {15, 3}, {15, 4}}))
+	furnish("cityhall", place("bc_home_furniture:armoireblue", "back", {{9, 6}, {10, 6}}))
+	furnish("cityhall", {{15, 1, 0, "bc_flowers:yellow"}})
 
 	local function wall(x, d, h)
 		if d == 0 or d == 7 or d == 10 or d == 16 or x == 0 or x == 24 then
@@ -99,10 +235,11 @@ return function(city)
 		return V(h.x + x, h.y + (y or 0), h.z + h.s * d)
 	end
 
+	-- The side is where the back of the furniture goes. Houses are only mirrored
+	-- in depth, so left and right are the same for all of them.
 	function city.face(h, side)
 		local back = h.s == 1 and 0 or 2
-		local left, right = h.s == 1 and 3 or 1, h.s == 1 and 1 or 3
-		return ({back = back, front = (back + 2) % 4, left = left, right = right})[side]
+		return ({back = back, front = (back + 2) % 4, left = 3, right = 1})[side]
 	end
 
 	function city.put(pos, name, param2)
@@ -213,9 +350,18 @@ return function(city)
 		return false
 	end
 
+	-- A desk covers two cells: turned sideways, it may have to start one cell
+	-- further to stay where it is expected.
+	local function depth_of(h, d, name, side)
+		local step = side == "right" and -h.s or side == "left" and h.s
+		if step == -1 and name:find("^bc_home_furniture:desk") then return d + 1 end
+		return d
+	end
+
 	-- A double bed takes `x` and `x + 1`, whichever way the house faces.
 	local function put_item(h, x, d, y, name, side)
 		local facing = side and city.face(h, side) or 0
+		d = depth_of(h, d, name, side)
 		local color = name:match("^bc_beds:double_foot_(%a+)$")
 		if not color then
 			city.put(city.at(h, x, d, y), name, facing)
@@ -311,6 +457,120 @@ return function(city)
 			end
 		end
 		return true
+	end
+
+	-- The key of the public building around a position, if any.
+	function city.public_service_at(pos)
+		for _, site in ipairs(city.sites or {}) do
+			for _, h in ipairs(site.public_buildings or {}) do
+				local d = (pos.z - h.z) * h.s
+				if pos.x >= h.x and pos.x <= h.x + h.width and d >= 0 and d <= h.depth
+						and pos.y >= h.y and pos.y <= h.y + 5 then
+					return h.key
+				end
+			end
+		end
+	end
+
+	function city.furnish_public(h)
+		for _, item in ipairs(public_furniture[h.key] or {}) do
+			put_item(h, item[1], item[2], item[3], item[4], item[5])
+		end
+	end
+
+	-- The emblem of the service: a flag just past the front corner, so that it
+	-- never hides the name of the building, and a picture on the back wall of
+	-- the room. Only empty places are filled.
+	function city.decorate_public(h)
+		local door_x = math.floor(h.width / 2)
+		local cityhall = h.plan == "standard"
+		local back_wall = h.s == -1 and 5 or 4
+		local pieces = {
+			{"service_", -1, -1, 0, 0},
+			{"frame_", cityhall and 14 or door_x, cityhall and 6 or h.depth - 1,
+				cityhall and 1 or 2, back_wall},
+		}
+		local added = 0
+		for _, piece in ipairs(pieces) do
+			local pos = city.at(h, piece[2], piece[3], piece[4])
+			local name = "bc_flags:" .. piece[1] .. h.key
+			if core.registered_nodes[name] and core.get_node(pos).name == "air" then
+				core.set_node(pos, {name = name, param2 = piece[5]})
+				added = added + 1
+			end
+		end
+		return added
+	end
+
+	-- Furnishes an older public building, filling only empty places. A computer
+	-- needs its desk, and the top of a bed its bottom.
+	local function add_missing(h)
+		local added = 0
+		for _, item in ipairs(public_furniture[h.key]) do
+			local x, d, y, name, side = item[1], item[2], item[3], item[4], item[5]
+			local pos = city.at(h, x, d, y)
+			local fits = not item.was and core.get_node(pos).name == "air"
+			if fits and name:find("^bc_home_furniture:desk") then
+				local param2 = side and city.face(h, side) or 0
+				local step = ({[0] = {1, 0}, {0, -1}, {-1, 0}, {0, 1}})[param2]
+				fits = core.get_node(V(pos.x + step[1], pos.y, pos.z + step[2])).name == "air"
+			elseif fits and name:find("^bc_home_furniture:computer") then
+				fits = core.get_node(city.at(h, x, d, y - 1)).name
+					:find("^bc_home_furniture:desk") ~= nil
+			elseif fits and name:find("^bc_beds:bed_top_") then
+				fits = core.get_node(city.at(h, x, d - 1, y)).name
+					:find("^bc_beds:bed_bottom_") ~= nil
+			end
+			if fits then
+				put_item(h, x, d, y, name, side)
+				added = added + 1
+			end
+		end
+		return added
+	end
+
+	-- Puts right the furniture of an older building. A piece is only moved or
+	-- turned if it is still as the game had left it, and its new place is free.
+	function city.upgrade_furniture(h)
+		local items = public_furniture[h.key]
+			or h.plan == "cabin" and compact_furniture
+			or h.plan == "bungalow" and bungalow_furniture
+			or furniture
+		local function key(pos) return pos.x .. "," .. pos.y .. "," .. pos.z end
+		local moves, vacated = {}, {}
+		for _, item in ipairs(items) do
+			local name, side, was = item[4], item[5], item.was or {}
+			local old_side = side
+			if was.side ~= nil then old_side = was.side or nil end
+			local old_param2 = old_side and city.face(h, old_side) or 0
+			if h.s == -1 and (old_side == "left" or old_side == "right") then
+				old_param2 = (old_param2 + 2) % 4
+			end
+			local old = city.at(h, was.x or item[1], was.d or item[2], was.y or item[3])
+			local new = city.at(h, item[1], depth_of(h, item[2], name, side), item[3])
+			local param2 = side and city.face(h, side) or 0
+			local node = core.get_node(old)
+			if (key(old) ~= key(new) or old_param2 ~= param2)
+					and node.name == name and node.param2 == old_param2 then
+				moves[#moves + 1] = {old = old, new = new, name = name, param2 = param2}
+				vacated[key(old)] = true
+			end
+		end
+		local kept = {}
+		for _, move in ipairs(moves) do
+			if vacated[key(move.new)] or core.get_node(move.new).name == "air" then
+				kept[#kept + 1] = move
+			end
+		end
+		for _, move in ipairs(kept) do core.set_node(move.old, {name = "air"}) end
+		for _, move in ipairs(kept) do
+			core.set_node(move.new, {name = move.name, param2 = move.param2})
+		end
+		local added = 0
+		if public_furniture[h.key] then
+			added = add_missing(h) + city.decorate_public(h)
+		end
+		return #kept + added
 	end
 
 	local function place_furniture(h)

@@ -40,6 +40,12 @@ and a child. The host can adjust the population limit from 0 to 48 in the game
 settings. Couples are straight, gay, lesbian, or a bisexual man married to a
 trans woman; they share a double bed. The phone's dating site lets two singles
 move in together, and a new villager gets the emptied house.
+During the day, adults walk to work and children to school, with lunch at the
+cafe when hungry. In the evening some go to a park bench, the cafe or the
+market, then come home; they stay in, or walk back, when it rains.
+Each public service has a head, recognisable by a tall navy cap with a gold band
+(the mayor keeps her own look); the phone's browser shows their face on the
+service's web site.
 Residents follow needs-driven day/night routines, choose nearby available
 furniture, navigate between rooms, and can be given activity or movement orders
 with the city wand. Villagers have no visible name tags; their small floating

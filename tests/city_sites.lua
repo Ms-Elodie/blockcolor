@@ -67,6 +67,8 @@ local function load_city()
 	city.get_ground_level = function(_, _, y) return y end
 	city.build_environment = function() end
 	city.build_house = function() end
+	city.furnish_public = function() end
+	city.decorate_public = function() end
 	city.put = function() end
 	city.put_letters = function() end
 	city.at = function(h, x, d, y) return V(h.x + x, h.y + (y or 0), h.z + d) end

@@ -80,8 +80,9 @@ return function(city)
 				-- Connector roads are centred three or four blocks past the doors.
 				local middle = z + (island and 3 or 4)
 				local right = island and 151 or 153
-				local slots = {{147, z - 4}, {149, z - 4}}
-				if not island then slots[3] = {151, z - 4} end
+				-- Cars are 1.6 blocks wide: half blocks keep them clear of the walls.
+				local slots = {{147.5, z - 4}, {149.5, z - 4}}
+				if not island then slots[3] = {151.5, z - 4} end
 				layout.roads[#layout.roads + 1] = {122, middle, right, middle}
 				add_garage(layout, service, {146, z - 8, right, z},
 					{149, middle}, {149, z + 2},
@@ -832,6 +833,8 @@ return function(city)
 		return not resident.trip and (resident.rest or 0) <= 0
 			and not resident.task and #resident.queue == 0
 			and not resident.following_player and not resident.riding
+			-- Trips start at the front door.
+			and not (city.is_away and city.is_away(resident))
 	end
 
 	-- Keeps half of the adults at the wheel. When a walker wants to drive, the

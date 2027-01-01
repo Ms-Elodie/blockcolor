@@ -32,6 +32,10 @@ function bc_core.gui_phone(title, home_field, home_closes, player)
 	-- The big logo of BlockColor OS would make the apps hard to read: it is
 	-- only shown on the home screen.
 	if wallpaper == "os" and not home_closes then wallpaper = "night" end
+	-- The computer of a public service has its own background.
+	local service = player and player.get_player_name
+		and bc_core.computer_screens[player:get_player_name()]
+	if type(service) == "string" then wallpaper = "service_" .. service end
 	local form
 	if layout then
 		local size = ("%.2f,%.2f"):format(layout.width, layout.height)
@@ -102,9 +106,14 @@ end
 -- or nil for the portrait phone. Players can also force it, to try it on a
 -- computer (see the wallpaper page). Pages are laid out in a 17.6 x 10 area which
 -- is placed at (x, y) in the middle of the canvas.
+-- Players using a computer, which is always wide: true, or the public service
+-- the computer belongs to.
+bc_core.computer_screens = {}
+
 function bc_core.phone_layout(player)
 	if not player then return nil end
 	local forced = player:get_attribute("blockcolor:landscape") == "on"
+		or player.get_player_name and bc_core.computer_screens[player:get_player_name()]
 	local info = minetest.get_player_window_information
 		and minetest.get_player_window_information(player:get_player_name())
 	local landscape = info and info.size.x > info.size.y

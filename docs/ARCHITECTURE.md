@@ -63,6 +63,7 @@ La table est exposée en `blockcolor_city`.
 | `world/forest.lua`, `mountain.lua` | forêt, parcs, montagnes | `build_forest`, `build_parks`, `build_mountains` |
 | `world/world_state.lua` | lecture de la sauvegarde, mode île | |
 | `life/residents.lua` | entité `bc_city:resident`, routines, besoins, chemins, dialogue, noms | `order`, `find_resident`, `portrait`, `villager_name` |
+| `life/schedule.lua` | journée : travail/école, sorties du soir, retour quand il pleut | `schedule_task`, `workplace`, `is_away` |
 | `life/walking.lua` | piétons et passages cloutés | `walk_route`, `jaywalks` |
 | `life/dialogue.lua`, `dialogue_editor.lua` | réponses d'Elodie, édition | `chat_reply`, `rename_mayor` |
 | `life/phonebook.lua` | actions du téléphone sur les villageois, même non chargés | `contacts`, `reach`, `call_resident`, `move_together`, `can_match` |
@@ -127,7 +128,7 @@ charge les fichiers avec `dofile`. Conséquences :
 | Domaine | Tests |
 |---|---|
 | Téléphone | `phone_menu` |
-| Habitants, foyers | `city_residents`, `city_households`, `city_walking`, `villager_looks`, `elodie_editor` |
+| Habitants, foyers | `city_residents`, `city_schedule`, `city_households`, `city_walking`, `villager_looks`, `elodie_editor` |
 | Circulation | `city_driving`, `city_traffic`, `road_blocks` |
 | Génération | `city_generation`, `city_sites`, `city_forest`, `island_worldgen`, `buried_trees`, `city_world_state` |
 | Divers | `city_access`, `city_teleport`, `city_ambience`, `animals`, `awards_popup`, `doors_registration`, `lands_and_prompts`, `no_damage`, `sky_clouds` |
@@ -160,6 +161,7 @@ commiter.
 | Prénoms, familles, couples | `world/households.lua` |
 | Meubles et plans des maisons | `world/layout.lua` |
 | Activités et comportements | `life/residents.lua` |
+| Horaires et sorties des villageois | `life/schedule.lua` |
 | Métiers et véhicules des villageois | `traffic/driving.lua` |
 | Nouveau bloc coloré | boucle sur `source_list` dans le mod concerné, puis `bc_phone/catalog/` |
 | Traductions | `locale/<mod>.<langue>.po` et `template.pot` |

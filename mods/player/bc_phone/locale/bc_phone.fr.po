@@ -1315,3 +1315,72 @@ msgid "From now on, my name is @1!"
 msgstr "Maintenant, je m'appelle @1 !"
 msgid "Back to menu"
 msgstr "Menu"
+
+msgid "Public services"
+msgstr "Services publics"
+
+msgid "All public services"
+msgstr "Tous les services publics"
+
+msgid "Head of the service: @1"
+msgstr "Chef du service : @1"
+
+msgid "Police station"
+msgstr "Commissariat"
+
+msgid "Police officers protect the village. They patrol in their car, watch the road and help anyone who is lost or in danger."
+msgstr "Les policiers protègent le village. Ils patrouillent en voiture, surveillent la route et aident ceux qui sont perdus ou en danger."
+
+msgid "Hospital"
+msgstr "Hôpital"
+
+msgid "Doctors and nurses look after the sick and the hurt. The ambulance brings them here quickly, day and night."
+msgstr "Les médecins et les infirmiers soignent les malades et les blessés. L'ambulance les amène vite, jour et nuit."
+
+msgid "Fire station"
+msgstr "Caserne des pompiers"
+
+msgid "Firefighters put out fires and rescue people and animals. Their truck and equipment are always ready to leave."
+msgstr "Les pompiers éteignent les incendies et secourent les personnes et les animaux. Leur camion et leur matériel sont toujours prêts."
+
+msgid "Taxi company"
+msgstr "Compagnie de taxi"
+
+msgid "Taxi drivers take you wherever you want in the village, safely and following the rules of the road."
+msgstr "Les chauffeurs de taxi vous emmènent partout dans le village, en sécurité et en respectant le code de la route."
+
+msgid "Post office"
+msgstr "La poste"
+
+msgid "Postal workers sort the letters and parcels, then deliver them to every home."
+msgstr "Les facteurs trient les lettres et les colis, puis les distribuent dans chaque maison."
+
+msgid "School"
+msgstr "École"
+
+msgid "Teachers help the children learn to read, write, count and live together."
+msgstr "Les enseignants apprennent aux enfants à lire, écrire, compter et vivre ensemble."
+
+msgid "Library"
+msgstr "Bibliothèque"
+
+msgid "The librarian lends books, helps you find information and keeps a quiet place to read."
+msgstr "Le bibliothécaire prête des livres, aide à trouver des informations et garde un lieu calme pour lire."
+
+msgid "City hall"
+msgstr "Mairie"
+
+msgid "The mayor and the staff look after the village: registers, works and celebrations."
+msgstr "Le maire et son équipe s'occupent du village : registres, travaux et fêtes."
+
+msgid "Market"
+msgstr "Marché"
+
+msgid "Shopkeepers sell fresh food and everyday things to the people of the village."
+msgstr "Les commerçants vendent des produits frais et du quotidien aux habitants."
+
+msgid "Cafe"
+msgstr "Café"
+
+msgid "The cafe serves drinks and snacks. It is the place to meet friends and chat."
+msgstr "Le café sert des boissons et des en-cas. On s'y retrouve entre amis pour discuter."

@@ -132,8 +132,25 @@ for _, step in ipairs(steps) do step(1) end
 assert(not bc_core.player_attached.Elodie, "jumping gets up")
 
 keys = {}
+local camera
+player.set_camera = function(_, view) camera = view.mode end
+bc_core.player_sleep(player, v(0, 0, 0), 0)
+assert(camera == "third", "seen lying down")
+bc_core.player_wake(player)
+assert(camera == "first", "back to first person")
 blockcolor_city = {wave_back = function() waved = waved + 1 end}
 assert(bc_core.player_wave(player))
 assert(waved == 1, "the villagers are told")
+
+-- A seat can be taken with something in hand.
+vector.new = function(x, y, z) return y and v(x, y, z) or x end
+vector.equals = function() return false end
+bc_core.player_interact_seat(player, {is_empty = function() return false end},
+	v(0, 0, 0), {name = "bc_furniture:chair_red", param2 = 0})
+assert(bc_core.player_attached.Elodie, "sitting down with something in hand")
+assert(camera == "third", "seen sitting")
+player.get_attribute = function() return "third" end
+bc_core.player_stand_up(player)
+assert(camera == "third", "third person chosen on the phone stays")
 
 print("lands_and_prompts: ok")

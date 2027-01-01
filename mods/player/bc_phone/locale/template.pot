@@ -455,3 +455,72 @@ msgid "From now on, my name is @1!"
 msgstr ""
 msgid "Back to menu"
 msgstr ""
+
+msgid "Public services"
+msgstr ""
+
+msgid "All public services"
+msgstr ""
+
+msgid "Head of the service: @1"
+msgstr ""
+
+msgid "Police station"
+msgstr ""
+
+msgid "Police officers protect the village. They patrol in their car, watch the road and help anyone who is lost or in danger."
+msgstr ""
+
+msgid "Hospital"
+msgstr ""
+
+msgid "Doctors and nurses look after the sick and the hurt. The ambulance brings them here quickly, day and night."
+msgstr ""
+
+msgid "Fire station"
+msgstr ""
+
+msgid "Firefighters put out fires and rescue people and animals. Their truck and equipment are always ready to leave."
+msgstr ""
+
+msgid "Taxi company"
+msgstr ""
+
+msgid "Taxi drivers take you wherever you want in the village, safely and following the rules of the road."
+msgstr ""
+
+msgid "Post office"
+msgstr ""
+
+msgid "Postal workers sort the letters and parcels, then deliver them to every home."
+msgstr ""
+
+msgid "School"
+msgstr ""
+
+msgid "Teachers help the children learn to read, write, count and live together."
+msgstr ""
+
+msgid "Library"
+msgstr ""
+
+msgid "The librarian lends books, helps you find information and keeps a quiet place to read."
+msgstr ""
+
+msgid "City hall"
+msgstr ""
+
+msgid "The mayor and the staff look after the village: registers, works and celebrations."
+msgstr ""
+
+msgid "Market"
+msgstr ""
+
+msgid "Shopkeepers sell fresh food and everyday things to the people of the village."
+msgstr ""
+
+msgid "Cafe"
+msgstr ""
+
+msgid "The cafe serves drinks and snacks. It is the place to meet friends and chat."
+msgstr ""
