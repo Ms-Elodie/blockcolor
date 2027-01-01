@@ -18,16 +18,16 @@ source_list = {
 	{"pink", "Pink", color8, 255, 105, 180}
 }
 
-for i in ipairs(source_list) do
-	local name = source_list[i][1]
-	local desc = source_list[i][2]
-	local colour = source_list[i][3]
+for _, entry in ipairs(source_list) do
+	local name, desc, colour = entry[1], entry[2], entry[3]
+	local tint = "^[colorize:#" .. colour .. ":70"
+	local wield_image = "color_handwhite.png^(color_handwhite2.png" .. tint .. ")"
 
 	minetest.register_node("color:" .. name, {
 		description = desc .. " color",
-		inventory_image = "blocks.png^[colorize:#"..colour..":70",
-		tiles = {"color_white2.png^[colorize:#"..colour..":70"},
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
+		inventory_image = "blocks.png" .. tint,
+		tiles = {"color_white2.png" .. tint},
+		wield_image = wield_image,
 		wield_scale = {x=1,y=1,z=0.5},
 		is_ground_content = true,
 		groups = {snappy = 2, choppy = 2, wool = 2},
@@ -39,9 +39,9 @@ for i in ipairs(source_list) do
 	minetest.register_node(":carpet:" .. name, {
 		description = desc .. " Carpet",
 		drawtype = "raillike",
-		tiles = {"color_white.png^[colorize:#"..colour..":70"},
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-		inventory_image = "carpets.png^[colorize:#"..colour..":70",
+		tiles = {"color_white.png" .. tint},
+		wield_image = wield_image,
+		inventory_image = "carpets.png" .. tint,
 		wield_scale = {x=1,y=1,z=0.5},
 		paramtype = "light",
 		is_ground_content = true,
@@ -76,8 +76,8 @@ for i in ipairs(source_list) do
 		},
 		connects_to = {"group:pane", "group:wool", "group:cracky"},
 		tiles = {pane},
-		inventory_image = "windows.png^[colorize:#"..colour..":70",
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
+		inventory_image = "windows.png" .. tint,
+		wield_image = wield_image,
 		wield_scale = {x=1,y=1,z=0.5},
 		paramtype = "light",
 		use_texture_alpha = "blend",
@@ -88,10 +88,10 @@ for i in ipairs(source_list) do
 
 	minetest.register_node(":light:" .. name, {
 		description = desc .. " light",
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#" .. colour .. ":70)",
+		wield_image = wield_image,
 		wield_scale = { x = 1, y = 1, z = 0.5 },
-		inventory_image = "lights.png^[colorize:#" .. colour .. ":70",
-		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
+		inventory_image = "lights.png" .. tint,
+		tiles = { "color_white.png" .. tint },
 		paramtype = "light",
 		light_source = 14,
 		is_ground_content = true,
@@ -101,10 +101,10 @@ for i in ipairs(source_list) do
 
 	minetest.register_node(":fence:" .. name, {
 		description = desc .. " Fence ",
-		wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#" .. colour .. ":70)",
-		inventory_image = "fence.png^[colorize:#" .. colour .. ":70",
+		wield_image = wield_image,
+		inventory_image = "fence.png" .. tint,
 		wield_scale = { x = 1, y = 1, z = 0.5 },
-		tiles = { "color_white.png^[colorize:#" .. colour .. ":70" },
+		tiles = { "color_white.png" .. tint },
 		drawtype = "fencelike",
 		paramtype = "light",
 		selection_box = {
