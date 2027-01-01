@@ -368,7 +368,7 @@ local islands = {
 bc_core.island_worldgen_enabled = false
 minetest.register_on_mods_loaded(function()
 	island_nodes = {
-		beach = minetest.get_content_id("bc_bicolor:slab_yellow_onc_slab_yellow"),
+		beach = minetest.get_content_id("bc_color:yellow"),
 		grass = minetest.get_content_id("bc_color:green"),
 		rock = minetest.get_content_id("bc_color:black"),
 		water = minetest.get_content_id("bc_water:blue_water_source"),
