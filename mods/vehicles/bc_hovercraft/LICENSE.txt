@@ -1,4 +1,0 @@
-Media of the hovercraft mod (model and texture), by Stuart Jones (2013):
-CC-BY-SA.
-
-The sounds are synthesised by tools/build_sounds.py and released under CC0.

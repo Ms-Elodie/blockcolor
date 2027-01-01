@@ -144,7 +144,7 @@ local function set_driver(self, player)
 	local name = player:get_player_name()
 	self.driver = name
 	bc_core.player_attached[name] = true
-	player:set_attach(self.object, "", {x = 0, y = 6, z = 0}, {x = 0, y = 0, z = 0})
+	player:set_attach(self.object, "", {x = 0, y = -3, z = 0}, {x = 0, y = 0, z = 0})
 	player:set_eye_offset({x = 0, y = -4, z = 0}, {x = 0, y = -4, z = 0})
 	bc_core.player_set_animation(player, "sit", 30)
 end
@@ -283,9 +283,9 @@ local function register_cart(color, desc, html)
 			physical = false,
 			collisionbox = {-0.5, -0.5, -0.5, 0.5, 0.5, 0.5},
 			visual = "mesh",
-			mesh = "carts_cart.b3d",
+			mesh = "carts_cart.obj",
 			visual_size = {x = 1, y = 1},
-			textures = {"carts.png" .. tint},
+			textures = bc_core.vehicle_textures(html),
 		},
 		driver = nil,
 		speed = 0,

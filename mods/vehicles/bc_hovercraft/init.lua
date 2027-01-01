@@ -52,10 +52,10 @@ local function register_hovercraft(name, color_name, hex)
 		physical = true,
 		collisionbox = {-0.8, 0, -0.8, 0.8, 1.2, 0.8},
 		visual = "mesh",
-		mesh = "hovercraft.x",
-		textures = {"hovercraft.png" .. tint},
+		mesh = "hovercraft.obj",
+		textures = bc_core.vehicle_textures(hex),
 		player = nil, -- the driver
-		passenger_seat = {x = -7, y = 9.2, z = 0, yaw = 90},
+		passenger_seat = {x = -7, y = 5.5, z = 0, yaw = 90},
 		sound = nil,
 		thrust = 0,
 		velocity = {x = 0, y = 0, z = 0},
@@ -65,7 +65,6 @@ local function register_hovercraft(name, color_name, hex)
 
 	function craft.on_activate(self)
 		self.object:set_armor_groups({immortal = 1})
-		self.object:set_animation({x = 0, y = 24}, 30)
 	end
 
 	function craft.on_punch(self, puncher)
@@ -95,7 +94,7 @@ local function register_hovercraft(name, color_name, hex)
 			clicker:set_detach()
 		elseif not self.player then
 			self.player = clicker
-			clicker:set_attach(self.object, "", {x = -2, y = 16.5, z = 0}, {x = 0, y = 90, z = 0})
+			clicker:set_attach(self.object, "", {x = -2, y = 5.5, z = 0}, {x = 0, y = 90, z = 0})
 			bc_core.player_attached[player_name] = true
 			bc_core.player_set_animation(clicker, "sit")
 			self.object:set_yaw(look_yaw(clicker))

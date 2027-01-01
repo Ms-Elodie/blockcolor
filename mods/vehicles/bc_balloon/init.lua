@@ -24,11 +24,11 @@ local function register_balloon(color, hex)
 			collide_with_objects = true,
 			collisionbox = {-0.99, -0.1, -0.99, 0.99, 0.5, 0.99},
 			visual = "mesh",
-			mesh = "hotair.b3d",
-			textures = {"hotair_w.png^[colorize:#" .. hex .. ":70"},
+			mesh = "balloon.obj",
+			textures = bc_core.vehicle_textures(hex),
 		},
 		-- The basket's second seat faces the driver.
-		passenger_seat = {x = 4, y = 2.8, z = 0, yaw = -90},
+		passenger_seat = {x = 4, y = 10.1, z = 0, yaw = -90},
 	}
 
 	function balloon:on_activate()
