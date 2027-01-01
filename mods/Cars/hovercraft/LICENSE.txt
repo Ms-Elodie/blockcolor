@@ -1,15 +1,6 @@
-Hovercraft for Minetest [hovercraft]
-====================================
+Media of the hovercraft mod (models, textures, sounds), by Stuart Jones (2013)
+unless noted otherwise: CC-BY-SA.
 
-Source Code: Copyright (C) 2013 Stuart Jones - LGPL
-
-Tetxures: Copyright (C) 2013 Stuart Jones - CC-BY-SA
-
-Models: Copyright (C) 2013 Stuart Jones - CC-BY-SA
-
-Sounds: freesound.org
-
+Sounds from freesound.org:
 	Rocket Boost Engine Loop by qubodup - CC0
 	CARTOON-BING-LOW by kantouth - CC-BY-3.0
-	All other sounds: Copyright Stuart Jones - CC-BY-SA
-
