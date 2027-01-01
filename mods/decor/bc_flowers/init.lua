@@ -1,4 +1,4 @@
--- Blockcolor flowers: one tinted plant per palette color (flowers:<color>).
+-- Blockcolor flowers: one tinted plant per palette color (bc_flowers:<color>).
 
 for _, entry in ipairs(source_list) do
 	local name, desc, colour = entry[1], entry[2], entry[3]
@@ -19,4 +19,6 @@ for _, entry in ipairs(source_list) do
 		groups = {snappy = 2, choppy = 2, wool = 2},
 		sounds = bc_core.sound_leaves(),
 	})
+	-- Worlds built before the mod was renamed from "flowers".
+	core.register_alias("flowers:" .. name, "bc_flowers:" .. name)
 end

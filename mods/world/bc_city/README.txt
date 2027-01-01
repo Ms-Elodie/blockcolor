@@ -15,6 +15,10 @@ side, and a mountain rises to the west. The player starts on the vacant plot,
 marked with BlockColor letters spelling "YOUR HOME", and can walk along the
 access road to visit the city. Public buildings are named in English with
 BlockColor letter blocks.
+Classic cities fill their empty grass with white paths, benches, lamps, flowers
+and trees. A round forest surrounds the city, ringed by a mountain. Only free
+grass is used, so roads, houses and player builds stay. Island worlds keep their
+own scenery.
 Island worlds also get paved roads to all three rural home groups, small wooded
 groves, and three freshwater ponds with sandy banks. This scenery is generated
 with the island city. Island terrain affects only newly generated chunks; it
@@ -93,12 +97,28 @@ Controls:
    the latest neighborhood. Police, hospital, fire and taxi
    vehicles are parked by their matching buildings in blue, white, red and
    yellow. Every moving vehicle has a driver. Adult villagers also drive between
-   the parking lots; cars left there stay empty.
+   the parking lots; cars left there stay empty. The Route app of the phone
+   adds roads, crossings, lights, signs, arrows, barriers and vehicle starting
+   points, in their normal look or one of the eight colours.
 
 Talk to Elodie with `/Elodie <message>` or `/elodie <message>`. Type `/Elodie`
 without a message to see examples. Her dialogue is generated locally from the
 game's response library, can follow or stop following the player, and reacts to
 virtual hugs and comfort requests.
+
+The owner of the world (or a server administrator) can rename the mayor (20
+letters at most) and add, change or remove her questions and answers:
+
+- `/elodie_name Lina` renames her, `/elodie_name reset` restores Elodie.
+- `/elodie_answers` explains how to use it. On the phone, the Messages app has a
+  "Name and answers" page to do the same with buttons.
+- `/elodie_answers list` shows the numbered entries.
+- `/elodie_answers add pizza | tu aimes la pizza = Oh oui !` adds one.
+- `/elodie_answers edit 1 pizza = Beurk.` replaces entry 1.
+- `/elodie_answers delete 1` removes it, `/elodie_answers reset` restores all.
+
+Several questions or answers are separated with `|`. The chat command stays
+`/Elodie` after a rename.
 
 The village menu (/city or the wand used in the air) has day/night and
 sunny/rainy controls. In multiplayer, only the host or a server administrator

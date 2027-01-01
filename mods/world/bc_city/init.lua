@@ -105,11 +105,16 @@ end
 
 dofile(path .. "/world/layout.lua")(city)
 dofile(path .. "/world/environment.lua")(city)
+dofile(path .. "/world/forest.lua")(city)
+dofile(path .. "/world/mountain.lua")(city)
 dofile(path .. "/life/dialogue.lua")(city)
 dofile(path .. "/life/residents.lua")(city)
 dofile(path .. "/traffic/driving.lua")(city)
+dofile(path .. "/traffic/roads.lua")(city)
+dofile(path .. "/traffic/blocks.lua")(city)
 dofile(path .. "/world/town.lua")(city)
 city.storage = storage
+dofile(path .. "/life/dialogue_editor.lua")(city)
 dofile(path .. "/life/phonebook.lua")(city)
 dofile(path .. "/life/ambience.lua")(city)
 dofile(path .. "/ui/interface.lua")(city)

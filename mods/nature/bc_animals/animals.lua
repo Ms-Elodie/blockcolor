@@ -4,7 +4,8 @@ local S = core.get_translator("bc_animals")
 local WALK_SPEED = 0.8
 local HOME_RADIUS = 10
 local THINK_INTERVAL = 0.5
-local ROAD = "bc_color:black"
+local ROADS = {["bc_color:black"] = true, ["bc_city:road"] = true,
+	["bc_city:road_line"] = true, ["bc_city:road_crosswalk"] = true}
 local GRASS = "bc_color:green"
 
 local function definition(pos)
@@ -64,7 +65,7 @@ function Animal:settle()
 	if core.get_node(vector.round(pos)).name == "ignore" then return false end
 	local cell = self:feet_cell(pos)
 	local floor = floor_of(cell)
-	local on_road = floor == ROAD and not self.placed
+	local on_road = ROADS[floor] and not self.placed
 	if not floor or on_road then
 		cell = find_spot(pos, 12, GRASS) or find_spot(pos, 8)
 		if not cell then return true end
@@ -91,7 +92,7 @@ function Animal:can_walk(pos, yaw)
 		or floor_of({x = ahead.x, y = ahead.y - 1, z = ahead.z})
 	if not floor then return false end
 	if current == GRASS then return floor == GRASS end
-	return floor ~= ROAD or current == ROAD
+	return not ROADS[floor] or ROADS[current] == true
 end
 
 local function pet_mesh(model, frame)

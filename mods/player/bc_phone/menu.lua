@@ -33,6 +33,7 @@ local page_titles = {
 	furnitures2 = S("Decorations / page 2"),
 	furnitures3 = S("Decorations / page 3"),
 	vehicules = S("Vehicles"),
+	road = S("Road"),
 	planets = S("Planets"),
 	mathmenu = S("Maths"),
 	mathmenu2 = S("Maths / page 2"),
@@ -178,10 +179,34 @@ local vehicle_cards = cards(
 	{field = "scooter", icon = "driftcar_scooter.png^driftcar_scooter_paint.png", label = "Scooter"}
 )
 
+-- The road kit, registered by bc_city.
+local road_cards = cards(
+	{field = "bc_city_road", icon = "bc_city_road.png", label = "Road"},
+	{field = "bc_city_road_line", icon = "bc_city_road_line.png",
+		label = "Center line", tooltip = "Road with center line"},
+	{field = "bc_city_road_crosswalk", icon = "bc_city_crosswalk.png",
+		label = "Crossing", tooltip = "Pedestrian crossing"},
+	{field = "bc_city_sidewalk", icon = "bc_city_sidewalk.png", label = "Sidewalk"},
+	{field = "bc_city_traffic_light", icon = "bc_city_light_red.png",
+		label = "Traffic light"},
+	{field = "bc_city_road_stop", icon = "bc_city_stop.png",
+		label = "Stop sign"},
+	{field = "bc_city_road_slow", icon = "bc_city_slow.png",
+		label = "Limit 30", tooltip = "Speed limit 30"},
+	{field = "bc_city_road_arrow", icon = "bc_city_arrow.png",
+		label = "Arrow", tooltip = "Direction arrow"},
+	{field = "bc_city_road_barrier", icon = "bc_city_barrier.png",
+		label = "Barrier", tooltip = "Road barrier"},
+	{field = "bc_city_road_start", icon = "bc_city_start.png",
+		label = "Start", tooltip = "Vehicle starting point"}
+)
+
 -- Fields of the cards which fill the inventory with a collection.
 local card_fields = {}
-for _, card in ipairs(vehicle_cards) do
-	card_fields[#card_fields + 1] = card.field
+for _, cards_list in ipairs({vehicle_cards, road_cards}) do
+	for _, card in ipairs(cards_list) do
+		card_fields[#card_fields + 1] = card.field
+	end
 end
 for _, page in pairs(collection_pages) do
 	for _, card in ipairs(page.items) do
@@ -212,6 +237,7 @@ local sprays_menu = assert(loadfile(path .. "/builder/sprays.lua"))(
 -- Pages whose buttons only redraw themselves.
 local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
+	mayor = dofile(path .. "/apps/mayor.lua"),
 	dictionary = dictionary_menu, animals = creator_menu,
 	dances = dance_menu, sprays = sprays_menu,
 	piano = dofile(path .. "/apps/piano.lua"),
@@ -229,6 +255,7 @@ local header_buttons = {
 page_titles.palette = S("Palette")
 page_titles.gps = S("GPS")
 page_titles.messages = S("Messages")
+page_titles.mayor = S("Name and answers")
 page_titles.plans = S("Plans")
 page_titles.contacts = S("Contacts")
 page_titles.calculator = S("Calculator")
@@ -260,7 +287,8 @@ local function draw_items(formspec, player, items, previous, next_page, wide, he
 		formspec = formspec
 			.. "box[" .. x .. "," .. y .. ";" .. grid.width .. "," .. grid.height .. ";#26364C]"
 			.. "image_button[" .. (x + grid.image_x) .. "," .. (y + grid.image_y)
-			.. ";" .. grid.image .. ";" .. card.icon .. ";" .. field .. ";]"
+			.. ";" .. grid.image .. ";" .. minetest.formspec_escape(card.icon)
+			.. ";" .. field .. ";]"
 			.. bc_core.gui_caption(x - 0.05, y + grid.caption, grid.width + 0.1, 0.8,
 				"caption_" .. index, S(card.label), player)
 			.. "tooltip[" .. field .. ";"
@@ -292,6 +320,59 @@ local function draw_items(formspec, player, items, previous, next_page, wide, he
 	if next_page then
 		formspec = formspec
 			.. "image_button" .. at("next") .. "droite.png;" .. next_page .. ";]"
+	end
+	return formspec
+end
+
+local road_color_names = {
+	white = S("White"), black = S("Black"), red = S("Red"), orange = S("Orange"),
+	yellow = S("Yellow"), pink = S("Pink"), green = S("Green"), blue = S("Blue"),
+}
+
+-- The road kit, with the colour of its blocks chosen above the cards.
+local function draw_road(formspec, player, wide)
+	local chosen = player:get_attribute("blockcolor:road_color")
+	if not brush.tints[chosen] then chosen = nil end
+
+	local shown = {}
+	for index, card in ipairs(road_cards) do
+		local name = card.field:gsub("^bc_city_", "bc_city:")
+		if chosen then name = "bc_city:" .. chosen .. "_" .. name:sub(9) end
+		local def = chosen and minetest.registered_items[name]
+		local icon = def and (def.inventory_image ~= "" and def.inventory_image
+			or def.tiles and def.tiles[1])
+		shown[index] = {field = card.field, label = card.label, tooltip = card.tooltip,
+			icon = icon or card.icon}
+	end
+	formspec = draw_items(formspec, player, shown, nil, nil, wide, true)
+	local back = wide and "9.5,8.15;2.65,0.9" or "3.2,10;2.7,0.7"
+	formspec = formspec .. "box[" .. back .. ";#455A64]"
+		.. "button[" .. back .. ";main;"
+		.. minetest.formspec_escape(S("Back to menu")) .. "]"
+
+	local x, y, step, width, height = 0.4, 1.55, 0.63, 0.55, 0.65
+	if wide then
+		x, y, step, width, height = 0.925, 1.4, 1.755, 1.6, 0.65
+	end
+	for index = 0, #brush.colors do
+		local color = brush.colors[index]
+		local left = x + index * step
+		local field = "roadcolor_" .. (color or "normal")
+		local area = left .. "," .. y .. ";" .. width .. "," .. height
+		if color == chosen then
+			formspec = formspec .. "box[" .. (left - 0.05) .. "," .. (y - 0.05) .. ";"
+				.. (width + 0.1) .. "," .. (height + 0.1) .. ";" .. bc_core.gui_accent_color .. "]"
+		end
+		if color then
+			-- A box without alpha is drawn see-through, which dulls the colour.
+			formspec = formspec .. "box[" .. area .. ";" .. brush.tints[color] .. "FF]"
+		end
+		formspec = formspec
+			.. "style[" .. field .. ";border=false]"
+			.. "image_button[" .. area .. ";"
+			.. (color and "blank.png" or "bc_city_road_line.png") .. ";" .. field .. ";]"
+			.. "tooltip[" .. field .. ";"
+			.. minetest.formspec_escape(color and road_color_names[color] or S("Normal")) .. "]"
 	end
 	return formspec
 end
@@ -724,6 +805,9 @@ if page == "furnitures" then
 
 	end
 
+if page == "road" then
+	return draw_road(formspec, player, wide)
+end
 
 -- Cars
 
@@ -1008,6 +1092,9 @@ if page == "planets" then
 				app("settings", "settings", S("Settings")),
 			}},
 		}
+if minetest.registered_items["bc_city:road"] then
+	table.insert(categories[2].apps, 6, app("road", "road", S("Road")))
+end
 
 		local columns, rows, first, step_x, top, step_y, icon = 4, 4, 0.98, 1.48, 1.6, 1.7, 1.1
 		local caption = 1.46
@@ -1194,7 +1281,7 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 	for _, page in ipairs({
 		"nodes", "nodes2", "nodes3",
 		"furnitures", "furnitures2", "furnitures3",
-		"vehicules", "animals",
+		"vehicules", "road", "animals",
 		"lettermenu", "lettermenu2", "lettermenu3",
 		"mathmenu", "mathmenu2",
 		"wallpaper", "palette",
@@ -1202,6 +1289,16 @@ minetest.register_on_player_receive_fields(function(player, formname, fields)
 		if fields[page] then
 			inventory_plus.set_inventory_formspec(player,
 				inventory_plus.get_formspec(player, page))
+			return
+		end
+	end
+
+	for index = 0, #brush.colors do
+		local color = brush.colors[index] or "normal"
+		if fields["roadcolor_" .. color] then
+			player:set_attribute("blockcolor:road_color", color)
+			inventory_plus.set_inventory_formspec(player,
+				inventory_plus.get_formspec(player, "road"))
 			return
 		end
 	end

@@ -142,9 +142,34 @@ return function(city)
 		object:set_rotation(V(0, yaw, 0))
 	end
 
+	-- The mayor keeps "Elodie" as identifier; this is the name players see.
+	function city.mayor_name()
+		local saved = city.storage and city.storage:get_string("mayor_name")
+		return saved and saved ~= "" and saved or "Elodie"
+	end
+
+	-- An empty name gives the original one back.
+	function city.set_mayor_name(text)
+		text = tostring(text or ""):gsub("%c", " ")
+		text = text:match("^%s*(.-)%s*$")
+		local count, result = 0, {}
+		for letter in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+			count = count + 1
+			if count > 20 then break end
+			result[count] = letter
+		end
+		if city.storage then
+			city.storage:set_string("mayor_name", table.concat(result))
+		end
+	end
+
+	function city.display_name(resident)
+		return resident.role == 4 and city.mayor_name() or resident.name_
+	end
+
 	local function say(self, text)
 		local is_mayor = self.role == 4
-		local name = is_mayor and ("Elodie\n" .. S("Mayor")) or ""
+		local name = is_mayor and (city.mayor_name() .. "\n" .. S("Mayor")) or ""
 		local emotion = emotions[self.emotion] or emotions.content
 		local nametag = is_mayor and (name .. " " .. emotion.face) or ""
 		if text then nametag = nametag .. "\n" .. text end
@@ -156,6 +181,8 @@ return function(city)
 			self.emotion_icon:set_properties({textures = {emotion.icon}})
 		end
 	end
+
+	function city.refresh_nametag(self) say(self) end
 
 	local function set_emotion(self, emotion, duration)
 		if not emotions[emotion] then return end
@@ -228,7 +255,7 @@ return function(city)
 			for _, site in ipairs(city.sites) do
 				for _, resident in ipairs(site_residents(site)) do
 					if resident.role == 4 and city.chat_greeting then
-						core.chat_send_player(name, S("@1: @2", resident.name_,
+						core.chat_send_player(name, S("@1: @2", city.display_name(resident),
 							city.chat_greeting(resident, name)))
 						return
 					end
@@ -268,7 +295,7 @@ return function(city)
 			return false, S("Please keep your message under 400 characters.")
 		end
 		if #city.sites == 0 then
-			return false, S("Elodie is not available until a city has been generated.")
+			return false, S("@1 is not available until a city has been generated.", city.mayor_name())
 		end
 
 		local reply
@@ -277,7 +304,7 @@ return function(city)
 			reply = S("Okay, I'll stay here.")
 		elseif city.is_follow_request(message) then
 			if not city.follow_player(name) then
-				return false, S("Elodie is not available right now.")
+				return false, S("@1 is not available right now.", city.mayor_name())
 			end
 			reply = S("Okay, I'll follow you.")
 		elseif city.is_hug_request(message) then
@@ -285,6 +312,7 @@ return function(city)
 		elseif city.is_comfort_request(message) then
 			reply = S("I'm here with you. Tell me what would help right now.")
 		end
+		reply = city.custom_reply(message) or reply
 
 		for _, site in ipairs(city.sites) do
 			for _, resident in ipairs(site_residents(site)) do
@@ -294,17 +322,17 @@ return function(city)
 						set_emotion(resident, "happy", 12)
 					end
 					core.chat_send_all(S("@1: @2", name, message))
-					core.chat_send_all(S("@1: @2", resident.name_,
+					core.chat_send_all(S("@1: @2", city.display_name(resident),
 						reply or city.chat_reply(resident, message)))
 					return true
 				end
 			end
 		end
 		if city.is_follow_request(message) then
-			return false, S("Elodie is not available right now.")
+			return false, S("@1 is not available right now.", city.mayor_name())
 		end
 		core.chat_send_all(S("@1: @2", name, message))
-		core.chat_send_all(S("@1: @2", S("Elodie"),
+		core.chat_send_all(S("@1: @2", city.mayor_name(),
 			reply or city.chat_reply({role = 4, emotion = "content"}, message)))
 		return true
 	end
@@ -902,11 +930,11 @@ return function(city)
 		local name = player:get_player_name()
 		city.target[name] = city.resident_id(self)
 		local message = chat_reply
-			or topic and S("@1: @2", self.name_, city.talk_reply(self, topic))
+			or topic and S("@1: @2", city.display_name(self), city.talk_reply(self, topic))
 			or self.role == 4 and S("Type /Elodie followed by your message in chat.")
 			or S("What would you like to say?")
 		core.show_formspec(name, "bc_city:talk",
-			bc_core.gui_base(7, 4.8, S("Conversation with @1", self.name_))
+			bc_core.gui_base(7, 4.8, S("Conversation with @1", city.display_name(self)))
 			.. "box[0.2,0.65;6.6,3.85;" .. bc_core.gui_panel_color .. "]"
 			.. "textarea[0.5,0.8;6.0,0.9;;;"
 			.. core.formspec_escape(message) .. "]"
@@ -937,16 +965,17 @@ return function(city)
 		local name = player:get_player_name()
 		local actor = selected_resident(player)
 		city.target[name] = city.resident_id(self)
-		local form = bc_core.gui_base(8, 7, self.name_)
+		local form = bc_core.gui_base(8, 7, city.display_name(self))
 			.. "box[0.25,0.65;7.5,6.1;" .. bc_core.gui_panel_color .. "]"
 			.. "button_exit[0.3,0.8;3.7,1;select;"
-			.. core.formspec_escape(S("Control @1", self.name_)) .. "]"
+			.. core.formspec_escape(S("Control @1", city.display_name(self))) .. "]"
 			.. "button_exit[4,0.8;3.7,1;stop;" .. core.formspec_escape(S("Cancel all")) .. "]"
 			.. "button_exit[2.2,1.9;3.7,0.55;talk;"
 			.. core.formspec_escape(S("Talk")) .. "]"
 		if actor and actor ~= self and actor.city_id == self.city_id then
 			form = form .. "label[0.3,2;" .. core.formspec_escape(S("@1 and @2: @3",
-				actor.name_, self.name_, mood(city.bonds[bond_key(actor, self)] or 0))) .. "]"
+				city.display_name(actor), city.display_name(self),
+				mood(city.bonds[bond_key(actor, self)] or 0))) .. "]"
 			for i, item in ipairs(social) do
 				form = form .. ("button_exit[%f,%f;3.7,1;social_%d;%s]"):format(
 					(i - 1) % 2 * 3.7 + 0.3,

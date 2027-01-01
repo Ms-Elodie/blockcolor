@@ -26,6 +26,7 @@ local city = {
 	V = V, S = function(message) return message end,
 	neighborhood_offsets = {{x = 0, z = 0}},
 	sites = {{origin = V(0, 0, 0)}},
+	road_routes = function() return {} end,
 	player_lot = {x = 0, z = 0, width = 10, depth = 10},
 }
 dofile("mods/world/bc_city/world/town.lua")(city)

@@ -5,8 +5,10 @@ local S = function(message, ...)
 end
 
 local receivers, steps, player = {}, {}, nil
+local clock = 0
 local function ignore() end
 minetest = {
+	get_us_time = function() return clock end,
 	get_translator = function() return S end,
 	get_modpath = function() return "mods/player/bc_phone" end,
 	formspec_escape = function(text)
@@ -21,6 +23,7 @@ minetest = {
 	get_player_by_name = function() return player end,
 	chat_send_player = ignore,
 	registered_items = {},
+	registered_aliases = {},
 	register_entity = ignore,
 }
 core = minetest
@@ -243,6 +246,34 @@ press("home_tab_1")
 still = formspec
 tick()
 assert(formspec == still, "a game must not overwrite the home screen")
+
+-- Game buttons answer on press, through a table laid over them.
+press("games")
+press("game_open_snake")
+local function tap(field, event)
+	local name = assert(formspec:match(";(tap_%d+_" .. field .. "); %]"),
+		field .. " must be covered by a table")
+	local fields = {[name] = event or "CHG:1:0"}
+	for _, receive in ipairs(receivers) do receive(player, "", fields) end
+	return name
+end
+clock = clock + 1000000
+local first = tap("game_play")
+assert(formspec:find(";game_play;Pause]", 1, true), "a press starts the game")
+assert(not formspec:find(first .. ";", 1, true), "a press renames the tables")
+clock = clock + 50000
+tap("game_play")
+assert(formspec:find(";game_play;Pause]", 1, true), "a held button counts once")
+clock = clock + 1000000
+tap("game_play", "DCL:1:0")
+assert(formspec:find(";game_play;Pause]", 1, true), "a double click is not a second press")
+tap("game_play", "INV")
+assert(formspec:find(";game_play;Pause]", 1, true), "an untouched table does nothing")
+tap("game_play")
+assert(formspec:find(";game_play;Play]", 1, true), "a second press pauses")
+clock = clock + 1000000
+tap("main")
+assert(formspec:find(";home_tab_1;", 1, true), "the covered Menu button returns home")
 
 -- The dictionary goes back from a letter to the alphabet.
 press("dictionary")
@@ -568,6 +599,15 @@ press("palette")
 assert(formspec:find(";main;Back to menu]", 1, true), "the palette needs a menu button")
 press("main")
 assert(formspec:find("bc_phone_app_palette.png", 1, true), "the menu button goes home")
+press("palette")
+press("shape_color")
+assert(formspec:find(";bc_color:white;pick_1;]", 1, true), "blocks use their node names")
+press("shape_flowers")
+assert(formspec:find(";bc_flowers:white;pick_1;]", 1, true), "flowers use their node names")
+minetest.registered_aliases["flowers:red"] = "bc_flowers:red"
+attributes["blockcolor:recent"] = "flowers:red"
+press("recent_1")
+assert(main_list[1]:get_name() == "bc_flowers:red", "saved old flower names still work")
 
 -- The brush repaints a block, and Undo takes it back.
 local world = {}
