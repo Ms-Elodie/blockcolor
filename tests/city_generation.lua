@@ -100,7 +100,7 @@ local city = {
 	plot_width = 180,
 	plot_depth = 176,
 }
-dofile("mods/world/bc_city/environment.lua")(city)
+dofile("mods/world/bc_city/world/environment.lua")(city)
 
 local origin = V(0, 9, 0)
 for _, name in ipairs(node_names) do

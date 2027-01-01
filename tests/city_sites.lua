@@ -53,7 +53,7 @@ core = {
 
 local function load_city()
 	dofile = function(path)
-		if path == "mods/world/bc_city/town.lua" or path == "mods/world/bc_city/world_state.lua" then
+		if path == "mods/world/bc_city/world/town.lua" or path == "mods/world/bc_city/world/world_state.lua" then
 			return real_dofile(path)
 		end
 		return function() end
@@ -106,7 +106,7 @@ core.show_formspec = function() end
 player.get_inventory = function()
 	return {contains_item = function() return true end}
 end
-real_dofile("mods/world/bc_city/interface.lua")(command_city)
+real_dofile("mods/world/bc_city/ui/interface.lua")(command_city)
 assert(not commands.city.func("guest", "create") and not requested,
 	"multiplayer users without the server privilege must not create cities")
 allowed = true

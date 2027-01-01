@@ -33,7 +33,7 @@ local city = {
 	sites = {site}, get_site = function() return site end,
 	save = function() end, neighborhood_offsets = {{x = 0, z = 0}},
 }
-dofile("mods/world/bc_city/town.lua")(city)
+dofile("mods/world/bc_city/world/town.lua")(city)
 
 local function activate(data)
 	local result = {}

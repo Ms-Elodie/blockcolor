@@ -66,7 +66,7 @@ local function build_city(island)
 		self.object:set_pos(V(task.pos.x, task.pos.y - 0.5 + self.half, task.pos.z))
 		return true
 	end
-	dofile("mods/world/bc_city/driving.lua")(city)
+	dofile("mods/world/bc_city/traffic/driving.lua")(city)
 	return city, site
 end
 

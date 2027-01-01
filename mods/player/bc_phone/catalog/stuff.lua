@@ -1,13 +1,13 @@
 -- Stuff
 
-dofile(minetest.get_modpath("bc_phone") .. "/build.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/decoration.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/tools.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/trees.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/planets.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/vehicules.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/letters.lua")
-dofile(minetest.get_modpath("bc_phone") .. "/maths.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/build.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/decoration.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/tools.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/trees.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/planets.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/vehicules.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/letters.lua")
+dofile(minetest.get_modpath("bc_phone") .. "/catalog/maths.lua")
 
 -- Initial Stuff and Delete Legacy Stuff
 

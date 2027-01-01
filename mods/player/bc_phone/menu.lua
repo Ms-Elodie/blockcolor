@@ -183,24 +183,24 @@ for _, page in pairs(collection_pages) do
 	end
 end
 
-local settings_menu = dofile(minetest.get_modpath("bc_phone") .. "/settings.lua")
-local games_menu = dofile(minetest.get_modpath("bc_phone") .. "/games.lua")
+local settings_menu = dofile(minetest.get_modpath("bc_phone") .. "/apps/settings.lua")
+local games_menu = dofile(minetest.get_modpath("bc_phone") .. "/apps/games.lua")
 local path = minetest.get_modpath("bc_phone")
-local undo = dofile(path .. "/undo.lua")
+local undo = dofile(path .. "/builder/undo.lua")
 local messages_menu
-local brush = assert(loadfile(path .. "/brush.lua"))(undo, function(player, name)
+local brush = assert(loadfile(path .. "/builder/brush.lua"))(undo, function(player, name)
 	messages_menu.painted(player, name)
 end)
-local palette_menu = assert(loadfile(path .. "/palette.lua"))(brush.colors, undo)
-messages_menu = assert(loadfile(path .. "/messages.lua"))(palette_menu.hold)
-local gps_menu = dofile(path .. "/gps.lua")
-local plans_menu = assert(loadfile(path .. "/plans.lua"))(palette_menu.hold)
-local contacts_menu = dofile(path .. "/contacts.lua")
-local calculator_menu = dofile(path .. "/calculator.lua")
-local dictionary_menu = dofile(path .. "/dictionary.lua")
-local creator_menu = dofile(path .. "/creator.lua")
-local dance_menu = dofile(path .. "/dance.lua")
-local sprays_menu = assert(loadfile(path .. "/sprays.lua"))(
+local palette_menu = assert(loadfile(path .. "/builder/palette.lua"))(brush.colors, undo)
+messages_menu = assert(loadfile(path .. "/apps/messages.lua"))(palette_menu.hold)
+local gps_menu = dofile(path .. "/apps/gps.lua")
+local plans_menu = assert(loadfile(path .. "/builder/plans.lua"))(palette_menu.hold)
+local contacts_menu = dofile(path .. "/apps/contacts.lua")
+local calculator_menu = dofile(path .. "/apps/calculator.lua")
+local dictionary_menu = dofile(path .. "/apps/dictionary.lua")
+local creator_menu = dofile(path .. "/apps/creator.lua")
+local dance_menu = dofile(path .. "/apps/dance.lua")
+local sprays_menu = assert(loadfile(path .. "/builder/sprays.lua"))(
 	brush.colors, brush.tints, undo, palette_menu.hold)
 
 -- Pages whose buttons only redraw themselves.
@@ -208,8 +208,8 @@ local app_menus = {gps = gps_menu, messages = messages_menu, plans = plans_menu,
 	contacts = contacts_menu, calculator = calculator_menu,
 	dictionary = dictionary_menu, animals = creator_menu,
 	dances = dance_menu, sprays = sprays_menu,
-	piano = dofile(path .. "/piano.lua"),
-	infos = dofile(path .. "/infos.lua")}
+	piano = dofile(path .. "/apps/piano.lua"),
+	infos = dofile(path .. "/apps/infos.lua")}
 
 -- Extra button above the cards of a collection.
 local header_buttons = {

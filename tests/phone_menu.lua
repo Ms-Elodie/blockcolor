@@ -119,7 +119,7 @@ minetest.is_protected = function() return false end
 minetest.dir_to_wallmounted = function(dir) return dir.x > 0 and 2 or 3 end
 minetest.registered_nodes = {["test:wall"] = {}}
 local recorded
-local sprays = assert(loadfile("mods/player/bc_phone/sprays.lua"))(
+local sprays = assert(loadfile("mods/player/bc_phone/builder/sprays.lua"))(
 	{"red"}, {red = "#FF0000"}, {record = function(_, changes) recorded = changes end})
 nodes["1,0,0"] = {name = "test:wall"}
 local side = {above = {x = 0, y = 0, z = 0}, under = {x = 1, y = 0, z = 0}}
@@ -151,14 +151,14 @@ for _, tab in ipairs({"letters", "maths", "drawings"}) do
 end
 
 -- The hidden paw of the Infos page turns the player into the mayor.
-local infos = dofile("mods/player/bc_phone/infos.lua")
+local infos = dofile("mods/player/bc_phone/apps/infos.lua")
 local toggled
 character_creator = {toggle_mayor = function(who) toggled = who end}
 assert(not infos.handle(player, {}) and not toggled)
 assert(infos.handle(player, {paw = ""}) and toggled == player)
 character_creator = nil
 
-local games = dofile("mods/player/bc_phone/games.lua")
+local games = dofile("mods/player/bc_phone/apps/games.lua")
 local snake, tetris, glouton = games.logic.snake, games.logic.tetris, games.logic.glouton
 
 local game = snake.new()
@@ -257,7 +257,7 @@ assert(played[1] == 1 and played[2] == 2, "the high C is one octave above the lo
 press("games")
 press("game_open_memory")
 press("game_new")
-local memory = dofile("mods/player/bc_phone/memory.lua")
+local memory = dofile("mods/player/bc_phone/apps/memory.lua")
 local board = memory.new()
 local twin, other
 for index = 2, #board.cards do
@@ -578,8 +578,8 @@ minetest.registered_nodes = {
 }
 local brush, spot = {}, {x = 0, y = 0, z = 0}
 minetest.register_craftitem = function(name, def) brush[name] = def end
-local undo = assert(loadfile("mods/player/bc_phone/undo.lua"))()
-local painter = assert(loadfile("mods/player/bc_phone/brush.lua"))(undo, ignore)
+local undo = assert(loadfile("mods/player/bc_phone/builder/undo.lua"))()
+local painter = assert(loadfile("mods/player/bc_phone/builder/brush.lua"))(undo, ignore)
 world[at(spot)] = {name = "bc_color:white", param2 = 0}
 brush["bc_phone:brush_pink"].on_use(nil, player, {type = "node", under = spot})
 assert(minetest.get_node(spot).name == "bc_color:pink", "the brush repaints the block")
@@ -741,7 +741,7 @@ check_wide("lettermenu")
 window.touch_controls = false
 
 -- Every picture of the dictionary must exist.
-local source = assert(io.open("mods/player/bc_phone/dictionary.lua")):read("*a")
+local source = assert(io.open("mods/player/bc_phone/apps/dictionary.lua")):read("*a")
 for icon in source:gmatch('"([%w_]+%.png)"') do
 	local found = io.open("mods/player/bc_phone/textures/" .. icon, "rb")
 	assert(found, "missing dictionary picture " .. icon)

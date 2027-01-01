@@ -49,8 +49,8 @@ local city = {
 	sites = {site}, bonds = {},
 	get_site = function() return site end,
 }
-dofile("mods/world/bc_city/residents.lua")(city)
-dofile("mods/world/bc_city/layout.lua")(city)
+dofile("mods/world/bc_city/life/residents.lua")(city)
+dofile("mods/world/bc_city/world/layout.lua")(city)
 
 local function resident(y)
 	local half = 0.95
@@ -118,7 +118,7 @@ for _, plan in ipairs({"cabin", "bungalow"}) do
 end
 
 -- A villager called from the phone joins the player, then follows them.
-dofile("mods/world/bc_city/phonebook.lua")(city)
+dofile("mods/world/bc_city/life/phonebook.lua")(city)
 core.get_player_by_name = function(name) return name == "other" or name == "me" end
 local caller = {
 	get_player_name = function() return "me" end,

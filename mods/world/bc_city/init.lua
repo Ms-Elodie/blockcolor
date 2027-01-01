@@ -40,7 +40,7 @@ function city.put_letters(pos, text, color, direction)
 	end
 end
 
-local load_city_state = dofile(path .. "/world_state.lua")
+local load_city_state = dofile(path .. "/world/world_state.lua")
 local saved, island_world = load_city_state(
 	storage,
 	core.deserialize,
@@ -103,15 +103,15 @@ function city.log(level, message)
 	core.log(level, "[city] " .. message)
 end
 
-dofile(path .. "/layout.lua")(city)
-dofile(path .. "/environment.lua")(city)
-dofile(path .. "/dialogue.lua")(city)
-dofile(path .. "/residents.lua")(city)
-dofile(path .. "/driving.lua")(city)
-dofile(path .. "/town.lua")(city)
+dofile(path .. "/world/layout.lua")(city)
+dofile(path .. "/world/environment.lua")(city)
+dofile(path .. "/life/dialogue.lua")(city)
+dofile(path .. "/life/residents.lua")(city)
+dofile(path .. "/traffic/driving.lua")(city)
+dofile(path .. "/world/town.lua")(city)
 city.storage = storage
-dofile(path .. "/phonebook.lua")(city)
-dofile(path .. "/ambience.lua")(city)
-dofile(path .. "/interface.lua")(city)
+dofile(path .. "/life/phonebook.lua")(city)
+dofile(path .. "/life/ambience.lua")(city)
+dofile(path .. "/ui/interface.lua")(city)
 
 blockcolor_city = city

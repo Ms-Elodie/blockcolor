@@ -451,7 +451,7 @@ end
 games.logic = {snake = snake, tetris = tetris, glouton = glouton}
 
 -- Memory has no clock and no arrows, so it draws itself.
-local memory = dofile(minetest.get_modpath("bc_phone") .. "/memory.lua")
+local memory = dofile(minetest.get_modpath("bc_phone") .. "/apps/memory.lua")
 games.memory = memory
 
 ----------------------------------------------------------------------------

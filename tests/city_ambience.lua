@@ -29,7 +29,7 @@ local city = {
 	can_change_world_settings = function() return false end,
 	log = function() end,
 }
-dofile("mods/world/bc_city/ambience.lua")(city)
+dofile("mods/world/bc_city/life/ambience.lua")(city)
 
 local ok, allowed, message = pcall(city.set_weather_enabled, {}, false)
 assert(ok, allowed)
