@@ -107,7 +107,7 @@ for k, v1 in pairs(combostair.index) do
 						return
 					end
 				end
-				return minetest.item_place(itemstack, placer, pointed_thing, param2)
+				return minetest.item_place(itemstack, placer, pointed_thing)
 			end
 		end,
 	})

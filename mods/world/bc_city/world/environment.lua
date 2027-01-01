@@ -188,9 +188,8 @@ return function(city)
 		local clear_max = V(o.x + city.plot_width - 1 + CLEAR_MARGIN,
 			o.y + city.terrain_clearance,
 			o.z + city.plot_depth - 1 + CLEAR_MARGIN)
-		local chunk_size = 16
-		local first_x = math.floor(clear_min.x / chunk_size) * chunk_size
-		local first_z = math.floor(clear_min.z / chunk_size) * chunk_size
+		first_x = math.floor(clear_min.x / chunk_size) * chunk_size
+		first_z = math.floor(clear_min.z / chunk_size) * chunk_size
 		for chunk_x = first_x, clear_max.x, chunk_size do
 			for chunk_z = first_z, clear_max.z, chunk_size do
 				local tile_min = V(chunk_x, clear_min.y, chunk_z)
