@@ -1,46 +1,42 @@
 castle_shields = {}
 
-for i in ipairs(source_list) do
-	local color = source_list[i][1]
-	local desc = source_list[i][2]
-	local colour = source_list[i][3]
+local patterns = {"slash", "chevron", "cross"}
 
-	castle_shields.register_shield = function(name, desc, background_color, foreground_color, mask)
-		local tile_side = "color_white.png^[colorize:#"..colour..":70"
-		local tile_front = "color_white.png^[colorize:#"..colour..":70^(color_black.png^[mask:castle_shield_mask_"..mask..".png)"
+function castle_shields.register_shield(name, desc, hex, pattern)
+	local tint = "^[colorize:#" .. hex .. ":70"
+	local side = "color_white.png" .. tint
+	local front = side .. "^(color_black.png^[mask:castle_shield_mask_" .. pattern .. ".png)"
 
-		minetest.register_node(minetest.get_current_modname()..":"..name, {
-			description = desc,
-			tiles = {tile_side, tile_side, tile_side, tile_side, "color_black.png", tile_front},
-			wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-			wield_scale = {x=1,y=1,z=0.5},
-			inventory_image = "inv"..mask..".png^[colorize:#"..colour..":70",
-			drawtype="nodebox",
-			paramtype2 = "facedir",
-			paramtype = "light",
-			groups={cracky=3},
-			sounds = bc_core.sound_metal(),
-			node_box = {
-				type = "fixed",
-				fixed = {
-					{-0.500000,-0.125000,0.375000,0.500000,0.500000,0.500000},
-					{-0.437500,-0.312500,0.375000,0.425000,0.500000,0.500000},
-					{-0.312500,-0.437500,0.375000,0.312500,0.500000,0.500000},
-					{-0.187500,-0.500000,0.375000,0.187500,0.500000,0.500000},
-				},
+	core.register_node(core.get_current_modname() .. ":" .. name, {
+		description = desc,
+		drawtype = "nodebox",
+		paramtype = "light",
+		paramtype2 = "facedir",
+		tiles = {side, side, side, side, "color_black.png", front},
+		wield_image = "color_handwhite.png^(color_handwhite2.png" .. tint .. ")",
+		wield_scale = {x = 1, y = 1, z = 0.5},
+		inventory_image = "inv" .. pattern .. ".png" .. tint,
+		groups = {cracky = 3},
+		sounds = bc_core.sound_metal(),
+		node_box = {
+			type = "fixed",
+			fixed = {
+				{-0.5, -0.125, 0.375, 0.5, 0.5, 0.5},
+				{-0.4375, -0.3125, 0.375, 0.425, 0.5, 0.5},
+				{-0.3125, -0.4375, 0.375, 0.3125, 0.5, 0.5},
+				{-0.1875, -0.5, 0.375, 0.1875, 0.5, 0.5},
 			},
-			selection_box = {
-				type = "fixed",
-				fixed = {
-					{-0.500000,-0.500000,0.375000,0.500000,0.500000,0.500000},
-				},
-			},
-		})
+		},
+		selection_box = {
+			type = "fixed",
+			fixed = {{-0.5, -0.5, 0.375, 0.5, 0.5, 0.5}},
+		},
+	})
+end
 
-		-- method parameters are name, desc, background_color, foreground_color, pattern
+for _, def in ipairs(source_list) do
+	for _, pattern in ipairs(patterns) do
+		castle_shields.register_shield("shield_" .. pattern .. def[1],
+			"Mounted Shield", def[3], pattern)
 	end
-
-	castle_shields.register_shield("shield_slash" .. color, "Mounted Shield", color, "white", "slash")
-	castle_shields.register_shield("shield_chevron" .. color, "Mounted Shield", color, "white", "chevron")
-	castle_shields.register_shield("shield_cross" .. color, "Mounted Shield", color, "white", "cross")
 end
