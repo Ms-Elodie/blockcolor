@@ -1,6 +1,4 @@
-Media of the hovercraft mod (models, textures, sounds), by Stuart Jones (2013)
-unless noted otherwise: CC-BY-SA.
+Media of the hovercraft mod (model and texture), by Stuart Jones (2013):
+CC-BY-SA.
 
-Sounds from freesound.org:
-	Rocket Boost Engine Loop by qubodup - CC0
-	CARTOON-BING-LOW by kantouth - CC-BY-3.0
+The sounds are synthesised by tools/build_sounds.py and released under CC0.
