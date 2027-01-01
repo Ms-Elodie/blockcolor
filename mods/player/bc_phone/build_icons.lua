@@ -871,8 +871,8 @@ local maths = {
 }
 
 for folder, glyphs in pairs({
-	["../../Kids/letterscolors/textures"] = letters,
-	["../../Kids/mathscolors/textures"] = maths,
+	["../../learning/bc_letters/textures"] = letters,
+	["../../learning/bc_maths/textures"] = maths,
 }) do
 	for name, strokes in pairs(glyphs) do
 		blank()
