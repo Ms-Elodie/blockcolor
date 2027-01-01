@@ -91,9 +91,17 @@ assert(built[key(11, 1, 10)] == bench and facing[key(11, 1, 10)] == 2
 assert(built[key(10, 1, 20)] == bench and built[key(11, 1, 20)] == nil,
 	"already facing the path")
 for id in pairs(built) do built[id] = nil end
-built[key(-20, 1, 20)] = "bc_color:pink"
+for id in pairs(facing) do facing[id] = nil end
 
--- The lamp in front of a bench moves beside it, in every neighbourhood.
+-- With a road beside it, a bench turns to face the road.
+core.find_nodes_in_area = function() return {V(10, 1, 10)} end
+built[key(10, 1, 10)] = bench
+for z = 6, 14 do built[key(14, 0, z)] = "bc_city:road" end
+city.turn_benches({origin = V(0, 1, 0), parks_version = 1})
+assert(built[key(10, 1, 10)] == bench and facing[key(10, 1, 10)] == 3,
+	"faces the road beside it")
+for id in pairs(built) do built[id] = nil end
+built[key(-20, 1, 20)] = "bc_color:pink"
 local emerge = core.emerge_area
 core.emerge_area = function(_, _, callback) callback(nil, nil, 0) end
 local after = core.after

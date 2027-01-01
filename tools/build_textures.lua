@@ -590,6 +590,102 @@ brand(landscape, line_left + 18, 125, 1, rainbow)
 write(landscape, "OS", line_left + 18 + 11 * 6, 125, 1, white)
 save(landscape, "mods/base/bc_core/textures/bc_wall_os_logo.png")
 
+-- Wallpaper of the computers of the public services: a gradient in the colour of
+-- the service and its emblem, kept faint so the apps stay readable.
+local services = {
+	police = {{22, 44, 110}, {
+		".....##.....", "....####....", "############", ".##########.",
+		"..########..", "..########..", ".####..####.", ".##......##.",
+	}},
+	hospital = {{20, 110, 120}, {
+		"....####....", "....####....", "############", "############",
+		"############", "....####....", "....####....",
+	}},
+	fire = {{130, 30, 22}, {
+		".....#......", ".....##.....", "....###..#..", "..#.####.##.",
+		".##.########", ".####..#####", ".###....###.", "..##....##..",
+		"...######...",
+	}},
+	taxi = {{128, 96, 8}, {
+		"....####....", "..########..", "..#..##..#..", ".##..##..##.",
+		"############", "##..####..##", "############", ".##......##.",
+	}},
+	market = {{26, 96, 44}, {
+		"...######...", "..##....##..", ".##......##.", "############",
+		".##.##.##.#.", ".##.##.##.#.", "..########..",
+	}},
+	cafe = {{110, 60, 24}, {
+		"...#..#.....", "....#..#....", "...#..#.....", "#########...",
+		"#########.##", "#########..#", "#########.##", ".#######....",
+		"############",
+	}},
+	post = {{30, 60, 130}, {
+		"############", "##........##", "#.##....##.#", "#...####...#",
+		"#....##....#", "#..........#", "############",
+	}},
+	school = {{120, 78, 14}, {
+		".....##.....", "...######...", ".##########.", "############",
+		"...######.#.", "..#.####.##.", "..########..", "....####....",
+	}},
+	library = {{104, 30, 92}, {
+		"##.##.###...", "##.##.###.#.", "##.##.###.##", "##.##.###.##",
+		"##.##.###.##", "##.##.###.##", "############",
+	}},
+	cityhall = {{44, 56, 84}, {
+		".....##.....", "...######...", ".##########.", "############",
+		".#..#..#..#.", ".#..#..#..#.", ".#..#..#..#.", "############",
+		"############",
+	}},
+}
+for key, service in pairs(services) do
+	local base, mask = service[1], service[2]
+	local image = canvas(160, 90)
+	for y = 0, 89 do
+		local shade = 1.15 - 0.75 * y / 89
+		fill(image, 0, y, 159, y, {math.floor(base[1] * shade), math.floor(base[2] * shade),
+			math.floor(base[3] * shade), 255})
+	end
+	local scale = 6
+	local left, top = (160 - 12 * scale) // 2, (90 - #mask * scale) // 2
+	for row, line in ipairs(mask) do
+		for column = 1, #line do
+			if line:sub(column, column) == "#" then
+				local x, y = left + (column - 1) * scale, top + (row - 1) * scale
+				for py = y, y + scale - 1 do
+					local under = image.pixels[py * 160 + x + 1]
+					fill(image, x, py, x + scale - 1, py, {under[1] + (255 - under[1]) // 5,
+						under[2] + (255 - under[2]) // 5, under[3] + (255 - under[3]) // 5, 255})
+				end
+			end
+		end
+	end
+	save(image, "mods/base/bc_core/textures/bc_wall_service_" .. key .. ".png")
+
+	local color = {base[1], base[2], base[3], 255}
+	local function emblem(target, left0, top0, size)
+		local offset = (9 - #mask) * size // 2
+		for row, line in ipairs(mask) do
+			for column = 1, #line do
+				if line:sub(column, column) == "#" then
+					local x, y = left0 + (column - 1) * size, top0 + offset + (row - 1) * size
+					fill(target, x, y, x + size - 1, y + size - 1, grey(250))
+				end
+			end
+		end
+	end
+	-- A flag on its pole, and a framed picture to hang on a wall.
+	local flag = canvas(32, 32)
+	fill(flag, 5, 2, 6, 31, grey(70))
+	fill(flag, 7, 2, 28, 17, color)
+	emblem(flag, 12, 2, 1)
+	save(flag, "mods/decor/bc_flags/textures/bc_flags_service_" .. key .. ".png")
+	local frame = canvas(32, 32)
+	fill(frame, 1, 3, 30, 28, {122, 82, 44, 255})
+	fill(frame, 3, 5, 28, 26, color)
+	emblem(frame, 4, 8, 2)
+	save(frame, "mods/decor/bc_flags/textures/bc_flags_frame_" .. key .. ".png")
+end
+
 -- Phone animations: start-up screen, loading bar, padlock and screen off.
 local night, black = {14, 22, 40, 255}, {0, 0, 0, 255}
 

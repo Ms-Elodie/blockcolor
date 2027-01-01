@@ -74,6 +74,10 @@ return function(city)
 			outfit, pants = uniform.outfit, uniform.pants
 			bc_core.looks.wear(look, uniform)
 		end
+		-- The head of a public service has a hat of their own.
+		if city.is_chief and city.is_chief(villager) then
+			look.hat, look.ears, look.tail = "chief", "none", "none"
+		end
 		return bc_core.character_texture(
 			appearance_skin_colors[villager.skin_color] or appearance_skin_colors.light,
 			outfit, pants,
@@ -602,7 +606,15 @@ return function(city)
 		end
 		for _, goal in ipairs(goals) do
 			if free(goal) then
-				local path = vector.equals(from, goal) and {goal} or route(from, goal)
+				-- The engine search is too short-sighted to cross the village.
+				local far = city.walk_route and from.y == goal.y
+					and math.abs(from.x - goal.x) + math.abs(from.z - goal.z) > 24
+				local path
+				if far then
+					path = city.walk_route(from, goal)
+				else
+					path = vector.equals(from, goal) and {goal} or route(from, goal)
+				end
 				if path and city.jaywalks and from.y == goal.y and city.jaywalks(path) then
 					path = city.walk_route(from, goal) or path
 				end
@@ -867,6 +879,9 @@ return function(city)
 		local hour = core.get_timeofday()
 		local night = hour < 0.18 or hour > 0.84
 		local needs = self.needs
+		local planned = city.schedule_task
+			and city.schedule_task(self, site, objects, hour)
+		if planned then return planned end
 		local wanted
 		if night or needs.energy < 25 then
 			local beds = {}
@@ -1324,13 +1339,19 @@ return function(city)
 						next_task.pos = vector.round(other.object:get_pos())
 						if go(self, next_task) then other.pause = 30 end
 					end
-				else
-					go(self, next_task)
+				elseif not go(self, next_task) and next_task.schedule then
+					-- No way there: stay around the house for a while.
+					self.schedule_retry = 6
 				end
 				return
 			end
 
 			local task = self.task
+			if task.outing and city.weather == "rain" then
+				end_task(self)
+				self.wait = 10
+				return
+			end
 			local next_pos = self.route and self.route[1]
 			if next_pos then
 				animate(self, "walk")
@@ -1410,7 +1431,7 @@ return function(city)
 				if (hour > 0.18 and hour < 0.84 and self.time > 20) or #self.queue > 0 then
 					end_task(self)
 				end
-			elseif task.floor then
+			elseif task.floor or task.walk then
 				end_task(self)
 			else
 				if not self.started then
@@ -1438,7 +1459,7 @@ return function(city)
 					animate(self, animation)
 					set_emotion(self, task.action == "sleep" and "tired" or "focused", 8)
 				end
-				if self.time > 7 then end_task(self) end
+				if self.time > (task.action == "job" and 20 or 7) then end_task(self) end
 			end
 		end,
 	})

@@ -260,6 +260,12 @@ local function body_plan(female)
 	head("crown_trim", -0.09, 2.52, 0.46, 0.09, 2.66, 0.49)
 	sides("crown_trim", 0.24, 2.54, 0.46, 0.34, 2.64, 0.48)
 
+	head("chief", -0.74, 2.3, -0.68, 0.74, 2.52, 0.66)
+	head("chief", -0.88, 2.52, -0.82, 0.88, 2.88, 0.8)
+	head("chief", -0.55, 2.3, 0.66, 0.55, 2.38, 1.12)
+	head("chief_trim", -0.76, 2.4, -0.7, 0.76, 2.5, 0.68)
+	head("chief_trim", -0.2, 2.57, 0.8, 0.2, 2.84, 0.84)
+
 	for _, name in ipairs({"round", "pink"}) do
 		sides(name, 0.08, 1.96, 0.6, 0.53, 2.02, 0.64)
 		sides(name, 0.08, 1.69, 0.6, 0.53, 1.75, 0.64)

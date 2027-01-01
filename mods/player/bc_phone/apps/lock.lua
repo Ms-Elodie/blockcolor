@@ -80,8 +80,11 @@ local function on_fields(player, formname, fields)
 	local name = player:get_player_name()
 	if fields.quit then
 		pending[name] = "closed"
-		refresh(player)
 		switch_off(player)
+		-- Leaving a computer gives the phone back as it was.
+		if not (inventory_plus.close_computer and inventory_plus.close_computer(player)) then
+			refresh(player)
+		end
 	elseif pending[name] then
 		-- Some buttons do not redraw the page: send it again without animation,
 		-- or it would replay at the next opening.

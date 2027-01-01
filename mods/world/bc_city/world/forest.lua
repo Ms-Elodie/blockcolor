@@ -234,7 +234,58 @@ return function(city)
 			or name:find("^bc_water:") or name:find("^bc_city:road")
 	end
 
+	-- A bench covers two blocks: where the second one is for each param2, and
+	-- the side its front then faces.
+	local SECOND = {[0] = {1, 0}, {0, -1}, {-1, 0}, {0, 1}}
+	local FRONT = {[0] = {0, -1}, {-1, 0}, {0, 1}, {1, 0}}
+
+	local function second_cell(pos, param2)
+		return V(pos.x + SECOND[param2][1], pos.y, pos.z + SECOND[param2][2])
+	end
+
+	local function road_side(cells, param2)
+		for distance = 1, 8 do
+			-- The side it already faces wins a tie.
+			for turn = 0, 3 do
+				local side = (param2 + turn) % 4
+				for _, cell in ipairs(cells) do
+					local ground = core.get_node(V(cell.x + FRONT[side][1] * distance,
+						cell.y - 1, cell.z + FRONT[side][2] * distance))
+					if ground.name:find("^bc_city:road") then return side end
+				end
+			end
+		end
+	end
+
+	local function face_road(pos, param2, side)
+		local cells = {pos, second_cell(pos, param2)}
+		local function free(cell)
+			for _, own in ipairs(cells) do
+				if cell.x == own.x and cell.z == own.z then return true end
+			end
+			return core.get_node(cell).name == "air"
+		end
+		local name = core.get_node(pos).name
+		for _, cell in ipairs({cells[1], cells[2]}) do
+			local back = V(cell.x - SECOND[side][1], cell.y, cell.z - SECOND[side][2])
+			for _, anchor in ipairs({cell, back}) do
+				if free(anchor) and free(second_cell(anchor, side)) then
+					core.set_node(pos, {name = "air"})
+					core.set_node(anchor, {name = name, param2 = side})
+					return
+				end
+			end
+		end
+	end
+
 	local function turn_bench(pos)
+		local param2 = core.get_node(pos).param2 or 0
+		local road = road_side({pos, second_cell(pos, param2)}, param2)
+		if road then
+			if road ~= param2 then face_road(pos, param2, road) end
+			return
+		end
+		if param2 ~= 0 then return end
 		for distance = 1, 6 do
 			local found = {}
 			for _, side in ipairs({-1, 1}) do
@@ -255,9 +306,10 @@ return function(city)
 		end
 	end
 
-	-- Benches used to be placed without looking around, some with their back to the view.
+	-- Benches used to be placed without looking around, some with their back to the
+	-- view or to the road.
 	function city.turn_benches(site)
-		if site.benches_turned or pending[site.origin]
+		if site.benches_turned == 2 or pending[site.origin]
 				or not (site.island_world or site.parks_version == PARKS_VERSION) then
 			return
 		end
@@ -276,12 +328,10 @@ return function(city)
 							{"bc_home_furniture:benchorange"})) do
 						local own = lot and within(pos.x - o.x, pos.z - o.z, lot.x, lot.z,
 							lot.x + lot.width - 1, lot.z + lot.depth - 1)
-						if not own and (core.get_node(pos).param2 or 0) == 0 then
-							turn_bench(pos)
-						end
+						if not own then turn_bench(pos) end
 					end
 					pending[site.origin] = nil
-					site.benches_turned = true
+					site.benches_turned = 2
 					city.save()
 				end)
 			end)

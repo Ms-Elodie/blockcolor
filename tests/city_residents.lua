@@ -261,4 +261,53 @@ entities["bc_city:resident"].on_activate(
 	{object = {remove = function() removed = true end}}, "data")
 assert(removed, "a villager saved twice comes back only once")
 
+-- In an older mirrored house, the computer had its screen against the wall.
+local world = {}
+local function at(pos) return pos.x .. "," .. pos.y .. "," .. pos.z end
+core.get_node = function(pos) return world[at(pos)] or {name = "air", param2 = 0} end
+core.set_node = function(pos, node) world[at(pos)] = node end
+world["22,0,-1"] = {name = "bc_home_furniture:deskblack", param2 = 3}
+world["22,1,-1"] = {name = "bc_home_furniture:computerred", param2 = 3}
+city.upgrade_furniture({x = 0, y = 0, z = 0, s = -1, plan = "standard"})
+assert(world["22,1,-1"].param2 == 1, "computer now faces its chair")
+assert(world["22,0,-1"].param2 == 1, "desk turned with it")
+
+-- Every public service is furnished, with no piece on top of another, and the
+-- way in left free.
+core.registered_nodes = setmetatable({}, {__index = function() return {} end})
+local sizes = {police = {18, 14}, hospital = {18, 14}, fire = {18, 14}, taxi = {18, 14},
+	market = {12, 10}, cafe = {12, 10}, post = {12, 10}, school = {12, 10},
+	library = {12, 10}, cityhall = {24, 16}}
+for key, size in pairs(sizes) do
+	local taken, count = {}, 0
+	local function take(pos, name)
+		assert(not taken[at(pos)], key .. " has two pieces in one place: " .. name)
+		assert(pos.x > 0 and pos.x < size[1] and -pos.z > 0 and -pos.z < size[2],
+			key .. " has a piece in a wall: " .. name)
+		assert(pos.y > 0 or not (pos.x == size[1] / 2 and -pos.z <= 2),
+			key .. " has a piece in the way: " .. name)
+		taken[at(pos)] = true
+	end
+	core.set_node = function(pos, node)
+		take(pos, node.name)
+		count = count + 1
+		if node.name:find("^bc_home_furniture:desk") then
+			assert(node.param2 == 2, "desks of public services face the back")
+			take(V(pos.x - 1, pos.y, pos.z), node.name)
+		end
+	end
+	city.furnish_public({key = key, x = 0, y = 0, z = 0, s = -1})
+	assert(count >= 7, key .. " needs furniture")
+end
+-- An older empty building gets the same furniture, once.
+world = {}
+core.set_node = function(pos, node) world[at(pos)] = node end
+local school = {key = "school", x = 0, y = 0, z = 0, s = -1, plan = "cabin",
+	width = 12, depth = 10}
+assert(city.upgrade_furniture(school) > 0 and world["3,1,-8"], "the school gets a computer")
+assert(city.upgrade_furniture(school) == 0, "nothing is added twice")
+city.sites = {{public_buildings = {school}}}
+assert(city.public_service_at(V(3, 1, -8)) == "school", "the computer belongs to the school")
+assert(city.public_service_at(V(30, 1, -8)) == nil)
+
 print("resident activity, floor and bed orientation checks passed")

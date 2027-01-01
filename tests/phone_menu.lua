@@ -670,6 +670,49 @@ check_wide("current")
 press("landscape_toggle")
 assert(formspec:find("size[6.4,11.6]", 1, true), "the toggle must turn off again")
 
+-- A computer opens the wide screen in its own window; the phone is then restored.
+press("main")
+press("settings")
+local portrait = formspec
+local computer
+minetest.show_formspec = function(_, name, form) if name == "" then computer = form end end
+inventory_plus.open_computer(player)
+check_wide("current")
+assert(computer == formspec, "the computer shows its screen")
+press("games")
+assert(computer == formspec and computer:find("game_open_snake", 1, true),
+	"the computer window follows the pages")
+computer = nil
+press("quit")
+assert(computer == nil and formspec:sub(1, #portrait) == portrait
+		and attributes["blockcolor:landscape"] == "auto",
+	"leaving the computer gives back the phone, on the same page")
+
+-- The computer of a public service has a background of its own.
+inventory_plus.open_computer(player, "police")
+assert(computer:find("bc_wall_service_police.png", 1, true), "police wallpaper")
+assert(computer:find("blockcolor.web/police", 1, true), "the police web site opens")
+press("web_site_services")
+assert(formspec:find("web_service_hospital", 1, true), "every service has a site")
+local city_stub = blockcolor_city
+local chief_of, portrait = city_stub and city_stub.chief_of, city_stub and city_stub.portrait
+blockcolor_city = city_stub or {}
+blockcolor_city.chief_of = function() return {name = "Ana"} end
+blockcolor_city.portrait = function() return "head.b3d", "face.png" end
+press("web_service_hospital")
+assert(formspec:find("web_service_face;head.b3d;face.png", 1, true)
+	and formspec:find("Ana", 1, true), "the head of the service shows their face")
+blockcolor_city.chief_of, blockcolor_city.portrait = chief_of, portrait
+blockcolor_city = city_stub
+press("quit")
+assert(not formspec:find("bc_wall_service", 1, true), "the phone keeps its wallpaper")
+for _, key in ipairs({"police", "hospital", "fire", "taxi", "market", "cafe", "post",
+		"school", "library", "cityhall"}) do
+	local file = assert(io.open("mods/base/bc_core/textures/bc_wall_service_" .. key
+		.. ".png", "rb"), "missing wallpaper for " .. key)
+	file:close()
+end
+
 -- When the window shrinks the phone (e.g. 150% display scaling), the text follows.
 window.max_formspec_size = {x = 16, y = 9}
 local small = inventory_plus.get_formspec(player, "main")

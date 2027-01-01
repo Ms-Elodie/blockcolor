@@ -22,6 +22,7 @@ local sites = {
 	{"news", S("The village newspaper"), "#6A1B9A", "messages"},
 	{"tips", S("Did you know?"), "#00695C", "infos"},
 	{"quiz", S("BlocQuiz"), "#AD1457", "games"},
+	{"services", S("Public services"), "#2E7D32", "infos"},
 }
 
 local function state_of(player)
@@ -54,6 +55,15 @@ local ui = {card = card, text = text}
 local quiz = assert(loadfile(path .. "/apps/quiz.lua"))(ui)
 local social = assert(loadfile(path .. "/apps/social.lua"))(ui, people)
 local dating = assert(loadfile(path .. "/apps/dating.lua"))(ui)
+local services = assert(loadfile(path .. "/apps/services.lua"))(ui)
+
+-- Opens the site of a public service, as on its computer.
+function web.open_service(player, key)
+	if not services.exists(key) then return false end
+	local state = state_of(player)
+	state.site, state.service = "services", key
+	return true
+end
 
 -- Opens the MyBlock page of a villager, from their contact card.
 function web.open_profile(player, id)
@@ -167,7 +177,8 @@ function web.draw(formspec, player, wide)
 	if state.site == "results" then
 		address = address .. "/search"
 	elseif state.site ~= "home" then
-		address = address .. "/" .. (state.site == "article" and "wiki" or state.site)
+		address = address .. "/" .. (state.site == "article" and "wiki"
+			or state.site == "services" and state.service or state.site)
 	end
 	formspec = formspec
 		.. ("box[%.2f,%.2f;%.2f,0.6;#ECEFF1]"):format(area.x, area.y - 1.75, area.width)
@@ -193,6 +204,8 @@ function web.draw(formspec, player, wide)
 		formspec = formspec .. social.draw(player, state, area, wide)
 	elseif state.site == "dating" then
 		formspec = formspec .. dating.draw(player, state, area, wide)
+	elseif state.site == "services" then
+		formspec = formspec .. services.draw(player, state, area, wide)
 	elseif state.site == "quiz" then
 		formspec = formspec .. quiz.draw(player, state, area)
 	else
@@ -233,6 +246,9 @@ function web.handle(player, fields)
 	if fields.web_site_tips or fields.web_next_tip then
 		state.tip = fields.web_next_tip and state.tip % #tips + 1 or state.tip
 		state.site = "tips"
+		return true
+	end
+	if services.handle(state, fields) then
 		return true
 	end
 	if fields.web_site_quiz then

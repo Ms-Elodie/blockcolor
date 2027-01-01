@@ -26,7 +26,21 @@ for _, entry in ipairs(source_list) do
 		.. colour .. ":70)"
 
 	for _, piece in ipairs(pieces) do
+		local use
+		if piece[1] == "computer" then
+			use = function(pos, _, clicker, stack)
+				if clicker and clicker:is_player() and inventory_plus
+						and inventory_plus.open_computer then
+					inventory_plus.open_computer(clicker, blockcolor_city
+						and blockcolor_city.public_service_at
+						and blockcolor_city.public_service_at(pos))
+				end
+				return stack
+			end
+		end
+
 		core.register_node("bc_home_furniture:" .. piece[1] .. color, {
+			on_rightclick = use,
 			description = piece[2] .. color,
 			drawtype = "mesh",
 			mesh = piece[3],

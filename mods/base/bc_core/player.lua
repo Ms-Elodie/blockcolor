@@ -235,6 +235,33 @@ function bc_core.seat_spot(pos, node, half)
 		pos.z + facing.z * 0.05), facing
 end
 
+local function preferred_view(player)
+	local mode = player:get_attribute("blockcolor:camera_mode")
+	return (mode == "first" or mode == "third") and mode or "any"
+end
+
+-- Back to first person after a bed or a seat, unless third person was chosen on
+-- the phone. "any" alone would leave the view where it is, and the server cannot
+-- know which one was used before.
+local function restore_view(player)
+	if not player.set_camera then return end
+	local mode = preferred_view(player)
+	if mode ~= "any" then
+		player:set_camera({mode = mode})
+		return
+	end
+	player:set_camera({mode = "first"})
+	local name = player:get_player_name()
+	-- The client needs a moment in first person before the view is freed again.
+	minetest.after(0.2, function()
+		local current = minetest.get_player_by_name(name)
+		local state = current and state_of(current)
+		if state and not state.sleeping and not state.dance then
+			current:set_camera({mode = "any"})
+		end
+	end)
+end
+
 function bc_core.player_stand_up(player)
 	local state, name = state_of(player)
 	local seat = state.seated
@@ -245,6 +272,7 @@ function bc_core.player_stand_up(player)
 	seat.anchor:remove()
 	player:set_pos(seat.from)
 	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
+	restore_view(player)
 	restart_animation(player, "stand")
 end
 
@@ -276,14 +304,14 @@ local function sit_on(player, pos, node)
 	attach_turned(player, anchor, minetest.dir_to_yaw(facing))
 	player:set_look_horizontal(minetest.dir_to_yaw(facing))
 	player:set_eye_offset({x = 0, y = -5, z = 0}, {x = 0, y = -5, z = 0})
+	if player.set_camera then player:set_camera({mode = "third"}) end
 	restart_animation(player, "sit")
 	return true
 end
 
+-- Whatever is in hand: placing against a seat still works while sneaking.
 function bc_core.player_interact_seat(player, itemstack, pos, node)
-	if not itemstack or itemstack:is_empty() then
-		if not (pos and sit_on(player, pos, node)) then bc_core.player_sit(player) end
-	end
+	if not (pos and sit_on(player, pos, node)) then bc_core.player_sit(player) end
 	return itemstack
 end
 
@@ -332,10 +360,7 @@ function bc_core.player_wake(player)
 	sleep.anchor:remove()
 	player:set_pos(sleep.from)
 	player:set_eye_offset({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 0})
-	if player.set_camera then
-		local mode = player:get_attribute("blockcolor:camera_mode")
-		player:set_camera({mode = (mode == "first" or mode == "third") and mode or "any"})
-	end
+	restore_view(player)
 	restart_animation(player, "stand")
 end
 

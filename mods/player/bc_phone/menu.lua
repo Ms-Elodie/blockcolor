@@ -437,6 +437,9 @@ end
 local redraw
 local lock = assert(loadfile(path .. "/apps/lock.lua"))(function(player) redraw(player) end)
 
+-- The page the phone showed before a computer was used, by player name.
+local computer_sessions = {}
+
 function inventory_plus.set_inventory_formspec(player, formspec)
 	if not formspec then
 		return
@@ -453,6 +456,11 @@ function inventory_plus.set_inventory_formspec(player, formspec)
 	else
 		player:set_inventory_formspec(formspec)
 	end
+	-- A computer is a window of its own, which the inventory does not update.
+	local name = player:get_player_name()
+	if computer_sessions[name] then
+		minetest.show_formspec(name, "", formspec)
+	end
 end
 
 -- The page shown in each player's inventory, and the screen it was drawn for.
@@ -468,15 +476,40 @@ function inventory_plus.remember_screen(player, page)
 		{page = page, layout = layout_key(player), clock = bc_core.clock_text()}
 end
 
-function redraw(player)
-	local screen = screens[player:get_player_name()]
-	if not screen then return end
-	if screen.page == "village" then
+local function show_page(player, page)
+	if page == "village" then
 		inventory_plus.open_city_menu(player)
 	else
 		inventory_plus.set_inventory_formspec(player,
-			inventory_plus.get_formspec(player, screen.page))
+			inventory_plus.get_formspec(player, page))
 	end
+end
+
+function redraw(player)
+	local screen = screens[player:get_player_name()]
+	if screen then show_page(player, screen.page) end
+end
+
+-- A computer shows the phone in landscape, until its window is closed. The one
+-- of a public service opens its web site.
+function inventory_plus.open_computer(player, service)
+	local name = player:get_player_name()
+	local screen = screens[name]
+	computer_sessions[name] = computer_sessions[name]
+		or screen and screen.page or inventory_plus.default
+	bc_core.computer_screens[name] = service or true
+	local site = service and app_menus.web.open_service(player, service)
+	show_page(player, site and "web" or "main")
+end
+
+function inventory_plus.close_computer(player)
+	local name = player:get_player_name()
+	local page = computer_sessions[name]
+	if not page then return false end
+	computer_sessions[name] = nil
+	bc_core.computer_screens[name] = nil
+	show_page(player, page)
+	return true
 end
 messages_menu.register(function(player)
 	local screen = screens[player:get_player_name()]
@@ -518,7 +551,8 @@ minetest.register_globalstep(function(dtime)
 end)
 
 minetest.register_on_leaveplayer(function(player)
-	screens[player:get_player_name()] = nil
+	local name = player:get_player_name()
+	screens[name], computer_sessions[name], bc_core.computer_screens[name] = nil, nil, nil
 end)
 
 local draw_page

@@ -268,9 +268,9 @@ return function(city)
 		for _, building in ipairs(site.public_buildings or {}) do
 			local pos = building.vehicle_color and service_spot(site, building)
 			local old = pos and found[building.key]
-			-- A vehicle left at the door moves into its new garage.
+			-- A vehicle left at the door, or too close to a wall, moves to its place.
 			if old and site.garages and site.garages[building.key]
-					and vector.distance(old:get_pos(), pos) >= 8 then
+					and vector.distance(old:get_pos(), pos) >= 0.4 then
 				old:remove()
 				old = nil
 			end
@@ -586,20 +586,9 @@ return function(city)
 			site.public_buildings[#site.public_buildings + 1] = h
 			city.build_house(h, site.roofs)
 			city.label_public_building(h)
-			if h.key == "market" then
-				city.put(city.at(h, 3, 3), "bc_home_furniture:deskwhite")
-				city.put(city.at(h, 5, 3), "bc_home_furniture:frigo" .. "white")
-				city.put(city.at(h, 4, 4), "bc_furniture:chair_orange")
-			elseif h.key == "cityhall" then
-				city.put(city.at(h, 10, 4), "bc_home_furniture:deskwhite")
-				city.put(city.at(h, 11, 4), "bc_home_furniture:computerwhite")
-				city.put(city.at(h, 9, 4), "bc_furniture:chair_blue")
-			elseif h.key == "cafe" then
-				city.put(city.at(h, 5, 4), "bc_furniture:table_orange")
-				city.put(city.at(h, 4, 4), "bc_furniture:chair_orange")
-				city.put(city.at(h, 6, 4), "bc_furniture:chair_orange")
-				city.put(city.at(h, 5, 5), "bc_furniture:chair_orange")
-			elseif h.key == "post" then
+			city.furnish_public(h)
+			city.decorate_public(h)
+			if h.key == "post" then
 				city.put(city.at(h, 2, -2), "bc_color:red")
 			end
 		end
@@ -859,6 +848,36 @@ return function(city)
 		end
 	end
 
+	local function upgrade_furniture(site)
+		if site.furniture_version == 2 or not city.upgrade_furniture then return end
+		local buildings = {}
+		for _, list in ipairs({site.houses or {}, site.public_buildings or {}}) do
+			for _, h in ipairs(list) do buildings[#buildings + 1] = h end
+		end
+		local remaining_buildings = #buildings
+		for _, h in ipairs(buildings) do
+			local a = city.at(h, 0, 0, 0)
+			local b = city.at(h, h.width or 24, h.depth or 16, 5)
+			local ok, err = pcall(core.emerge_area,
+				V(math.min(a.x, b.x), a.y, math.min(a.z, b.z)),
+				V(math.max(a.x, b.x), b.y, math.max(a.z, b.z)),
+				function(_, _, remaining)
+					if remaining ~= 0 then return end
+					core.after(0, function()
+						city.upgrade_furniture(h)
+						remaining_buildings = remaining_buildings - 1
+						if remaining_buildings == 0 then
+							site.furniture_version = 2
+							city.save()
+						end
+					end)
+				end)
+			if not ok then
+				city.log("warning", "Could not upgrade the furniture: " .. tostring(err))
+			end
+		end
+	end
+
 	function city.build_site(origin, options)
 		local additional = options and options.additional
 		local id = 1
@@ -1112,6 +1131,7 @@ return function(city)
 				ensure_mayor(site)
 				build_rural_homes(site)
 				upgrade_beds(site)
+				upgrade_furniture(site)
 				upgrade_roads(site)
 				if city.build_forest then city.build_forest(site) end
 				if city.build_mountains then city.build_mountains(site) end
