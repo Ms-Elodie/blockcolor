@@ -1,115 +1,46 @@
-local desk_cbox = {	type = "fixed",	fixed = { -0.5, -0.5, -0.5, 1.5, 0.5, 0.5 }}
+-- Coloured furniture in the palette colours: fridge, bench, wardrobe, desk
+-- and computer. Each is a mesh that turns to face the player.
 
-local armoire_cbox = {type = "fixed",fixed = { -0.5, -0.5, -0.5, 0.5, 1.5, 0.5 }}
-
-local bench_cbox = {
+local tall_box = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 0.5, 1.5, 0.5}}
+local wide_box = {type = "fixed", fixed = {-0.5, -0.5, -0.5, 1.5, 0.5, 0.5}}
+local bench_box = {
 	type = "fixed",
 	fixed = {
-		{-0.5, -0.5, -0.25, 1.5, 0, 0.5 },
-		{-0.5, -0.5, 0.45, 1.5, 0.5, 0.5 },
-	}
+		{-0.5, -0.5, -0.25, 1.5, 0, 0.5},
+		{-0.5, -0.5, 0.45, 1.5, 0.5, 0.5},
+	},
 }
 
--- HomeDecor Blockcolor
-
-local source_list = {
-	{"black", "white", color1, 40, 36, 33},
-	{"blue", "white", color2, 0, 0, 255},
-	{"green", "white", color3, 0, 255, 0},
-	{"white", "black", color4, 245, 245, 245},
-	{"orange", "black", color5, 255, 97, 3},
-	{"red", "white", color6, 255, 0, 0},
-	{"yellow", "black", color7, 255, 255, 0},
-	{"pink", "white", color8, 255, 105, 180}
+-- {name, description, mesh, box, sounds}; the computer keeps its mesh box.
+local pieces = {
+	{"frigo", "frigo", "bc_fridge.obj", tall_box, bc_core.sound_wood()},
+	{"bench", "bench", "bc_bench.obj", bench_box, bc_core.sound_wood()},
+	{"armoire", "armoire", "bc_wardrobe.obj", tall_box, bc_core.sound_wood()},
+	{"desk", "Desk", "bc_desk.obj", wide_box, bc_core.sound_stone()},
+	{"computer", "Computer", "bc_computer.obj", nil, bc_core.sound_stone()},
 }
 
-for i in ipairs(source_list) do
-	local color = source_list[i][1]
-	local colour = source_list[i][3]
+for _, entry in ipairs(source_list) do
+	local color, colour = entry[1], entry[3]
+	local wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"
+		.. colour .. ":70)"
 
-minetest.register_node("hdb:frigo" .. color, {
-	description = "frigo" .. color,
-    drawtype = "mesh",
-	mesh = "bc_fridge.obj",
-	tiles = bc_core.furniture_tiles(color),
-	wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-	wield_scale = {x=1,y=1,z=0.5},
-	paramtype = "light",
-	paramtype2 = "facedir",
-	sunlight_propagates = true,
-	collision_box = armoire_cbox,
-    selection_box = armoire_cbox,
-	groups = {cracky=3, oddly_breakable_by_hand=2},
-	sounds = bc_core.sound_wood(),
- 	on_place = minetest.rotate_node,
-})
-
-minetest.register_node("hdb:bench" .. color, {
-	description = "bench" .. color,
-    drawtype = "mesh",
-	mesh = "bc_bench.obj",
-	tiles = bc_core.furniture_tiles(color),
-	wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-	wield_scale = {x=1,y=1,z=0.5},
-	paramtype = "light",
-	paramtype2 = "facedir",
-	sunlight_propagates = true,
-	collision_box = bench_cbox,
-    selection_box = bench_cbox,
-	groups = {cracky=3, oddly_breakable_by_hand=2},
-	sounds = bc_core.sound_wood(),
- 	on_place = minetest.rotate_node,
-})
-
-minetest.register_node("hdb:armoire" .. color, {
-	description = "armoire" .. color,
-    drawtype = "mesh",
-	mesh = "bc_wardrobe.obj",
-	tiles = bc_core.furniture_tiles(color),
-	wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-	wield_scale = {x=1,y=1,z=0.5},
-	paramtype = "light",
-	paramtype2 = "facedir",
-	sunlight_propagates = true,
-	collision_box = armoire_cbox,
-    selection_box = armoire_cbox,
-	groups = {cracky=3, oddly_breakable_by_hand=2},
-	sounds = bc_core.sound_wood(),
- 	on_place = minetest.rotate_node,
-})
-
--- 	on_rotate = screwdriver.rotate_simple
-
-minetest.register_node("hdb:desk" .. color, {
-	description = "Desk" .. color,
-    drawtype = "mesh",
-	mesh = "bc_desk.obj",
-	tiles = bc_core.furniture_tiles(color),
-	wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-	wield_scale = {x=1,y=1,z=0.5},
-	paramtype = "light",
-	paramtype2 = "facedir",
-	sunlight_propagates = true,
-	collision_box = desk_cbox,
-    selection_box = desk_cbox,
-	groups = {cracky=3, oddly_breakable_by_hand=2},
-	sounds = bc_core.sound_stone(),
- 	on_place = minetest.rotate_node,
-})
-
-minetest.register_node("hdb:computer" .. color , {
-	description = "Computer" .. color,
-	wield_image = "color_handwhite.png^(color_handwhite2.png^[colorize:#"..colour..":70)",
-	wield_scale = {x=1,y=1,z=0.5},
-	drawtype = "mesh",
-	mesh = "bc_computer.obj",
-	tiles = bc_core.furniture_tiles(color),
-	paramtype = "light",
-	paramtype2 = "facedir",
-	sunlight_propagates = true,
-	groups = {cracky=3, oddly_breakable_by_hand=2},
-	sounds = bc_core.sound_stone(),
- 	on_place = minetest.rotate_node,
-})
-
+	for _, piece in ipairs(pieces) do
+		core.register_node("hdb:" .. piece[1] .. color, {
+			description = piece[2] .. color,
+			drawtype = "mesh",
+			mesh = piece[3],
+			tiles = bc_core.furniture_tiles(color),
+			wield_image = wield_image,
+			wield_scale = {x = 1, y = 1, z = 0.5},
+			paramtype = "light",
+			paramtype2 = "facedir",
+			sunlight_propagates = true,
+			collision_box = piece[4],
+			selection_box = piece[4],
+			groups = {cracky = 3, oddly_breakable_by_hand = 2},
+			sounds = piece[5],
+			on_place = core.rotate_node,
+		})
+	end
 end
