@@ -1013,28 +1013,39 @@ if page == "planets" then
 		local caption = 1.46
 		local dock, camera_area, quit_area = "0.4,9.35;5.6,1.15",
 			"0.5,9.55;3.2,0.75", "3.8,9.55;2.1,0.75"
-		local pager_x, pager_y = 3.2, 8.5
+		local tab_box, tab_step, tab_icon, tab_y = "0.4,7.85;5.6,1.4", 1.4, 0.8, 7.95
+		local tab_x = 3.2
 		if wide then
-			columns, rows, first, step_x, top, step_y, icon = 8, 2, 1.28, 2.15, 1.8, 2.7, 1.6
+			columns, rows, first, step_x, top, step_y, icon = 8, 1, 1.28, 2.15, 1.8, 2.7, 1.6
 			caption = 2.05
 			dock, camera_area, quit_area = "4.8,7.6;8,1.35",
 				"5,7.8;3.7,0.95", "8.9,7.8;3.7,0.95"
-			pager_x, pager_y = 8.8, 6.85
+			tab_box, tab_step, tab_icon, tab_y = "4.8,4.95;8,1.75", 2, 1.05, 5.1
+			tab_x = 8.8
 		end
 
 		-- One tab per category.
 		local tab_no = math.max(1, math.min(#categories, home_pages[player_name] or 1))
 		home_pages[player_name] = tab_no
-		local tab_width = wide and 1.9 or 1.38
-		local tabs_x = pager_x - #categories * tab_width / 2
+		local tab_width = tab_step
+		local tabs_x = tab_x - #categories * tab_width / 2
+		formspec = formspec .. "box[" .. tab_box .. ";#243449]"
 		for number, category in ipairs(categories) do
-			local area = (tabs_x + (number - 1) * tab_width) .. "," .. pager_y
-				.. ";" .. (tab_width - 0.08) .. ",0.7"
+			local center = tabs_x + (number - 0.5) * tab_width
+			if number == tab_no then
+				formspec = formspec .. "box[" .. (center - tab_icon / 2 - 0.1) .. ","
+					.. (tab_y - 0.1) .. ";" .. (tab_icon + 0.2) .. "," .. (tab_icon + 0.2)
+					.. ";#EF6C00]"
+			end
 			formspec = formspec
-				.. "box[" .. area .. ";" .. (number == tab_no and "#EF6C00" or "#243449") .. "]"
-				.. "style[home_tab_" .. number .. ";bgcolor=#00000000]"
-				.. "button[" .. area .. ";home_tab_" .. number .. ";"
+				.. "style[home_tab_" .. number .. ";border=false]"
+				.. "image_button[" .. (center - tab_icon / 2) .. "," .. tab_y .. ";"
+				.. tab_icon .. "," .. tab_icon .. ";bc_phone_tab_" .. number
+				.. ".png;home_tab_" .. number .. ";]"
+				.. "tooltip[home_tab_" .. number .. ";"
 				.. minetest.formspec_escape(category.label) .. "]"
+				.. bc_core.gui_caption(center - tab_step / 2, tab_y + tab_icon + 0.08,
+					tab_step, 0.45, "tab_caption_" .. number, category.label, player)
 		end
 		local apps = categories[tab_no].apps
 		for index, app in ipairs(apps) do
