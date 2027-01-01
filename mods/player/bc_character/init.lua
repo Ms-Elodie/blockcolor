@@ -491,16 +491,6 @@ minetest.register_chatcommand("skin", {
 	end
 })
 
-minetest.register_chatcommand("say", {
-	params = "<text>",
-	description = "Send text to chat",
-	privs = { talk = true },
-	func = function(_, text)
-		minetest.chat_send_all(text)
-		return true, "Text was sent successfully"
-	end,
-})
-
 -- The phone's character button opens the editor as a page of the menu.
 if minetest.global_exists("inventory_plus") then
 	minetest.register_on_joinplayer(function(player)
