@@ -103,11 +103,6 @@ function export.index_html()
 		out[#out + 1] = ('<a class="card" href="%s">%s<br><span class="meta">@%s</span></a>'):format(
 			blog_file(entry.handle), esc(entry.blog.title), esc(entry.handle))
 	end
-	out[#out + 1] = "</div><h2>Public services</h2><div class=\"grid\">"
-	for _, service in ipairs(services_source()) do
-		out[#out + 1] = ('<div class="card"><b>%s</b><br><span class="meta">%s</span></div>'):format(
-			esc(service[2]), esc(service[3]))
-	end
 	out[#out + 1] = "</div>"
 	return page("Blockcolor Social", "#1565C0", table.concat(out))
 end
