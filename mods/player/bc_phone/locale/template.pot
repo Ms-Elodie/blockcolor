@@ -524,3 +524,171 @@ msgstr ""
 
 msgid "The cafe serves drinks and snacks. It is the place to meet friends and chat."
 msgstr ""
+
+msgid "Pseudo: 3 to 20 letters, digits, - or _."
+msgstr ""
+
+msgid "This pseudo is already used."
+msgstr ""
+
+msgid "Use a PIN of 4 to 8 digits, or a password of 6 characters or more."
+msgstr ""
+
+msgid "The two codes are different."
+msgstr ""
+
+msgid "Too many attempts. Wait a minute."
+msgstr ""
+
+msgid "Wrong password or PIN."
+msgstr ""
+
+msgid "A title is needed."
+msgstr ""
+
+msgid "Write something first."
+msgstr ""
+
+msgid "Comments are closed."
+msgstr ""
+
+msgid "There are too many comments."
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Published and shared on the feed."
+msgstr ""
+
+msgid "HTML pages written in the bc_web folder of the world."
+msgstr ""
+
+msgid "You need the teleport privilege to use this link."
+msgstr ""
+
+msgid "Wait a few seconds before the next teleport."
+msgstr ""
+
+msgid "Press again to confirm."
+msgstr ""
+
+msgid "Blue"
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Orange"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "Pink"
+msgstr ""
+
+msgid "Yellow"
+msgstr ""
+
+msgid "White"
+msgstr ""
+
+msgid "Black"
+msgstr ""
+
+msgid "Sign in to Blockcolor Social with the password of your game account."
+msgstr ""
+
+msgid "Welcome back, @1! Enter your password or PIN."
+msgstr ""
+
+msgid "Single player has no password. Create your Blockcolor OS profile: a pseudo and a password or a PIN."
+msgstr ""
+
+msgid "Your account has no password. Create your Blockcolor OS profile: a pseudo and a password or a PIN."
+msgstr ""
+
+msgid "Create my profile"
+msgstr ""
+
+msgid "Sign in"
+msgstr ""
+
+msgid "Feed"
+msgstr ""
+
+msgid "Blogs"
+msgstr ""
+
+msgid "My blog"
+msgstr ""
+
+msgid "Exit"
+msgstr ""
+
+msgid "@1 published: @2"
+msgstr ""
+
+msgid "Post"
+msgstr ""
+
+msgid "Like"
+msgstr ""
+
+msgid "Open (@1)"
+msgstr ""
+
+msgid "Nothing yet. Post the first status!"
+msgstr ""
+
+msgid "Comment"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "No blog yet. Create yours in My blog!"
+msgstr ""
+
+msgid "No post yet."
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Choose a title and a colour theme to create your blog. Your posts are written in BBCode: [b] [i] [color=red] [pos=1,2,3] [blog=name]."
+msgstr ""
+
+msgid "Publish"
+msgstr ""
+
+msgid "Comments on"
+msgstr ""
+
+msgid "Comments off"
+msgstr ""
+
+msgid "Sure?"
+msgstr ""
+
+msgid "Delete"
+msgstr ""
+
+msgid "Write HTML pages"
+msgstr ""
+
+msgid "Teleported to @1, @2, @3."
+msgstr ""
+
+msgid "MyBlock, the village network"
+msgstr ""
+
+msgid "Blockcolor Social"
+msgstr ""
+
+msgid "BlocCoeur, the dating site"
+msgstr ""
