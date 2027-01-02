@@ -31,6 +31,11 @@ local list = {
 local by_key = {}
 for _, service in ipairs(list) do by_key[service[1]] = service end
 
+-- {key, name, description} of each service, for the static pages.
+function services.entries()
+	return list
+end
+
 function services.exists(key)
 	return by_key[key] ~= nil
 end

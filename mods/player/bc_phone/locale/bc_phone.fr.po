@@ -1390,3 +1390,123 @@ msgstr "Café"
 
 msgid "The cafe serves drinks and snacks. It is the place to meet friends and chat."
 msgstr "Le café sert des boissons et des en-cas. On s'y retrouve entre amis pour discuter."
+
+msgid "Pseudo: 3 to 20 letters, digits, - or _."
+msgstr "Pseudo : 3 à 20 lettres, chiffres, - ou _."
+
+msgid "This pseudo is already used."
+msgstr "Ce pseudo est déjà utilisé."
+
+msgid "Use a PIN of 4 to 8 digits, or a password of 6 characters or more."
+msgstr "Utilise un code PIN de 4 à 8 chiffres, ou un mot de passe d'au moins 6 caractères."
+
+msgid "The two codes are different."
+msgstr "Les deux codes sont différents."
+
+msgid "Too many attempts. Wait a minute."
+msgstr "Trop d'essais. Attends une minute."
+
+msgid "Wrong password or PIN."
+msgstr "Mot de passe ou code PIN incorrect."
+
+msgid "A title is needed."
+msgstr "Un titre est nécessaire."
+
+msgid "Write something first."
+msgstr "Écris d'abord quelque chose."
+
+msgid "Comments are closed."
+msgstr "Les commentaires sont fermés."
+
+msgid "There are too many comments."
+msgstr "Il y a trop de commentaires."
+
+msgid "Published and shared on the feed."
+msgstr "Publié et partagé sur le fil."
+
+msgid "HTML pages written in the bc_web folder of the world."
+msgstr "Pages HTML écrites dans le dossier bc_web du monde."
+
+msgid "You need the teleport privilege to use this link."
+msgstr "Il faut le privilège teleport pour utiliser ce lien."
+
+msgid "Wait a few seconds before the next teleport."
+msgstr "Attends quelques secondes avant la prochaine téléportation."
+
+msgid "Press again to confirm."
+msgstr "Appuie encore pour confirmer."
+
+msgid "Sign in to Blockcolor Social with the password of your game account."
+msgstr "Connecte-toi à Blockcolor Social avec le mot de passe de ton compte de jeu."
+
+msgid "Welcome back, @1! Enter your password or PIN."
+msgstr "Bon retour, @1 ! Entre ton mot de passe ou ton code PIN."
+
+msgid "Single player has no password. Create your Blockcolor OS profile: a pseudo and a password or a PIN."
+msgstr "Le mode solo n'a pas de mot de passe. Crée ton profil Blockcolor OS : un pseudo et un mot de passe ou un code PIN."
+
+msgid "Your account has no password. Create your Blockcolor OS profile: a pseudo and a password or a PIN."
+msgstr "Ton compte n'a pas de mot de passe. Crée ton profil Blockcolor OS : un pseudo et un mot de passe ou un code PIN."
+
+msgid "Create my profile"
+msgstr "Créer mon profil"
+
+msgid "Sign in"
+msgstr "Se connecter"
+
+msgid "Feed"
+msgstr "Fil"
+
+msgid "Blogs"
+msgstr "Blogs"
+
+msgid "My blog"
+msgstr "Mon blog"
+
+msgid "Exit"
+msgstr "Quitter"
+
+msgid "@1 published: @2"
+msgstr "@1 a publié : @2"
+
+msgid "Post"
+msgstr "Publier"
+
+msgid "Open (@1)"
+msgstr "Ouvrir (@1)"
+
+msgid "Nothing yet. Post the first status!"
+msgstr "Rien pour l'instant. Publie le premier statut !"
+
+msgid "Comment"
+msgstr "Commenter"
+
+msgid "No blog yet. Create yours in My blog!"
+msgstr "Aucun blog pour l'instant. Crée le tien dans Mon blog !"
+
+msgid "No post yet."
+msgstr "Aucun billet pour l'instant."
+
+msgid "Create"
+msgstr "Créer"
+
+msgid "Choose a title and a colour theme to create your blog. Your posts are written in BBCode: [b] [i] [color=red] [pos=1,2,3] [blog=name]."
+msgstr "Choisis un titre et une couleur pour créer ton blog. Tes billets s'écrivent en BBCode : [b] [i] [color=red] [pos=1,2,3] [blog=nom]."
+
+msgid "Comments on"
+msgstr "Commentaires : oui"
+
+msgid "Comments off"
+msgstr "Commentaires : non"
+
+msgid "Sure?"
+msgstr "Sûr ?"
+
+msgid "Write HTML pages"
+msgstr "Écrire les pages HTML"
+
+msgid "Teleported to @1, @2, @3."
+msgstr "Téléporté en @1, @2, @3."
+
+msgid "Blockcolor Social"
+msgstr "Blockcolor Social"
