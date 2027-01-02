@@ -1,6 +1,6 @@
 # Blockcolor
 
-**Version 2.5 — Reborn**
+**Version 2.5.1 — Reborn**
 
 This release is a rebirth of the game: rewritten code, a redesigned phone,
 fixed driving, villagers with lives of their own, and more.
