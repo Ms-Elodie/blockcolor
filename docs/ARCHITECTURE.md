@@ -116,6 +116,33 @@ objet `ui = {card, text}` : `social.lua` (MonBloc), `dating.lua` (BlocCœur),
 `quiz.lua`. `web.open_profile(player, id)` ouvre un profil depuis Contacts.
 Aucune connexion réelle ; les enfants n'ont pas de profil.
 
+### Blockcolor Social (`apps/net.lua`, `net/`)
+Site « Blockcolor Social » du navigateur (`web_site_net`), entièrement hors
+ligne. `apps/net.lua` dessine et traite les écrans (connexion, fil, blogs, mon
+blog, billet) ; `net/init.lua` assemble les modules, chargés une seule fois par
+`web.lua` :
+- `net/store.lua` : une table sérialisée dans le `ModStorage` de `bc_phone`
+  (clé `db` : `accounts`, `blogs`, `feed`, `next_id`), sauvegardée 2 s après un
+  changement et à l'arrêt. Les modules qui modifient les données appellent
+  `store.touch(blog)`.
+- `net/auth.lua` : en serveur, le mot de passe du jeu est vérifié avec
+  l'entrée SRP du `get_auth_handler()` ; en solo (`is_singleplayer`) ou pour un
+  compte sans mot de passe, le joueur crée un profil local (pseudo unique + mot
+  de passe ou PIN de 4 à 8 chiffres, stocké en SRP, jamais en clair). 5 échecs
+  verrouillent 60 s ; la session expire après 30 min d'inactivité.
+- `net/content.lua` : blogs (titre, thème parmi les 8 couleurs, billets, 
+  commentaires fermables, modération par le propriétaire), statuts, likes. Un
+  billet publié est ajouté au fil ; ses likes et commentaires sont ceux du
+  billet (mêmes depuis le blog et depuis le fil).
+- `net/bbcode.lua` : `[b] [i] [color=…] [pos=x,y,z] [blog=pseudo]` vers du
+  hypertexte (liens `tp_x_y_z`, `blog_nom`) ou du HTML échappé. `[pos]` ne
+  téléporte qu'en solo ou avec le privilège `teleport` (délai de 5 s).
+- `net/export.lua` : écrit `bc_web/index.html`, `style.css` et
+  `blog_<pseudo>.html` dans le dossier du monde (`safe_file_write`), après
+  chaque changement (délai de 5 s) et à l'arrêt. Le HTML n'a ni script ni
+  ressource externe.
+Les services publics du fil HTML viennent de `services.entries()`.
+
 ## 5. Tests
 
 Pas de moteur : chaque test définit de faux `core` / `minetest`, `vector`, puis
@@ -127,7 +154,7 @@ charge les fichiers avec `dofile`. Conséquences :
 
 | Domaine | Tests |
 |---|---|
-| Téléphone | `phone_menu` |
+| Téléphone | `phone_menu`, `net_social` (Blockcolor Social : BBCode, profil, blogs, HTML) |
 | Habitants, foyers | `city_residents`, `city_schedule`, `city_households`, `city_walking`, `villager_looks`, `elodie_editor` |
 | Circulation | `city_driving`, `city_traffic`, `road_blocks` |
 | Génération | `city_generation`, `city_sites`, `city_forest`, `island_worldgen`, `buried_trees`, `city_world_state` |
@@ -165,3 +192,6 @@ commiter.
 | Métiers et véhicules des villageois | `traffic/driving.lua` |
 | Nouveau bloc coloré | boucle sur `source_list` dans le mod concerné, puis `bc_phone/catalog/` |
 | Traductions | `locale/<mod>.<langue>.po` et `template.pot` |
+
+À l'exécution, Blockcolor Social écrit aussi `<monde>/bc_web/*.html` : fichiers
+du monde, à ne pas versionner.

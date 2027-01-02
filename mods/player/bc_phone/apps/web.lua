@@ -17,6 +17,7 @@ local tips = {
 
 local sites = {
 	{"social", S("MyBlock, the village network"), "#0277BD", "contacts"},
+	{"net", S("Blockcolor Social"), "#00838F", "messages"},
 	{"dating", S("BlocCoeur, the dating site"), "#C2185B", "contacts"},
 	{"wiki", S("BlockPedia, the encyclopedia"), "#1565C0", "lettermenu"},
 	{"news", S("The village newspaper"), "#6A1B9A", "messages"},
@@ -56,6 +57,8 @@ local quiz = assert(loadfile(path .. "/apps/quiz.lua"))(ui)
 local social = assert(loadfile(path .. "/apps/social.lua"))(ui, people)
 local dating = assert(loadfile(path .. "/apps/dating.lua"))(ui)
 local services = assert(loadfile(path .. "/apps/services.lua"))(ui)
+local net = assert(loadfile(path .. "/apps/net.lua"))(ui,
+	assert(loadfile(path .. "/net/init.lua"))(services.entries))
 
 -- Opens the site of a public service, as on its computer.
 function web.open_service(player, key)
@@ -202,6 +205,8 @@ function web.draw(formspec, player, wide)
 		formspec = formspec .. draw_tips(player, state, area)
 	elseif state.site == "social" then
 		formspec = formspec .. social.draw(player, state, area, wide)
+	elseif state.site == "net" then
+		formspec = formspec .. net.draw(player, state, area, wide)
 	elseif state.site == "dating" then
 		formspec = formspec .. dating.draw(player, state, area, wide)
 	elseif state.site == "services" then
@@ -260,6 +265,13 @@ function web.handle(player, fields)
 		return true
 	end
 	if state.site == "social" and social.handle(player, state, fields) then
+		return true
+	end
+	if fields.web_site_net then
+		state.site = "net"
+		return true
+	end
+	if state.site == "net" and net.handle(player, state, fields) then
 		return true
 	end
 	if fields.web_site_dating then
